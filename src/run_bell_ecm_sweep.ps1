@@ -397,6 +397,9 @@ foreach ($task in $tasks) {
             if ($ecmResult.divisor_verified -ne $true -or $ecmExitCode -notin @(2, 6, 10, 14)) {
                 throw "ECM reported a factor with inconsistent verification or exit code for $bellExpression."
             }
+            if ($SubmitToFactorDB -and $ecmResult.submitted_to_factordb -ne $true) {
+                throw "A divisor was found for $bellExpression but FactorDB did not confirm its submission. The task remains incomplete; inspect the ECM result before resuming."
+            }
         }
         elseif ($ecmExitCode -notin @(0, 8)) {
             throw "ECM found no factor but returned unexpected exit code $ecmExitCode for $bellExpression."
