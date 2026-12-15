@@ -26,6 +26,13 @@ if ($env:FF_ROOT) {
     }
 }
 
+$script:FdbUri = 'https://factordb.com:4059/rpc'
+$fdbHeaders = @{}
+$token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
+if (-not [string]::IsNullOrWhiteSpace($token)) {
+    $fdbHeaders['X-Fdb-User-Token'] = $token
+}
+
 $dataDir = if ($env:FF_DATA_DIR) { $env:FF_DATA_DIR } else { Join-Path $repoRoot 'data' }
 $resultsDir = if ($env:FF_RESULTS_DIR) { $env:FF_RESULTS_DIR } else { Join-Path $repoRoot 'results' }
 $ecmExe = if ($env:FF_ECM_EXE) { $env:FF_ECM_EXE } else { Join-Path $repoRoot 'tools\gmpecm\ecm-zen3.exe' }
@@ -76,7 +83,7 @@ $request = @{
     }
 }
 $body = $request | ConvertTo-Json -Depth 30 -Compress
-$recordResponse = Invoke-RestMethod -Uri 'https://factordb.com/rpc' -Method Post -UserAgent 'FF-BellFactor/0.5 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60
+$recordResponse = Invoke-RestMethod -Uri $script:FdbUri -Method Post -UserAgent 'FF-BellFactor/0.6 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60 -Headers $fdbHeaders -HttpVersion ([Version]'1.1') -DisableKeepAlive
 if ($null -ne $recordResponse.error) {
     throw "FactorDB error ($($recordResponse.error.code)): $($recordResponse.error.message)"
 }
@@ -217,7 +224,7 @@ if ($SubmitToFactorDB -and $null -ne $foundFactor) {
     $submissionBody = $submissionRequest | ConvertTo-Json -Depth 30 -Compress
 
     try {
-        $response = Invoke-RestMethod -Uri 'https://factordb.com/rpc' -Method Post -UserAgent 'FF-BellFactor/0.7 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Headers $headers -Body $submissionBody -TimeoutSec 60
+        $response = Invoke-RestMethod -Uri $script:FdbUri -Method Post -UserAgent 'FF-BellFactor/0.8 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Headers $headers -Body $submissionBody -TimeoutSec 60 -HttpVersion ([Version]'1.1') -DisableKeepAlive
 
         if ($null -ne $response.error) {
             throw "FactorDB report_factors error ($($response.error.code)): $($response.error.message)"
