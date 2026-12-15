@@ -173,9 +173,13 @@ function ConvertTo-BigInteger {
 }
 
 function ConvertTo-PositiveExponent {
-    param([Parameter(Mandatory)][object]$Value)
+    param([AllowNull()][object]$Value)
+
+    # FactorDB may omit exponent for an ordinary first-power factor.
+    if ($null -eq $Value) { return 1 }
 
     $text = ConvertTo-DecimalText $Value
+    if ([string]::IsNullOrWhiteSpace($text)) { return 1 }
     if ($text -notmatch '^\d+$') {
         throw "Invalid factor exponent '$text'."
     }
