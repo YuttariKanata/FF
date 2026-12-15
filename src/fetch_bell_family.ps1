@@ -4,7 +4,9 @@ param(
     [int]$Start = 120,
 
     [ValidateRange(1, 100)]
-    [int]$Count = 20
+    [int]$Count = 20,
+
+    [string]$OutputDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,7 +24,8 @@ if ($env:FF_ROOT) {
 }
 
 $dataDir = Join-Path $repoRoot 'data'
-New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+$outputDir = if ([string]::IsNullOrWhiteSpace($OutputDir)) { $dataDir } else { [IO.Path]::GetFullPath($OutputDir) }
+New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
 $script:LastFdbCall = $null
 
@@ -100,8 +103,8 @@ if ($members.Count -gt $Count) {
     throw "FactorDB returned more members than requested ($($members.Count)/$Count). Refusing to write an unexpected snapshot."
 }
 
-$jsonPath = Join-Path $dataDir "bell-B-$Start-$end.json"
-$csvPath  = Join-Path $dataDir "bell-B-$Start-$end.csv"
+$jsonPath = Join-Path $outputDir "bell-B-$Start-$end.json"
+$csvPath  = Join-Path $outputDir "bell-B-$Start-$end.csv"
 
 $json = $family | ConvertTo-Json -Depth 100
 [IO.File]::WriteAllText(
