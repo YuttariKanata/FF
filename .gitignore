@@ -1,0 +1,3 @@
+# Per-run factorization workspaces (YAFU NFS/SIQS state, ECM logs and result files).
+# Keep these local; commit only curated result summaries when appropriate.
+/results/
