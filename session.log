@@ -1,0 +1,36 @@
+12/16/26 00:18:57, =====================================
+12/16/26 00:18:57, System/Build Info: 
+12/16/26 00:18:57, detected AMD Ryzen 9 5900HX with Radeon Graphics        
+detected L1 = 32768 bytes, L2 = 16777216 bytes, CL = 64 bytes
+12/16/26 00:18:57, CPU features enabled: 12/16/26 00:18:57, SSE41 12/16/26 00:18:57, AVX2 12/16/26 00:18:57, BMI2 12/16/26 00:18:57, 
+12/16/26 00:18:57, using 1 random witness for Rabin-Miller PRP checks
+12/16/26 00:18:57, Cached 664579 primes: max prime is 9999991
+12/16/26 00:18:57, Could not parse yafu.ini from C:\Users\Y_K_\wsp2\FF
+
+12/16/26 00:18:57, Random seed: 3292827963008521264
+12/16/26 00:18:57, Processing   : factor(10403)
+12/16/26 00:18:57, Factorization: 10403=101*103
+12/16/26 00:18:57, Result       : 1
+12/16/26 00:19:03, =====================================
+12/16/26 00:19:03, System/Build Info: 
+12/16/26 00:19:03, detected AMD Ryzen 9 5900HX with Radeon Graphics        
+detected L1 = 32768 bytes, L2 = 16777216 bytes, CL = 64 bytes
+12/16/26 00:19:03, CPU features enabled: 12/16/26 00:19:03, SSE41 12/16/26 00:19:03, AVX2 12/16/26 00:19:03, BMI2 12/16/26 00:19:03, 
+12/16/26 00:19:03, using 1 random witness for Rabin-Miller PRP checks
+12/16/26 00:19:03, Cached 664579 primes: max prime is 9999991
+12/16/26 00:19:03, Could not parse yafu.ini from C:\Users\Y_K_\wsp2\FF
+
+12/16/26 00:19:03, Random seed: 1174565473037252488
+12/16/26 00:19:03, Processing   : tune()
+12/16/26 00:27:32, =====================================
+12/16/26 00:27:32, System/Build Info: 
+12/16/26 00:27:32, detected AMD Ryzen 9 5900HX with Radeon Graphics        
+detected L1 = 32768 bytes, L2 = 16777216 bytes, CL = 64 bytes
+12/16/26 00:27:32, CPU features enabled: 12/16/26 00:27:32, SSE41 12/16/26 00:27:32, AVX2 12/16/26 00:27:32, BMI2 12/16/26 00:27:32, 
+12/16/26 00:27:32, using 1 random witness for Rabin-Miller PRP checks
+12/16/26 00:27:32, Cached 664579 primes: max prime is 9999991
+12/16/26 00:27:32, Could not parse yafu.ini from C:\Users\Y_K_\wsp2\FF
+
+12/16/26 00:27:32, Random seed: 18401056347950648004
+12/16/26 00:27:32, Processing   : tune()
+12/16/26 00:33:33, Result       : 1

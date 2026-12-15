@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-16T01:35:40.7918320+09:00",
+  "source_queue": "cofactor-queue-B-120-139.json",
+  "candidate_count": 4,
+  "candidates": [
+    {
+      "bell_expression": "B(131)",
+      "factor_id": "1100000000705680143",
+      "status": "C",
+      "digits": 151,
+      "expected_digits": 151,
+      "decimal_verified": true,
+      "snfs_available": false,
+      "snfs_polynomials": [],
+      "projects": [],
+      "has_reservations": false,
+      "recommendation": "GENERAL_FACTORING",
+      "inspected_at": "2026-12-16T01:35:35.8303057+09:00",
+      "raw_record": {
+        "algebraic": {
+          "complete": false,
+          "digits": 151,
+          "notes": [],
+          "parts": [],
+          "total_parts": 0,
+          "truncated": false
+        },
+        "created": "<2018-11-04",
+        "decimal": "9421625344389821815033905298974771717031138842641890060468788275867894015892105869874361051786720295854196147070618379054913290987774485261446654208667",
+        "decimal_omitted": false,
+        "digits": 151,
+        "effort": 12,
+        "factors": {
+          "factors": [
+            {
+              "base": "9421625344389821815033905298974771717031138842641890060468788275867894015892105869874361051786720295854196147070618379054913290987774485261446654208667",
+              "digits": 151,
+              "exponent": 1,
+              "fid": 1100000000705680143,
+              "status": "C"
+            }
+          ],
+          "id": {
+            "fid": 1100000000705680143,
+            "kind": "stored"
+          },
+          "status": "C"
+        },
+        "families": {
+          "rows": [
+            {
+              "description": "Bell number B(n)",
+              "expr": "B(131)",
+              "formula": "B(n)",
+              "parm": "",
+              "specialid": 746,
+              "v1": 131,
+              "var": "n",
+              "via": 1100000000705680141
+            }
+          ],
+          "total": 1
+        },
+        "id": {
+          "fid": 1100000000705680143,
+          "kind": "stored"
+        },
+        "perfect_power": false,
+        "preview": "9421625344389821815033905298974771717031138842641890060468788275867894015892105869874361051786720295",
+        "sequence_of": {
+          "sequences": []
+        },
+        "snfs": {
+          "polys": [],
+          "status": "C"
+        },
+        "status": "C",
+        "tail": "0060468788275867894015892105869874361051786720295854196147070618379054913290987774485261446654208667",
+        "term": "B(131)/559536587518"
+      }
+    },
+    {
+      "bell_expression": "B(135)",
+      "factor_id": "1100000000705680152",
+      "status": "C",
+      "digits": 159,
+      "expected_digits": 159,
+      "decimal_verified": true,
+      "snfs_available": false,
+      "snfs_polynomials": [],
+      "projects": [],
+      "has_reservations": false,
+      "recommendation": "GENERAL_FACTORING",
+      "inspected_at": "2026-12-16T01:35:37.4282386+09:00",
+      "raw_record": {
+        "algebraic": {
+          "complete": false,
+          "digits": 159,
+          "notes": [],
+          "parts": [],
+          "total_parts": 0,
+          "truncated": false
+        },
+        "created": "<2018-11-04",
+        "decimal": "884392383998929280535436757835930635502930217386692265052241457448089772070534884608337989863522566580970564388357718394880453350275389226605452044724571776331",
+        "decimal_omitted": false,
+        "digits": 159,
+        "effort": 12,
+        "factors": {
+          "factors": [
+            {
+              "base": "884392383998929280535436757835930635502930217386692265052241457448089772070534884608337989863522566580970564388357718394880453350275389226605452044724571776331",
+              "digits": 159,
+              "exponent": 1,
+              "fid": 1100000000705680152,
+              "status": "C"
+            }
+          ],
+          "id": {
+            "fid": 1100000000705680152,
+            "kind": "stored"
+          },
+          "status": "C"
+        },
+        "families": {
+          "rows": [
+            {
+              "description": "Bell number B(n)",
+              "expr": "B(135)",
+              "formula": "B(n)",
+              "parm": "",
+              "specialid": 746,
+              "v1": 135,
+              "var": "n",
+              "via": 1100000000705680151
+            }
+          ],
+          "total": 1
+        },
+        "id": {
+          "fid": 1100000000705680152,
+          "kind": "stored"
+        },
+        "perfect_power": false,
+        "preview": "8843923839989292805354367578359306355029302173866922650522414574480897720705348846083379898635225665",
+        "sequence_of": {
+          "sequences": []
+        },
+        "snfs": {
+          "polys": [],
+          "status": "C"
+        },
+        "status": "C",
+        "tail": "1457448089772070534884608337989863522566580970564388357718394880453350275389226605452044724571776331",
+        "term": "884392383998929280535436757835930635502930217386692265052241457448089772070534884608337989863522566580970564388357718394880453350275389226605452044724571776331"
+      }
+    },
+    {
+      "bell_expression": "B(137)",
+      "factor_id": "1100000000705680156",
+      "status": "C",
+      "digits": 165,
+      "expected_digits": 165,
+      "decimal_verified": true,
+      "snfs_available": false,
+      "snfs_polynomials": [],
+      "projects": [],
+      "has_reservations": false,
+      "recommendation": "GENERAL_FACTORING",
+      "inspected_at": "2026-12-16T01:35:39.0847467+09:00",
+      "raw_record": {
+        "algebraic": {
+          "complete": false,
+          "digits": 165,
+          "notes": [],
+          "parts": [],
+          "total_parts": 0,
+          "truncated": false
+        },
+        "created": "<2018-11-04",
+        "decimal": "266454070979557940857061178816483986079030545259223432934933943757879468854448052960641482223436433939875809942905534150024562682332537342504990836752237677908290413",
+        "decimal_omitted": false,
+        "digits": 165,
+        "effort": 12,
+        "factors": {
+          "factors": [
+            {
+              "base": "266454070979557940857061178816483986079030545259223432934933943757879468854448052960641482223436433939875809942905534150024562682332537342504990836752237677908290413",
+              "digits": 165,
+              "exponent": 1,
+              "fid": 1100000000705680156,
+              "status": "C"
+            }
+          ],
+          "id": {
+            "fid": 1100000000705680156,
+            "kind": "stored"
+          },
+          "status": "C"
+        },
+        "families": {
+          "rows": [
+            {
+              "description": "Bell number B(n)",
+              "expr": "B(137)",
+              "formula": "B(n)",
+              "parm": "",
+              "specialid": 746,
+              "v1": 137,
+              "var": "n",
+              "via": 1100000000705680154
+            }
+          ],
+          "total": 1
+        },
+        "id": {
+          "fid": 1100000000705680156,
+          "kind": "stored"
+        },
+        "perfect_power": false,
+        "preview": "2664540709795579408570611788164839860790305452592234329349339437578794688544480529606414822234364339",
+        "sequence_of": {
+          "sequences": []
+        },
+        "snfs": {
+          "polys": [],
+          "status": "C"
+        },
+        "status": "C",
+        "tail": "7879468854448052960641482223436433939875809942905534150024562682332537342504990836752237677908290413",
+        "term": "266454070979557940857061178816483986079030545259223432934933943757879468854448052960641482223436433939875809942905534150024562682332537342504990836752237677908290413"
+      }
+    },
+    {
+      "bell_expression": "B(139)",
+      "factor_id": "1100000000705680161",
+      "status": "C",
+      "digits": 159,
+      "expected_digits": 159,
+      "decimal_verified": true,
+      "snfs_available": false,
+      "snfs_polynomials": [],
+      "projects": [],
+      "has_reservations": false,
+      "recommendation": "GENERAL_FACTORING",
+      "inspected_at": "2026-12-16T01:35:40.7894533+09:00",
+      "raw_record": {
+        "algebraic": {
+          "complete": false,
+          "digits": 159,
+          "notes": [],
+          "parts": [],
+          "total_parts": 0,
+          "truncated": false
+        },
+        "created": "<2018-11-04",
+        "decimal": "961856862068976012304063859164636646439178834828359153840559506415794919547817671785624544068770427673425081829212603423329845714864292295756528817578752578471",
+        "decimal_omitted": false,
+        "digits": 159,
+        "effort": 12,
+        "factors": {
+          "factors": [
+            {
+              "base": "961856862068976012304063859164636646439178834828359153840559506415794919547817671785624544068770427673425081829212603423329845714864292295756528817578752578471",
+              "digits": 159,
+              "exponent": 1,
+              "fid": 1100000000705680161,
+              "status": "C"
+            }
+          ],
+          "id": {
+            "fid": 1100000000705680161,
+            "kind": "stored"
+          },
+          "status": "C"
+        },
+        "families": {
+          "rows": [
+            {
+              "description": "Bell number B(n)",
+              "expr": "B(139)",
+              "formula": "B(n)",
+              "parm": "",
+              "specialid": 746,
+              "v1": 139,
+              "var": "n",
+              "via": 1100000000705680159
+            }
+          ],
+          "total": 1
+        },
+        "id": {
+          "fid": 1100000000705680161,
+          "kind": "stored"
+        },
+        "perfect_power": false,
+        "preview": "9618568620689760123040638591646366464391788348283591538405595064157949195478176717856245440687704276",
+        "sequence_of": {
+          "sequences": []
+        },
+        "snfs": {
+          "polys": [],
+          "status": "C"
+        },
+        "status": "C",
+        "tail": "9506415794919547817671785624544068770427673425081829212603423329845714864292295756528817578752578471",
+        "term": "961856862068976012304063859164636646439178834828359153840559506415794919547817671785624544068770427673425081829212603423329845714864292295756528817578752578471"
+      }
+    }
+  ]
+}

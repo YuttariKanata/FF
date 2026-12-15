@@ -1,0 +1,335 @@
+warning: could not open yafu.ini, no options parsed
+
+
+checking for NFS sievers... done.
+
+starting SIQS on c60: 349594255864176572614071853194924838158088864370890996447417
+overriding small TF cutoff of 21 to 15
+
+==== sieving in progress (1 thread):    3568 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+421 rels found: 360 full + 61 from 3088 partial, (14476.39 rels/sec, ETA 0 sec)
+929 rels found: 707 full + 222 from 5823 partial, (14469.09 rels/sec, ETA 0 sec)
+1558 rels found: 1052 full + 506 from 8559 partial, (14514.68 rels/sec, ETA 0 sec)
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 120028 sieve locations out of 1486356480
+2249 rels found: 1403 full + 846 from 11404 partial, (14567.08 rels/sec)
+
+
+elapsed time for ~10k relations of c60 = 0.9080 seconds.
+extrapolated time for complete factorization = 1.2392 seconds
+
+starting SIQS on c65: 34053408309992030649212497354061832056920539397279047809781589871
+overriding small TF cutoff of 20 to 20
+
+==== sieving in progress (1 thread):    6448 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+725 rels found: 638 full + 87 from 5223 partial, (8030.85 rels/sec, ETA 2 sec)
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 124312 sieve locations out of 2064646144
+1673 rels found: 1277 full + 396 from 10899 partial, (8049.50 rels/sec)
+
+
+elapsed time for ~10k relations of c65 = 1.5139 seconds.
+extrapolated time for complete factorization = 4.1011 seconds
+
+starting SIQS on c70: 6470287906463336878241474855987746904297564226439499503918586590778209
+overriding small TF cutoff of 20 to 15
+
+==== sieving in progress (1 thread):   12224 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 205052 sieve locations out of 1789460480
+1515 rels found: 1218 full + 297 from 17287 partial, (10455.92 rels/sec)
+
+
+elapsed time for ~10k relations of c70 = 1.7706 seconds.
+extrapolated time for complete factorization = 9.5462 seconds
+
+starting SIQS on c75: 281396163585532137380297959872159569353696836686080935550459706878100362721
+overriding small TF cutoff of 18 to 13
+
+==== sieving in progress (1 thread):   26464 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 504883 sieve locations out of 4136566784
+2342 rels found: 2010 full + 332 from 40633 partial, (8500.88 rels/sec)
+
+
+elapsed time for ~10k relations of c75 = 5.0174 seconds.
+extrapolated time for complete factorization = 29.2657 seconds
+
+starting SIQS on c80: 33727095233132290409342213138708322681737322487170896778164145844669592994743377
+overriding small TF cutoff of 21 to 16
+
+==== sieving in progress (1 thread):   47248 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 464486 sieve locations out of 3760128000
+2184 rels found: 2014 full + 170 from 36351 partial, (7522.46 rels/sec)
+
+
+elapsed time for ~10k relations of c80 = 5.1012 seconds.
+extrapolated time for complete factorization = 56.7810 seconds
+
+starting SIQS on c85: 1877138824359859508015524119652506869600959721781289179190693027302028679377371001561
+overriding small TF cutoff of 20 to 20
+
+==== sieving in progress (1 thread):   59888 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 384499 sieve locations out of 4047831040
+761 rels found: 744 full + 17 from 17608 partial, (3500.67 rels/sec)
+
+
+elapsed time for ~10k relations of c85 = 5.2436 seconds.
+extrapolated time for complete factorization = 171.7122 seconds
+
+starting SIQS on c90: 427351849650748515507228344120452096326780093349980867041485502247153375067354165128307841
+overriding small TF cutoff of 18 to 18
+
+==== sieving in progress (1 thread):   71856 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+0 rels found: 0 full + 0 from 0 partial, (  0.00 rels/sec, ETA 0 sec)
+20 rels found: 20 full + 0 from 850 partial, (1545.00 rels/sec, ETA 612 sec)
+35 rels found: 35 full + 0 from 1721 partial, (1575.04 rels/sec, ETA 691 sec)
+47 rels found: 47 full + 0 from 2563 partial, (1596.58 rels/sec, ETA 755 sec)
+60 rels found: 60 full + 0 from 3408 partial, (1605.22 rels/sec, ETA 781 sec)
+81 rels found: 81 full + 0 from 4225 partial, (1602.80 rels/sec, ETA 718 sec)
+110 rels found: 110 full + 0 from 5066 partial, (1609.91 rels/sec, ETA 632 sec)
+130 rels found: 130 full + 0 from 5938 partial, (1620.30 rels/sec, ETA 623 sec)
+140 rels found: 139 full + 1 from 6729 partial, (1595.49 rels/sec, ETA 669 sec)
+153 rels found: 152 full + 1 from 7624 partial, (1613.28 rels/sec, ETA 685 sec)
+170 rels found: 168 full + 2 from 8487 partial, (1623.95 rels/sec, ETA 684 sec)
+188 rels found: 185 full + 3 from 9324 partial, (1614.44 rels/sec, ETA 686 sec)
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 364680 sieve locations out of 4822401024
+201 rels found: 198 full + 3 from 10163 partial, (1606.79 rels/sec)
+
+
+elapsed time for ~10k relations of c90 = 6.4496 seconds.
+extrapolated time for complete factorization = 748.2889 seconds
+
+starting SIQS on c95: 48404068520546498995797968938385187958997290617596242601254422967869040251141325866025672337021
+overriding small TF cutoff of 19 to 19
+
+==== sieving in progress (1 thread):   92992 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+0 rels found: 0 full + 0 from 0 partial, (  0.00 rels/sec, ETA 0 sec)
+20 rels found: 20 full + 0 from 1037 partial, (753.58 rels/sec, ETA 1803 sec)
+33 rels found: 33 full + 0 from 2135 partial, (799.40 rels/sec, ETA 2111 sec)
+51 rels found: 51 full + 0 from 3217 partial, (800.19 rels/sec, ETA 2056 sec)
+73 rels found: 73 full + 0 from 4309 partial, (801.77 rels/sec, ETA 1920 sec)
+91 rels found: 91 full + 0 from 5388 partial, (803.15 rels/sec, ETA 1922 sec)
+107 rels found: 107 full + 0 from 6566 partial, (813.96 rels/sec, ETA 1963 sec)
+123 rels found: 123 full + 0 from 7702 partial, (813.75 rels/sec, ETA 2001 sec)
+140 rels found: 140 full + 0 from 8815 partial, (812.61 rels/sec, ETA 2014 sec)
+163 rels found: 163 full + 0 from 9933 partial, (809.80 rels/sec, ETA 1955 sec)
+181 rels found: 181 full + 0 from 11085 partial, (812.92 rels/sec, ETA 1956 sec)
+199 rels found: 198 full + 1 from 12195 partial, (814.13 rels/sec, ETA 1962 sec)
+217 rels found: 216 full + 1 from 13292 partial, (812.54 rels/sec, ETA 1963 sec)
+244 rels found: 242 full + 2 from 14393 partial, (813.36 rels/sec, ETA 1895 sec)
+262 rels found: 259 full + 3 from 15530 partial, (814.29 rels/sec, ETA 1906 sec)
+278 rels found: 274 full + 4 from 16704 partial, (815.47 rels/sec, ETA 1934 sec)
+294 rels found: 290 full + 4 from 17892 partial, (817.86 rels/sec, ETA 1950 sec)
+314 rels found: 310 full + 4 from 18949 partial, (814.20 rels/sec, ETA 1939 sec)
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 1122936 sieve locations out of 18101698560
+334 rels found: 330 full + 4 from 20092 partial, (816.06 rels/sec)
+
+
+elapsed time for ~20k relations of c95 = 25.0265 seconds.
+extrapolated time for complete factorization = 2146.0865 seconds
+
+starting SIQS on c100: 1802716097522165018257858828415111497060066282677325501816640492782221110851604465066510547671104729
+overriding small TF cutoff of 20 to 20
+
+==== sieving in progress (1 thread):  115584 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+0 rels found: 0 full + 0 from 0 partial, (  0.00 rels/sec, ETA 0 sec)
+10 rels found: 10 full + 0 from 723 partial, (472.95 rels/sec, ETA 4680 sec)
+18 rels found: 18 full + 0 from 1457 partial, (483.33 rels/sec, ETA 5118 sec)
+33 rels found: 33 full + 0 from 2240 partial, (499.94 rels/sec, ETA 4157 sec)
+45 rels found: 45 full + 0 from 3047 partial, (511.03 rels/sec, ETA 4055 sec)
+56 rels found: 56 full + 0 from 3816 partial, (512.58 rels/sec, ETA 4067 sec)
+75 rels found: 74 full + 1 from 4586 partial, (514.86 rels/sec, ETA 3685 sec)
+92 rels found: 91 full + 1 from 5331 partial, (513.96 rels/sec, ETA 3491 sec)
+105 rels found: 104 full + 1 from 6125 partial, (517.23 rels/sec, ETA 3486 sec)
+115 rels found: 114 full + 1 from 6903 partial, (518.24 rels/sec, ETA 3574 sec)
+126 rels found: 125 full + 1 from 7631 partial, (515.89 rels/sec, ETA 3618 sec)
+137 rels found: 136 full + 1 from 8386 partial, (515.49 rels/sec, ETA 3655 sec)
+147 rels found: 146 full + 1 from 9185 partial, (517.66 rels/sec, ETA 3711 sec)
+169 rels found: 167 full + 2 from 9967 partial, (519.00 rels/sec, ETA 3512 sec)
+177 rels found: 175 full + 2 from 10694 partial, (517.02 rels/sec, ETA 3607 sec)
+191 rels found: 189 full + 2 from 11460 partial, (517.36 rels/sec, ETA 3576 sec)
+200 rels found: 198 full + 2 from 12259 partial, (519.60 rels/sec, ETA 3633 sec)
+210 rels found: 208 full + 2 from 13021 partial, (520.52 rels/sec, ETA 3665 sec)
+221 rels found: 219 full + 2 from 13835 partial, (522.31 rels/sec, ETA 3684 sec)
+235 rels found: 233 full + 2 from 14622 partial, (523.05 rels/sec, ETA 3653 sec)
+253 rels found: 250 full + 3 from 15427 partial, (525.20 rels/sec, ETA 3577 sec)
+262 rels found: 258 full + 4 from 16184 partial, (523.99 rels/sec, ETA 3642 sec)
+270 rels found: 266 full + 4 from 16953 partial, (523.33 rels/sec, ETA 3703 sec)
+279 rels found: 275 full + 4 from 17724 partial, (522.61 rels/sec, ETA 3748 sec)
+289 rels found: 285 full + 4 from 18544 partial, (524.15 rels/sec, ETA 3771 sec)
+302 rels found: 298 full + 4 from 19290 partial, (523.97 rels/sec, ETA 3752 sec)
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 1334851 sieve locations out of 27890024448
+317 rels found: 313 full + 4 from 20037 partial, (523.66 rels/sec)
+
+
+elapsed time for ~20k relations of c100 = 38.8623 seconds.
+extrapolated time for complete factorization = 4786.6218 seconds
+
+starting SIQS on c105: 466734409955806375058988820327650664396976790744285564594552020197119774272189758795312820988691316775181
+overriding small TF cutoff of 21 to 21
+
+==== sieving in progress (1 thread):  160960 relations needed ====
+====           Press ctrl-c to abort and save state           ====
+0 rels found: 0 full + 0 from 0 partial, (  0.00 rels/sec, ETA 0 sec)
+13 rels found: 13 full + 0 from 576 partial, (196.51 rels/sec, ETA 8938 sec)
+20 rels found: 20 full + 0 from 1168 partial, (201.15 rels/sec, ETA 11445 sec)
+30 rels found: 30 full + 0 from 1799 partial, (207.07 rels/sec, ETA 11408 sec)
+37 rels found: 37 full + 0 from 2445 partial, (212.03 rels/sec, ETA 12257 sec)
+42 rels found: 42 full + 0 from 3052 partial, (211.92 rels/sec, ETA 13465 sec)
+47 rels found: 47 full + 0 from 3693 partial, (213.54 rels/sec, ETA 14433 sec)
+50 rels found: 50 full + 0 from 4249 partial, (210.29 rels/sec, ETA 15834 sec)
+59 rels found: 59 full + 0 from 4849 partial, (209.90 rels/sec, ETA 15345 sec)
+69 rels found: 69 full + 0 from 5455 partial, (210.19 rels/sec, ETA 14743 sec)
+83 rels found: 83 full + 0 from 6085 partial, (211.07 rels/sec, ETA 13624 sec)
+94 rels found: 94 full + 0 from 6718 partial, (211.78 rels/sec, ETA 13237 sec)
+102 rels found: 102 full + 0 from 7343 partial, (212.10 rels/sec, ETA 13309 sec)
+109 rels found: 109 full + 0 from 7964 partial, (212.32 rels/sec, ETA 13489 sec)
+119 rels found: 119 full + 0 from 8583 partial, (212.88 rels/sec, ETA 13280 sec)
+129 rels found: 129 full + 0 from 9191 partial, (212.81 rels/sec, ETA 13121 sec)
+150 rels found: 150 full + 0 from 10362 partial, (211.84 rels/sec, ETA 12779 sec)
+158 rels found: 158 full + 0 from 10997 partial, (212.26 rels/sec, ETA 12846 sec)
+168 rels found: 168 full + 0 from 11583 partial, (211.93 rels/sec, ETA 12743 sec)
+179 rels found: 179 full + 0 from 12217 partial, (212.23 rels/sec, ETA 12595 sec)
+185 rels found: 185 full + 0 from 12790 partial, (211.46 rels/sec, ETA 12800 sec)
+197 rels found: 196 full + 1 from 13405 partial, (211.72 rels/sec, ETA 12646 sec)
+208 rels found: 207 full + 1 from 13976 partial, (211.31 rels/sec, ETA 12506 sec)
+217 rels found: 216 full + 1 from 14550 partial, (210.92 rels/sec, ETA 12498 sec)
+230 rels found: 229 full + 1 from 15154 partial, (210.50 rels/sec, ETA 12302 sec)
+243 rels found: 241 full + 2 from 15734 partial, (210.06 rels/sec, ETA 12161 sec)
+253 rels found: 251 full + 2 from 16322 partial, (209.71 rels/sec, ETA 12130 sec)
+265 rels found: 263 full + 2 from 16917 partial, (209.28 rels/sec, ETA 12022 sec)
+275 rels found: 272 full + 3 from 17504 partial, (208.66 rels/sec, ETA 12060 sec)
+286 rels found: 283 full + 3 from 18062 partial, (208.14 rels/sec, ETA 11989 sec)
+292 rels found: 289 full + 3 from 18643 partial, (207.71 rels/sec, ETA 12139 sec)
+304 rels found: 301 full + 3 from 19263 partial, (207.80 rels/sec, ETA 12035 sec)
+
+Max specified relations found
+
+sieve time = 0.0000, relation time = 0.0000, poly_time = 0.0000
+trial division touched 1983096 sieve locations out of 59296972800
+319 rels found: 316 full + 3 from 20464 partial, (207.06 rels/sec)
+
+
+
+total yield: 27729, q=452009 (0.00025 sec/rel) 
+
+total yield: 22175, q=602029 (0.00024 sec/rel) 
+
+total yield: 30977, q=752009 (0.00041 sec/rel) 
+
+total yield: 72546, q=905011 (0.00042 sec/rel) 
+
+total yield: 36301, q=1255013 (0.00086 sec/rel) 
+
+total yield: 47171, q=1605001 (0.00174 sec/rel) 
+elapsed time for ~20k relations of c105 = 100.3570 seconds.
+extrapolated time for complete factorization = 17299.3059 seconds
+best linear fit is ln(y) = 0.209986 * x + -12.4274
+R^2 = 0.996715
+best exponential fit is y = 4.00725e-06 * exp(0.209986 * x)
+nfs: commencing job file construction for c85
+nfs: commencing construction of afb
+afb generation took 0.1800 seconds.
+nfs: commencing lattice sieving over range: 450000 - 452000
+nfs: elapsed time for 27729 relations of c85 = 6.8188 seconds.
+nfs: extrapolated time for sieving = 474.4854 seconds
+adding 47.4485 seconds for linalg and sqrt
+adding 26.0967 seconds for average polyselect time
+nfs: estimated time for complete factorization = 548.0307 seconds
+nfs: commencing job file construction for c90
+nfs: commencing construction of afb
+afb generation took 0.1794 seconds.
+nfs: commencing lattice sieving over range: 600000 - 602000
+nfs: elapsed time for 22175 relations of c90 = 5.2436 seconds.
+nfs: extrapolated time for sieving = 963.5602 seconds
+adding 96.356 seconds for linalg and sqrt
+adding 52.9958 seconds for average polyselect time
+nfs: estimated time for complete factorization = 1112.9121 seconds
+nfs: commencing job file construction for c95
+nfs: commencing construction of afb
+afb generation took 0.2387 seconds.
+nfs: commencing lattice sieving over range: 750000 - 752000
+nfs: elapsed time for 30977 relations of c95 = 12.7333 seconds.
+nfs: extrapolated time for sieving = 1966.2565 seconds
+adding 196.626 seconds for linalg and sqrt
+adding 108.144 seconds for average polyselect time
+nfs: estimated time for complete factorization = 2271.0263 seconds
+nfs: commencing job file construction for c100
+nfs: commencing construction of afb
+afb generation took 0.2359 seconds.
+nfs: commencing lattice sieving over range: 900000 - 905000
+nfs: elapsed time for 72546 relations of c100 = 30.0358 seconds.
+nfs: extrapolated time for sieving = 2057.4193 seconds
+adding 205.742 seconds for linalg and sqrt
+adding 113.158 seconds for average polyselect time
+nfs: estimated time for complete factorization = 2376.3193 seconds
+nfs: commencing job file construction for c105
+nfs: commencing construction of afb
+afb generation took 0.3910 seconds.
+nfs: commencing lattice sieving over range: 1250000 - 1255000
+nfs: elapsed time for 36301 relations of c105 = 30.9927 seconds.
+nfs: extrapolated time for sieving = 4715.0263 seconds
+adding 471.503 seconds for linalg and sqrt
+adding 259.326 seconds for average polyselect time
+nfs: estimated time for complete factorization = 5445.8554 seconds
+nfs: commencing job file construction for c110
+nfs: commencing construction of afb
+afb generation took 0.4910 seconds.
+nfs: commencing lattice sieving over range: 1600000 - 1605000
+nfs: elapsed time for 47171 relations of c110 = 81.7839 seconds.
+nfs: extrapolated time for sieving = 10027.8827 seconds
+adding 1002.79 seconds for linalg and sqrt
+adding 551.534 seconds for average polyselect time
+nfs: estimated time for complete factorization = 11582.2046 seconds
+best linear fit is ln(y) = 0.114648 * x + -3.38116
+R^2 = 0.970945
+best exponential fit is y = 0.0340081 * exp(0.114648 * x)
+QS/NFS crossover occurs at 94.9 digits
+could not open yafu.ini for reading!
+creating yafu.ini...
+Adding tune_info entry for WIN64 - AMD Ryzen 9 5900HX with Radeon Graphics        
+
+ans = 1
+

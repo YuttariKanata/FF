@@ -1,0 +1,1 @@
+{ 	"input-expression":"10403", 	"input-decimal":"10403", 	"input-argument-string":"factor(10403) ", 	"factors-prime":["101","103"], 	"runtime" : {"total":0.0071}, 	"time-start" : "", 	"time-end" : "", 	"info":{"compiler":"GNUC 15","ECM-version":"7.0.5","GMP-version":"6.3.0","yafu-version":"3.1.2"} }

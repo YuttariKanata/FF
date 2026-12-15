@@ -1,0 +1,274 @@
+12/16/26 00:18:57, 
+12/16/26 00:18:57, ****************************
+12/16/26 00:18:57, Starting factorization of 10403
+12/16/26 00:18:57, using pretesting plan: normal
+12/16/26 00:18:57, no tune info: using qs/gnfs crossover of 95 digits
+12/16/26 00:18:57, no tune info: using qs/snfs crossover of 95 digits
+12/16/26 00:18:57, ****************************
+12/16/26 00:18:57, div: found prime factor = 101
+12/16/26 00:18:57, div: found prime factor = 103
+12/16/26 00:18:57, Total factoring time = 0.0071 seconds
+12/16/26 00:27:32, starting SIQS on c60: 349594255864176572614071853194924838158088864370890996447417
+12/16/26 00:27:32, random seed: 8942800958945897878
+12/16/26 00:27:32, ==== sieve params ====
+12/16/26 00:27:32, n = 62 digits, 205 bits
+12/16/26 00:27:32, factor base: 3504 primes (max prime = 71333)
+12/16/26 00:27:32, single large prime cutoff: 4993310 (70 * pmax)
+12/16/26 00:27:32, allocating 2 large prime slices of factor base
+12/16/26 00:27:32, buckets hold 2048 elements
+12/16/26 00:27:32, large prime hashtables have 98304 bytes
+12/16/26 00:27:32, using AVX2 enabled 32k sieve core
+12/16/26 00:27:32, sieve interval: 3 blocks of size 32768
+12/16/26 00:27:32, polynomial A has ~ 7 factors
+12/16/26 00:27:32, using multiplier of 145
+12/16/26 00:27:32, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:32, using SPV correction of 15 bits, starting at offset 34
+12/16/26 00:27:32, trial factoring cutoff at 68 bits
+12/16/26 00:27:32, ==== sieving started (1 thread) ====
+12/16/26 00:27:33, trial division touched 120028 sieve locations out of 1486356480
+12/16/26 00:27:33, total reports = 120028, total surviving reports = 69120
+12/16/26 00:27:33, total blocks sieved = 45360, avg surviving reports per block = 1.52
+12/16/26 00:27:33, 2249 relations found: 1403 full + 846 from 11404 partial, using 7560 polys (120 A polys)
+12/16/26 00:27:33, on average, sieving found 1.69 rels/poly and 14567.08 rels/sec
+12/16/26 00:27:33, trial division touched 120028 sieve locations out of 1486356480
+12/16/26 00:27:33, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:27:33, starting SIQS on c65: 34053408309992030649212497354061832056920539397279047809781589871
+12/16/26 00:27:33, random seed: 6387129671078702765
+12/16/26 00:27:33, ==== sieve params ====
+12/16/26 00:27:33, n = 67 digits, 220 bits
+12/16/26 00:27:33, factor base: 6384 primes (max prime = 136207)
+12/16/26 00:27:33, single large prime cutoff: 10215525 (75 * pmax)
+12/16/26 00:27:33, allocating 3 large prime slices of factor base
+12/16/26 00:27:33, buckets hold 2048 elements
+12/16/26 00:27:33, large prime hashtables have 196608 bytes
+12/16/26 00:27:33, using AVX2 enabled 32k sieve core
+12/16/26 00:27:33, sieve interval: 4 blocks of size 32768
+12/16/26 00:27:33, polynomial A has ~ 8 factors
+12/16/26 00:27:33, using multiplier of 47
+12/16/26 00:27:33, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:33, using SPV correction of 20 bits, starting at offset 40
+12/16/26 00:27:33, trial factoring cutoff at 75 bits
+12/16/26 00:27:33, ==== sieving started (1 thread) ====
+12/16/26 00:27:35, trial division touched 124312 sieve locations out of 2064646144
+12/16/26 00:27:35, total reports = 124312, total surviving reports = 40352
+12/16/26 00:27:35, total blocks sieved = 63008, avg surviving reports per block = 0.64
+12/16/26 00:27:35, 1673 relations found: 1277 full + 396 from 10899 partial, using 7876 polys (124 A polys)
+12/16/26 00:27:35, on average, sieving found 1.55 rels/poly and 8049.50 rels/sec
+12/16/26 00:27:35, trial division touched 124312 sieve locations out of 2064646144
+12/16/26 00:27:35, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:27:35, starting SIQS on c70: 6470287906463336878241474855987746904297564226439499503918586590778209
+12/16/26 00:27:35, random seed: 10614823992792074424
+12/16/26 00:27:35, ==== sieve params ====
+12/16/26 00:27:35, n = 70 digits, 232 bits
+12/16/26 00:27:35, factor base: 12160 primes (max prime = 277747)
+12/16/26 00:27:35, single large prime cutoff: 22219760 (80 * pmax)
+12/16/26 00:27:35, double large prime range from 77143396009 to 39036225929751
+12/16/26 00:27:35, DLP MFB = 1.85
+12/16/26 00:27:35, allocating 4 large prime slices of factor base
+12/16/26 00:27:35, buckets hold 2048 elements
+12/16/26 00:27:35, large prime hashtables have 327680 bytes
+12/16/26 00:27:35, using AVX2 enabled 32k sieve core
+12/16/26 00:27:35, sieve interval: 5 blocks of size 32768
+12/16/26 00:27:35, polynomial A has ~ 9 factors
+12/16/26 00:27:35, using multiplier of 1
+12/16/26 00:27:35, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:35, using SPV correction of 15 bits, starting at offset 32
+12/16/26 00:27:35, trial factoring cutoff at 77 bits
+12/16/26 00:27:35, ==== sieving started (1 thread) ====
+12/16/26 00:27:36, trial division touched 205052 sieve locations out of 1789460480
+12/16/26 00:27:36, total reports = 205052, total surviving reports = 112505
+12/16/26 00:27:36, total blocks sieved = 54610, avg surviving reports per block = 2.06
+12/16/26 00:27:36, dlp-ecm: 0 failures, 5314 attempts, 57429 outside range, 36358 prp, 5101 useful
+12/16/26 00:27:36, 1515 relations found: 1218 full + 297 from 17287 partial, using 5461 polys (43 A polys)
+12/16/26 00:27:36, on average, sieving found 3.39 rels/poly and 10455.92 rels/sec
+12/16/26 00:27:36, trial division touched 205052 sieve locations out of 1789460480
+12/16/26 00:27:36, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:27:36, starting SIQS on c75: 281396163585532137380297959872159569353696836686080935550459706878100362721
+12/16/26 00:27:36, random seed: 379504171574989223
+12/16/26 00:27:36, ==== sieve params ====
+12/16/26 00:27:36, n = 75 digits, 248 bits
+12/16/26 00:27:36, factor base: 26400 primes (max prime = 651481)
+12/16/26 00:27:36, single large prime cutoff: 55375885 (85 * pmax)
+12/16/26 00:27:36, double large prime range from 424427493361 to 211418631862436
+12/16/26 00:27:36, DLP MFB = 1.85
+12/16/26 00:27:36, allocating 6 large prime slices of factor base
+12/16/26 00:27:36, buckets hold 2048 elements
+12/16/26 00:27:36, large prime hashtables have 688128 bytes
+12/16/26 00:27:36, using AVX2 enabled 32k sieve core
+12/16/26 00:27:36, sieve interval: 7 blocks of size 32768
+12/16/26 00:27:36, polynomial A has ~ 9 factors
+12/16/26 00:27:36, using multiplier of 1
+12/16/26 00:27:36, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:36, using SPV correction of 13 bits, starting at offset 31
+12/16/26 00:27:36, trial factoring cutoff at 82 bits
+12/16/26 00:27:36, ==== sieving started (1 thread) ====
+12/16/26 00:27:41, trial division touched 504883 sieve locations out of 4136566784
+12/16/26 00:27:41, total reports = 504883, total surviving reports = 282626
+12/16/26 00:27:41, total blocks sieved = 126238, avg surviving reports per block = 2.24
+12/16/26 00:27:41, dlp-ecm: 0 failures, 21443 attempts, 119924 outside range, 118189 prp, 19573 useful
+12/16/26 00:27:41, 2342 relations found: 2010 full + 332 from 40633 partial, using 9017 polys (71 A polys)
+12/16/26 00:27:41, on average, sieving found 4.73 rels/poly and 8500.88 rels/sec
+12/16/26 00:27:41, trial division touched 504883 sieve locations out of 4136566784
+12/16/26 00:27:41, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:27:41, starting SIQS on c80: 33727095233132290409342213138708322681737322487170896778164145844669592994743377
+12/16/26 00:27:41, random seed: 13727007092414543018
+12/16/26 00:27:41, ==== sieve params ====
+12/16/26 00:27:41, n = 80 digits, 265 bits
+12/16/26 00:27:41, factor base: 47184 primes (max prime = 1218601)
+12/16/26 00:27:41, single large prime cutoff: 109674090 (90 * pmax)
+12/16/26 00:27:41, double large prime range from 1484988397201 to 748501152340054
+12/16/26 00:27:41, DLP MFB = 1.85
+12/16/26 00:27:41, allocating 7 large prime slices of factor base
+12/16/26 00:27:41, buckets hold 2048 elements
+12/16/26 00:27:41, large prime hashtables have 1032192 bytes
+12/16/26 00:27:41, using AVX2 enabled 32k sieve core
+12/16/26 00:27:41, sieve interval: 9 blocks of size 32768
+12/16/26 00:27:41, polynomial A has ~ 10 factors
+12/16/26 00:27:41, using multiplier of 1
+12/16/26 00:27:41, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:41, using SPV correction of 16 bits, starting at offset 35
+12/16/26 00:27:41, trial factoring cutoff at 87 bits
+12/16/26 00:27:41, ==== sieving started (1 thread) ====
+12/16/26 00:27:46, trial division touched 464486 sieve locations out of 3760128000
+12/16/26 00:27:46, total reports = 464486, total surviving reports = 260663
+12/16/26 00:27:46, total blocks sieved = 114750, avg surviving reports per block = 2.27
+12/16/26 00:27:46, dlp-ecm: 0 failures, 18020 attempts, 115709 outside range, 105306 prp, 16737 useful
+12/16/26 00:27:46, 2184 relations found: 2014 full + 170 from 36351 partial, using 6375 polys (25 A polys)
+12/16/26 00:27:46, on average, sieving found 6.02 rels/poly and 7522.46 rels/sec
+12/16/26 00:27:46, trial division touched 464486 sieve locations out of 3760128000
+12/16/26 00:27:46, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:27:46, starting SIQS on c85: 1877138824359859508015524119652506869600959721781289179190693027302028679377371001561
+12/16/26 00:27:46, random seed: 8616279316849678641
+12/16/26 00:27:46, ==== sieve params ====
+12/16/26 00:27:46, n = 85 digits, 280 bits
+12/16/26 00:27:46, factor base: 59824 primes (max prime = 1577293)
+12/16/26 00:27:46, single large prime cutoff: 149842835 (95 * pmax)
+12/16/26 00:27:46, double large prime range from 2487853207849 to 1333295966426867
+12/16/26 00:27:46, DLP MFB = 1.85
+12/16/26 00:27:46, allocating 7 large prime slices of factor base
+12/16/26 00:27:46, buckets hold 2048 elements
+12/16/26 00:27:46, large prime hashtables have 1261568 bytes
+12/16/26 00:27:46, using AVX2 enabled 32k sieve core
+12/16/26 00:27:46, sieve interval: 11 blocks of size 32768
+12/16/26 00:27:46, polynomial A has ~ 11 factors
+12/16/26 00:27:46, using multiplier of 1
+12/16/26 00:27:46, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:46, using SPV correction of 20 bits, starting at offset 28
+12/16/26 00:27:46, trial factoring cutoff at 90 bits
+12/16/26 00:27:46, ==== sieving started (1 thread) ====
+12/16/26 00:27:52, trial division touched 384499 sieve locations out of 4047831040
+12/16/26 00:27:52, total reports = 384499, total surviving reports = 135466
+12/16/26 00:27:52, total blocks sieved = 123530, avg surviving reports per block = 1.10
+12/16/26 00:27:52, dlp-ecm: 0 failures, 10386 attempts, 55530 outside range, 60867 prp, 9669 useful
+12/16/26 00:27:52, 761 relations found: 744 full + 17 from 17608 partial, using 5615 polys (17 A polys)
+12/16/26 00:27:52, on average, sieving found 3.27 rels/poly and 3500.67 rels/sec
+12/16/26 00:27:52, trial division touched 384499 sieve locations out of 4047831040
+12/16/26 00:27:52, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:27:52, starting SIQS on c90: 427351849650748515507228344120452096326780093349980867041485502247153375067354165128307841
+12/16/26 00:27:52, random seed: 6224216774906740204
+12/16/26 00:27:52, ==== sieve params ====
+12/16/26 00:27:52, n = 90 digits, 298 bits
+12/16/26 00:27:52, factor base: 71792 primes (max prime = 1924693)
+12/16/26 00:27:52, single large prime cutoff: 211716230 (110 * pmax)
+12/16/26 00:27:52, double large prime range from 3704443144249 to 2527232402353676
+12/16/26 00:27:52, DLP MFB = 1.85
+12/16/26 00:27:52, allocating 8 large prime slices of factor base
+12/16/26 00:27:52, buckets hold 2048 elements
+12/16/26 00:27:52, large prime hashtables have 1572864 bytes
+12/16/26 00:27:52, using AVX2 enabled 32k sieve core
+12/16/26 00:27:52, sieve interval: 12 blocks of size 32768
+12/16/26 00:27:52, polynomial A has ~ 11 factors
+12/16/26 00:27:52, using multiplier of 1
+12/16/26 00:27:52, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:52, using SPV correction of 18 bits, starting at offset 29
+12/16/26 00:27:52, trial factoring cutoff at 93 bits
+12/16/26 00:27:52, ==== sieving started (1 thread) ====
+12/16/26 00:27:58, trial division touched 364680 sieve locations out of 4822401024
+12/16/26 00:27:58, total reports = 364680, total surviving reports = 127579
+12/16/26 00:27:58, total blocks sieved = 147168, avg surviving reports per block = 0.87
+12/16/26 00:27:58, dlp-ecm: 0 failures, 9203 attempts, 75162 outside range, 40328 prp, 7475 useful
+12/16/26 00:27:58, 201 relations found: 198 full + 3 from 10163 partial, using 6132 polys (12 A polys)
+12/16/26 00:27:58, on average, sieving found 1.69 rels/poly and 1606.79 rels/sec
+12/16/26 00:27:58, trial division touched 364680 sieve locations out of 4822401024
+12/16/26 00:27:58, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:27:58, starting SIQS on c95: 48404068520546498995797968938385187958997290617596242601254422967869040251141325866025672337021
+12/16/26 00:27:58, random seed: 15912101911305861067
+12/16/26 00:27:58, ==== sieve params ====
+12/16/26 00:27:58, n = 96 digits, 317 bits
+12/16/26 00:27:58, factor base: 92928 primes (max prime = 2544209)
+12/16/26 00:27:58, single large prime cutoff: 330747170 (130 * pmax)
+12/16/26 00:27:58, double large prime range from 6472999435681 to 5768565831853539
+12/16/26 00:27:58, DLP MFB = 1.85
+12/16/26 00:27:58, allocating 8 large prime slices of factor base
+12/16/26 00:27:58, buckets hold 2048 elements
+12/16/26 00:27:58, large prime hashtables have 1966080 bytes
+12/16/26 00:27:58, using AVX2 enabled 32k sieve core
+12/16/26 00:27:58, sieve interval: 15 blocks of size 32768
+12/16/26 00:27:58, polynomial A has ~ 12 factors
+12/16/26 00:27:58, using multiplier of 5
+12/16/26 00:27:58, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:27:58, using SPV correction of 19 bits, starting at offset 31
+12/16/26 00:27:58, trial factoring cutoff at 97 bits
+12/16/26 00:27:58, ==== sieving started (1 thread) ====
+12/16/26 00:28:23, trial division touched 1122936 sieve locations out of 18101698560
+12/16/26 00:28:23, total reports = 1122936, total surviving reports = 395745
+12/16/26 00:28:23, total blocks sieved = 552420, avg surviving reports per block = 0.72
+12/16/26 00:28:23, dlp-ecm: 0 failures, 19144 attempts, 290152 outside range, 81412 prp, 15385 useful
+12/16/26 00:28:23, 334 relations found: 330 full + 4 from 20092 partial, using 18414 polys (18 A polys)
+12/16/26 00:28:23, on average, sieving found 1.11 rels/poly and 816.06 rels/sec
+12/16/26 00:28:23, trial division touched 1122936 sieve locations out of 18101698560
+12/16/26 00:28:23, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:28:23, starting SIQS on c100: 1802716097522165018257858828415111497060066282677325501816640492782221110851604465066510547671104729
+12/16/26 00:28:23, random seed: 7754731778723349758
+12/16/26 00:28:23, ==== sieve params ====
+12/16/26 00:28:23, n = 100 digits, 330 bits
+12/16/26 00:28:23, factor base: 115520 primes (max prime = 3220163)
+12/16/26 00:28:23, single large prime cutoff: 466923635 (145 * pmax)
+12/16/26 00:28:23, double large prime range from 10369449746569 to 10917038377475640
+12/16/26 00:28:23, DLP MFB = 1.85
+12/16/26 00:28:23, allocating 8 large prime slices of factor base
+12/16/26 00:28:23, buckets hold 2048 elements
+12/16/26 00:28:23, large prime hashtables have 2097152 bytes
+12/16/26 00:28:23, using AVX2 enabled 32k sieve core
+12/16/26 00:28:23, sieve interval: 16 blocks of size 32768
+12/16/26 00:28:23, polynomial A has ~ 13 factors
+12/16/26 00:28:23, using multiplier of 1
+12/16/26 00:28:23, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:28:23, using SPV correction of 20 bits, starting at offset 34
+12/16/26 00:28:23, trial factoring cutoff at 100 bits
+12/16/26 00:28:23, ==== sieving started (1 thread) ====
+12/16/26 00:29:02, trial division touched 1334851 sieve locations out of 27890024448
+12/16/26 00:29:02, total reports = 1334851, total surviving reports = 506592
+12/16/26 00:29:02, total blocks sieved = 851136, avg surviving reports per block = 0.60
+12/16/26 00:29:02, dlp-ecm: 0 failures, 19379 attempts, 400725 outside range, 81803 prp, 15665 useful
+12/16/26 00:29:02, 317 relations found: 313 full + 4 from 20037 partial, using 26598 polys (26 A polys)
+12/16/26 00:29:02, on average, sieving found 0.77 rels/poly and 523.66 rels/sec
+12/16/26 00:29:02, trial division touched 1334851 sieve locations out of 27890024448
+12/16/26 00:29:02, ==== post processing stage (msieve-1.38) ====
+12/16/26 00:29:02, starting SIQS on c105: 466734409955806375058988820327650664396976790744285564594552020197119774272189758795312820988691316775181
+12/16/26 00:29:02, random seed: 1891024041283773429
+12/16/26 00:29:02, ==== sieve params ====
+12/16/26 00:29:02, n = 106 digits, 353 bits
+12/16/26 00:29:02, factor base: 160896 primes (max prime = 4593931)
+12/16/26 00:29:02, single large prime cutoff: 689089650 (150 * pmax)
+12/16/26 00:29:02, double large prime range from 21104202032761 to 22429009497624604
+12/16/26 00:29:02, DLP MFB = 1.85
+12/16/26 00:29:02, allocating 10 large prime slices of factor base
+12/16/26 00:29:02, buckets hold 2048 elements
+12/16/26 00:29:02, large prime hashtables have 2129920 bytes
+12/16/26 00:29:02, using AVX2 enabled 32k sieve core
+12/16/26 00:29:02, sieve interval: 13 blocks of size 32768
+12/16/26 00:29:02, polynomial A has ~ 14 factors
+12/16/26 00:29:02, using multiplier of 21
+12/16/26 00:29:02, using Q2(x) polynomials for kN mod 8 = 1
+12/16/26 00:29:02, using SPV correction of 21 bits, starting at offset 38
+12/16/26 00:29:02, trial factoring cutoff at 106 bits
+12/16/26 00:29:02, ==== sieving started (1 thread) ====
+12/16/26 00:30:42, trial division touched 1983096 sieve locations out of 59296972800
+12/16/26 00:30:42, total reports = 1983096, total surviving reports = 644995
+12/16/26 00:30:42, total blocks sieved = 1809600, avg surviving reports per block = 0.36
+12/16/26 00:30:42, dlp-ecm: 0 failures, 19878 attempts, 534342 outside range, 86074 prp, 16079 useful
+12/16/26 00:30:42, 319 relations found: 316 full + 3 from 20464 partial, using 69600 polys (32 A polys)
+12/16/26 00:30:42, on average, sieving found 0.30 rels/poly and 207.06 rels/sec
+12/16/26 00:30:42, trial division touched 1983096 sieve locations out of 59296972800
+12/16/26 00:30:42, ==== post processing stage (msieve-1.38) ====
