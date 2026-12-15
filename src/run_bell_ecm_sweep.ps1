@@ -385,7 +385,7 @@ foreach ($task in $tasks) {
             Write-Host "Per-Bell time budget exhausted for B($bellIndex); remaining cofactors for this Bell number are deferred." -ForegroundColor Yellow
             continue
         }
-        $taskTimeLimitSeconds = [math]::Max(1, [math]::Floor($remainingBellSeconds))
+        $taskTimeLimitSeconds = [math]::Max(1, [math]::Ceiling($remainingBellSeconds))
     }
 
     $singleQueuePath = Join-Path $taskQueueDir "$($task.task_id).json"
