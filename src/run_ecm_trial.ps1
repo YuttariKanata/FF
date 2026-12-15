@@ -192,6 +192,7 @@ try {
 
     if (-not $exited) {
         $timedOut = $true
+        $exitCode = -1
         Write-Warning "ECM reached its $TimeLimitSeconds-second time limit; terminating the process."
         try {
             $process.Kill($true)
