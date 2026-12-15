@@ -119,7 +119,7 @@ $factorPath = Join-Path $workDir "factors-$stamp.txt"
 $unfactoredPath = Join-Path $workDir "unfactored-$stamp.txt"
 
 $expressionArgument = '"factor(' + $number + ')"'
-$gnfsArgument = '"' + $gnfsDir + '"'
+$gnfsArgument = '"' + $gnfsDir.TrimEnd('\','/') + '/"'
 $logArgument = '"' + $yafuLogPath + '"'
 $factorArgument = '"' + $factorPath + '"'
 $unfactoredArgument = '"' + $unfactoredPath + '"'
