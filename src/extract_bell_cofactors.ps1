@@ -43,6 +43,14 @@ if ($members.Count -eq 0) {
     throw 'The family snapshot contains no members.'
 }
 
+$inputStem = [IO.Path]::GetFileNameWithoutExtension($InputJson)
+$outputStem = $inputStem -replace '^bell-', 'cofactor-queue-'
+$script:QueuePath = Join-Path $outputDir "$outputStem.json"
+$script:CheckpointPath = "$($script:QueuePath).checkpoint"
+$script:CsvPath = Join-Path $outputDir "$outputStem.csv"
+$script:SourceFileName = [IO.Path]::GetFileName($InputJson)
+$script:SourceSha256 = (Get-FileHash -LiteralPath $InputJson -Algorithm SHA256).Hash
+
 # ---------------------------------------------------------------------------
 # FactorDB JSON-RPC client
 # Current API methods used: get_number, get_factors.
@@ -51,13 +59,61 @@ if ($members.Count -eq 0) {
 $script:LastFdbCall = $null
 $script:RecordsByFid = @{}
 $script:RecordsByDecimal = @{}
-$script:FdbUri = 'https://factordb.com:4059/rpc'
+$script:FdbUri = 'https://factordb.com/rpc'
 $script:FdbHeaders = @{}
 $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
 if (-not [string]::IsNullOrWhiteSpace($token)) {
     $script:FdbHeaders['X-Fdb-User-Token'] = $token
 }
 $script:Tasks = [System.Collections.Generic.List[object]]::new()
+$script:CompletedMembers = [System.Collections.Generic.List[string]]::new()
+$script:CompletedMemberSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$script:QueueCreatedAt = (Get-Date).ToString('o')
+
+function Save-CofactorQueue {
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [switch]$Complete
+    )
+
+    $queue = [PSCustomObject]@{
+        schema_version         = 5
+        created_at             = $script:QueueCreatedAt
+        updated_at             = (Get-Date).ToString('o')
+        source_file            = $script:SourceFileName
+        source_sha256          = $script:SourceSha256
+        candidate_count        = $script:Tasks.Count
+        completed_member_count = $script:CompletedMembers.Count
+        completed_members      = @($script:CompletedMembers.ToArray())
+        is_complete            = [bool]$Complete.IsPresent
+        candidates             = @($script:Tasks.ToArray())
+    }
+
+    $json = $queue | ConvertTo-Json -Depth 80
+    $tempPath = "$Path.tmp"
+    if ([IO.File]::Exists($tempPath)) {
+        [IO.File]::Delete($tempPath)
+    }
+    [IO.File]::WriteAllText($tempPath, $json, [Text.UTF8Encoding]::new($false))
+
+    if ([IO.File]::Exists($Path)) {
+        [IO.File]::Replace($tempPath, $Path, $null)
+    }
+    else {
+        [IO.File]::Move($tempPath, $Path)
+    }
+}
+
+function Complete-BellMember {
+    param([Parameter(Mandatory)][string]$Expression)
+
+    if ($script:CompletedMemberSet.Add($Expression)) {
+        $script:CompletedMembers.Add($Expression)
+    }
+
+    Save-CofactorQueue -Path $script:CheckpointPath
+    Write-Host "  Checkpoint saved ($($script:CompletedMembers.Count) completed members)." -ForegroundColor DarkGray
+}
 
 function Invoke-FdbRpc {
     param(
@@ -588,6 +644,54 @@ function Expand-FactorNode {
 }
 
 # ---------------------------------------------------------------------------
+# Resume a previously interrupted extraction, if its source snapshot matches.
+# ---------------------------------------------------------------------------
+
+$script:ResumeFromCheckpoint = $false
+if (Test-Path -LiteralPath $script:CheckpointPath -PathType Leaf) {
+    $savedCheckpoint = Get-Content -LiteralPath $script:CheckpointPath -Raw | ConvertFrom-Json -Depth 100
+    $sameSource = ([string]$savedCheckpoint.source_file -eq $script:SourceFileName) -and
+        ([string]$savedCheckpoint.source_sha256 -eq $script:SourceSha256)
+
+    if (-not $sameSource) {
+        $archivePath = "$($script:CheckpointPath).stale.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        Move-Item -LiteralPath $script:CheckpointPath -Destination $archivePath
+        Write-Warning "Archived a checkpoint for a different source snapshot: $archivePath"
+    }
+    else {
+        if ([int]$savedCheckpoint.schema_version -ne 5 -or $savedCheckpoint.is_complete -ne $false) {
+            throw "Unsupported or invalid extraction checkpoint: $($script:CheckpointPath)"
+        }
+
+        $script:QueueCreatedAt = [string]$savedCheckpoint.created_at
+        foreach ($candidate in @($savedCheckpoint.candidates)) {
+            if ($null -ne $candidate) {
+                $script:Tasks.Add($candidate)
+            }
+        }
+        foreach ($expressionValue in @($savedCheckpoint.completed_members)) {
+            $expressionText = [string]$expressionValue
+            if (-not [string]::IsNullOrWhiteSpace($expressionText) -and
+                $script:CompletedMemberSet.Add($expressionText)) {
+                $script:CompletedMembers.Add($expressionText)
+            }
+        }
+
+        if ($script:Tasks.Count -ne [int]$savedCheckpoint.candidate_count -or
+            $script:CompletedMembers.Count -ne [int]$savedCheckpoint.completed_member_count) {
+            throw "Extraction checkpoint count mismatch: $($script:CheckpointPath)"
+        }
+
+        $script:ResumeFromCheckpoint = $true
+        Write-Host "Resuming checkpoint: $($script:CompletedMembers.Count) members already completed, $($script:Tasks.Count) cofactors retained." -ForegroundColor Yellow
+    }
+}
+
+if (-not $script:ResumeFromCheckpoint) {
+    Save-CofactorQueue -Path $script:CheckpointPath
+}
+
+# ---------------------------------------------------------------------------
 # Process current family members
 # ---------------------------------------------------------------------------
 
@@ -602,11 +706,17 @@ foreach ($member in $candidateMembers) {
     Write-Host ''
     Write-Host "Checking $expression ..." -ForegroundColor Cyan
 
+    if ($script:CompletedMemberSet.Contains($expression)) {
+        Write-Host '  Already checkpointed; skipping.' -ForegroundColor DarkGray
+        continue
+    }
+
     $parent = Get-FdbNumber -Decimal $expression -Detail 1
     $parentStatus = [string]$parent.status
 
     if ($parentStatus -notin @('C', 'CF')) {
         Write-Host "  Skipped: current status is $parentStatus." -ForegroundColor DarkYellow
+        Complete-BellMember -Expression $expression
         continue
     }
 
@@ -619,6 +729,7 @@ foreach ($member in $candidateMembers) {
 
     if ($parentStatus -eq 'C' -and @($parent.factors).Count -eq 0) {
         Expand-FactorNode -Decimal $parentDecimal -StatusHint 'C' -BellExpression $expression -ParentDecimal $parentDecimal -ParentFid $parentFid -Multiplicity 1 -Path 'root' -Depth 0
+        Complete-BellMember -Expression $expression
         continue
     }
 
@@ -633,27 +744,21 @@ foreach ($member in $candidateMembers) {
         $entry = $entries[$i]
         Expand-FactorNode -Decimal ([string]$entry.decimal) -StatusHint ([string]$entry.status) -BellExpression $expression -ParentDecimal $parentDecimal -ParentFid $parentFid -Multiplicity ([int]$entry.exponent) -Path "$i" -Depth 0
     }
+
+    Complete-BellMember -Expression $expression
+}
+
+# Finalize the main queue only after every candidate member is complete.
+Save-CofactorQueue -Path $script:QueuePath -Complete
+if (Test-Path -LiteralPath $script:CheckpointPath -PathType Leaf) {
+    Remove-Item -LiteralPath $script:CheckpointPath -Force
 }
 
 # ---------------------------------------------------------------------------
-# Save queue. Full cofactor decimals are stored only in JSON.
+# Save CSV summary. The exact JSON queue has already been finalized atomically.
 # ---------------------------------------------------------------------------
 
-$inputStem = [IO.Path]::GetFileNameWithoutExtension($InputJson)
-$outputStem = $inputStem -replace '^bell-', 'cofactor-queue-'
-$queuePath = Join-Path $outputDir "$outputStem.json"
-$csvPath = Join-Path $outputDir "$outputStem.csv"
-
-$queue = [PSCustomObject]@{
-    schema_version  = 4
-    created_at      = (Get-Date).ToString('o')
-    source_file     = [IO.Path]::GetFileName($InputJson)
-    candidate_count = $script:Tasks.Count
-    candidates      = @($script:Tasks.ToArray())
-}
-
-$queueJson = $queue | ConvertTo-Json -Depth 80
-[IO.File]::WriteAllText($queuePath, $queueJson, [Text.UTF8Encoding]::new($false))
+$csvPath = $script:CsvPath
 
 if ($script:Tasks.Count -gt 0) {
     $csvRows = foreach ($task in $script:Tasks) {
@@ -689,6 +794,6 @@ else {
 
 Write-Host ''
 Write-Host "Queued candidates: $($script:Tasks.Count)" -ForegroundColor Green
-Write-Host "Saved queue: $queuePath" -ForegroundColor Green
-Write-Host "Saved summary: $csvPath" -ForegroundColor Green
+Write-Host "Saved queue: $($script:QueuePath)" -ForegroundColor Green
+Write-Host "Saved summary: $($script:CsvPath)" -ForegroundColor Green
 Write-Host 'FactorDB was read only. No factorization was run and nothing was submitted.' -ForegroundColor Cyan
