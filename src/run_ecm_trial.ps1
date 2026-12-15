@@ -26,7 +26,7 @@ if ($env:FF_ROOT) {
     }
 }
 
-$script:FdbUri = 'https://factordb.com:4059/rpc'
+$script:FdbUri = 'https://factordb.com/rpc'
 $fdbHeaders = @{}
 $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
 if (-not [string]::IsNullOrWhiteSpace($token)) {
