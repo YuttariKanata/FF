@@ -1,0 +1,6 @@
+# Per-candidate factorization jobs and their large temporary files
+/results/
+
+# Local temporary process output
+*.tmp
+*.partial
