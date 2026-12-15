@@ -272,7 +272,23 @@ if (-not $RepeatExisting) {
             $found = $false
             foreach ($file in (Get-ChildItem -LiteralPath $root -Filter 'result.json' -File -Recurse | Sort-Object LastWriteTime -Descending)) {
                 $old = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 50
-                if ([int]$old.b1 -ne $B1 -or [int]$old.curves -ne $Curves -or [int]$old.time_limit_seconds -ne $PerBellTimeSeconds) { continue }
+                if ([int]$old.b1 -ne $B1) { continue }
+
+                $oldCurves = [int]$old.curves
+                $oldTimeLimit = [int]$old.time_limit_seconds
+                $oldElapsed = 0.0
+                if ($null -eq $old.elapsed_seconds -or -not [double]::TryParse([string]$old.elapsed_seconds, [ref]$oldElapsed)) { continue }
+
+                $sameSettings = $oldCurves -eq $Curves -and $oldTimeLimit -eq $PerBellTimeSeconds
+                if ($PerBellTimeSeconds -gt 0) {
+                    $enoughPriorWork = $oldElapsed -ge $PerBellTimeSeconds -or
+                        ($old.timed_out -eq $true -and $oldTimeLimit -ge $PerBellTimeSeconds)
+                }
+                else {
+                    $enoughPriorWork = $oldTimeLimit -eq 0 -and $oldCurves -ge $Curves
+                }
+                if (-not $sameSettings -and -not $enoughPriorWork -and $old.factor_found -ne $true) { continue }
+
                 if ($SubmitToFactorDB -and $old.factor_found -eq $true -and $old.submitted_to_factordb -ne $true) { continue }
                 $inputFile = Join-Path $file.DirectoryName 'cofactor.txt'
                 if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) { continue }
