@@ -75,46 +75,10 @@ finally {
     $registryKey.Dispose()
 }
 
-Write-Host '[5/5] Notifying Windows (maximum wait: 2 seconds)...' -ForegroundColor Cyan
-# Broadcast once, with a hard timeout. New processes also read the updated
-# HKCU\Environment values even if this notification times out.
-if (-not ('FFEnvironmentNative' -as [type])) {
-    # Build the C# source from ordinary PowerShell strings. This avoids
-    # here-string parsing differences when the script is parsed as a whole.
-    $nativeSource = @(
-        'public static class FFEnvironmentNative'
-        '{'
-        '    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]'
-        '    public static extern System.IntPtr SendMessageTimeout('
-        '        System.IntPtr hWnd,'
-        '        System.UInt32 Msg,'
-        '        System.IntPtr wParam,'
-        '        string lParam,'
-        '        System.UInt32 fuFlags,'
-        '        System.UInt32 uTimeout,'
-        '        out System.IntPtr lpdwResult'
-        '    );'
-        '}'
-    ) -join [Environment]::NewLine
-
-    Add-Type -TypeDefinition $nativeSource
-}
-
-$broadcastResult = [IntPtr]::Zero
-$broadcast = [FFEnvironmentNative]::SendMessageTimeout(
-    [IntPtr]0xffff,       # HWND_BROADCAST
-    [uint32]0x001A,       # WM_SETTINGCHANGE
-    [IntPtr]::Zero,
-    'Environment',
-    [uint32]0x0002,       # SMTO_ABORTIFHUNG
-    [uint32]2000,
-    [ref]$broadcastResult
-)
-
-if ($broadcast -eq [IntPtr]::Zero) {
-    Write-Warning 'Windows did not acknowledge the environment-change broadcast within 2 seconds. The registry and this PowerShell process are already updated.'
-}
-
+Write-Host '[5/5] Finalizing environment setup...' -ForegroundColor Cyan
+Write-Host 'Persistent values were written to HKCU\Environment.'
+Write-Host 'This PowerShell process has also received the values.'
+Write-Host 'Other already-running applications must be restarted to inherit them.'
 Write-Host ''
 Write-Host 'FF environment configured.' -ForegroundColor Green
 Write-Host "Repository: $root"
