@@ -215,15 +215,25 @@ function Get-RecordFid {
 function Get-FdbFactorRows {
     param(
         [Parameter(Mandatory)][object]$Record,
-        [Parameter(Mandatory)][string]$Decimal
+        [Parameter(Mandatory)][string]$Decimal,
+        [string]$Fid = ''
     )
 
     $rows = @($Record.factors)
     if ($rows.Count -gt 0) { return ,$rows }
 
-    # get_factors is the documented continuation method for unexpanded factor trees.
+    # For stored factor nodes, continue by their exact FactorDB id.
+    $target = @{ expr = $Decimal }
+    if (-not [string]::IsNullOrWhiteSpace($Fid)) {
+        $numericId = [long]0
+        if (-not [long]::TryParse($Fid, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$numericId)) {
+            throw "FactorDB id is not a signed 64-bit integer: '$Fid'."
+        }
+        $target = @{ id = $numericId }
+    }
+
     $result = Invoke-FdbRpc -Method 'get_factors' -Params @{
-        target = @{ expr = $Decimal }
+        target = $target
     }
 
     $rows = @($result.factors)
@@ -330,6 +340,10 @@ function Resolve-FactorRows {
             $knownProduct = [System.Numerics.BigInteger]::Multiply($knownProduct, $power)
         }
 
+        if ($knownProduct -le [System.Numerics.BigInteger]::One) {
+            throw 'Cannot reconstruct the preview-only factor: no independent known factors were supplied.'
+        }
+
         $remainder = [System.Numerics.BigInteger]::Zero
         $recovered = [System.Numerics.BigInteger]::DivRem($parentInteger, $knownProduct, [ref]$remainder)
 
@@ -402,6 +416,7 @@ function Expand-FactorNode {
         [Parameter(Mandatory)][string]$ParentFid,
         [Parameter(Mandatory)][int]$Multiplicity,
         [Parameter(Mandatory)][string]$Path,
+        [string]$Fid = '',
         [int]$Depth = 0
     )
 
@@ -416,7 +431,12 @@ function Expand-FactorNode {
     $record = $null
 
     if ($status -in @('C', 'CF', 'X', 'U', '')) {
-        $record = Get-FdbNumber -Decimal $Decimal -Detail 1
+        if (-not [string]::IsNullOrWhiteSpace($Fid)) {
+            $record = Get-FdbNumberById -Fid $Fid
+        }
+        else {
+            $record = Get-FdbNumber -Decimal $Decimal -Detail 1
+        }
         $status = [string]$record.status
 
         $currentDecimal = ConvertTo-DecimalText $record.decimal
@@ -436,8 +456,11 @@ function Expand-FactorNode {
                 $record = Get-FdbNumber -Decimal $Decimal -Detail 1
             }
 
-            $rows = Get-FdbFactorRows -Record $record -Decimal $Decimal
+            $rows = Get-FdbFactorRows -Record $record -Decimal $Decimal -Fid $Fid
             $entries = Resolve-FactorRows -Rows $rows -ParentDecimal $Decimal
+            if ($entries.Count -eq 1 -and $entries[0].exponent -eq 1 -and $entries[0].decimal -eq $Decimal) {
+                throw "FactorDB returned a non-expanding factor row for $BellExpression ($Path); refusing a self-recursive factor tree."
+            }
             Write-Host "  Expanding $status node: $($Decimal.Length) digits, $($entries.Count) known factor rows." -ForegroundColor DarkCyan
 
             for ($i = 0; $i -lt $entries.Count; $i++) {
@@ -448,7 +471,7 @@ function Expand-FactorNode {
                 }
                 $childMultiplicity = $Multiplicity * $childExponent
 
-                Expand-FactorNode -Decimal ([string]$entry.decimal) -StatusHint ([string]$entry.status) -BellExpression $BellExpression -ParentDecimal $ParentDecimal -ParentFid $ParentFid -Multiplicity $childMultiplicity -Path "$Path/$i" -Depth ($Depth + 1)
+                Expand-FactorNode -Decimal ([string]$entry.decimal) -StatusHint ([string]$entry.status) -BellExpression $BellExpression -ParentDecimal $ParentDecimal -ParentFid $ParentFid -Multiplicity $childMultiplicity -Path "$Path/$i" -Fid ([string]$entry.fid) -Depth ($Depth + 1)
             }
             return
         }
@@ -495,7 +518,10 @@ foreach ($member in $candidateMembers) {
         continue
     }
 
-    $rows = Get-FdbFactorRows -Record $parent -Decimal $parentDecimal
+    $rows = @($member.factors)
+    if ($rows.Count -eq 0) {
+        $rows = Get-FdbFactorRows -Record $parent -Decimal $parentDecimal -Fid (Get-RecordFid -Record $parent)
+    }
     $entries = Resolve-FactorRows -Rows $rows -ParentDecimal $parentDecimal
     Write-Host "  Exact factorization verified ($($parentDecimal.Length) digits)." -ForegroundColor Green
 
