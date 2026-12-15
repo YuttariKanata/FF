@@ -89,7 +89,7 @@ if ([string]$record.decimal -ne $number -or [int]$record.digits -ne $number.Leng
     throw 'The current FactorDB number does not exactly match the queued decimal.'
 }
 
-$projects = @($record.projects)
+$projects = @($record.projects | Where-Object { $null -ne $_ })
 $reservations = @(
     $projects | Where-Object {
         $null -ne $_.reservations -and
