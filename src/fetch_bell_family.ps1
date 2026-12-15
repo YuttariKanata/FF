@@ -111,7 +111,7 @@ while ($members.Count -lt $Count) {
         throw 'Pagination exceeded 100 pages. Stopping to avoid an unexpected API loop.'
     }
 
-    Write-Host "Page $pageCount: start=$pageStart, requested=$remaining"
+    Write-Host "Page $($pageCount): start=$pageStart, requested=$remaining"
 
     $page = Invoke-FdbRpc -Method 'get_family' -Params @{
         expr    = 'B(n)'
