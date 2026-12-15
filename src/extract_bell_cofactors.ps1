@@ -379,7 +379,88 @@ function Resolve-FactorRows {
     $missing = [System.Collections.Generic.List[int]]::new()
     for ($i = 0; $i -lt $entries.Count; $i++) {
         $base = ConvertTo-DecimalText (Get-FdbField $entries[$i].raw 'base')
-        if ($base -match '^\d+
+        if ($base -match '^\d+$' -and ($entries[$i].digits -eq 0 -or $base.Length -eq $entries[$i].digits)) {
+            $entries[$i].decimal = $base
+        }
+        else {
+            $missing.Add($i)
+        }
+    }
+
+    $reconstructIndex = -1
+    $openIndices = @($missing | Where-Object {
+        $entries[$_].status -in @('C', 'CF', 'X', 'U', '') -and
+        $entries[$_].exponent -eq 1
+    })
+    if ($openIndices.Count -eq 1) {
+        $reconstructIndex = [int]$openIndices[0]
+    }
+    elseif ($missing.Count -eq 1 -and $entries[$missing[0]].exponent -eq 1) {
+        $reconstructIndex = [int]$missing[0]
+    }
+
+    # Fetch only the other preview factors. This is usually the large known
+    # prime factors; the unique open cofactor is recovered after these values
+    # are known, then independently checked against FactorDB's digit count.
+    foreach ($index in @($missing.ToArray())) {
+        if ($index -eq $reconstructIndex) { continue }
+        $exact = Get-ExactFactorDecimal -Factor $entries[$index].raw
+        if ([string]::IsNullOrWhiteSpace($exact)) {
+            throw "Preview-only factor at row $index has no retrievable full decimal value."
+        }
+        $entries[$index].decimal = $exact
+    }
+
+    if ($reconstructIndex -ge 0) {
+        $entry = $entries[$reconstructIndex]
+        $knownProduct = [System.Numerics.BigInteger]::One
+        $allKnown = $true
+
+        for ($i = 0; $i -lt $entries.Count; $i++) {
+            if ($i -eq $reconstructIndex) { continue }
+            if ([string]::IsNullOrWhiteSpace([string]$entries[$i].decimal)) {
+                $allKnown = $false
+                break
+            }
+            $known = ConvertTo-BigInteger -Decimal ([string]$entries[$i].decimal)
+            $power = [System.Numerics.BigInteger]::Pow($known, [int]$entries[$i].exponent)
+            $knownProduct = [System.Numerics.BigInteger]::Multiply($knownProduct, $power)
+        }
+
+        if ($allKnown -and $knownProduct -gt [System.Numerics.BigInteger]::One) {
+            $remainder = [System.Numerics.BigInteger]::Zero
+            $recovered = [System.Numerics.BigInteger]::DivRem($parentInteger, $knownProduct, [ref]$remainder)
+
+            if ($remainder.IsZero -and $recovered -gt 1) {
+                $recoveredText = $recovered.ToString([Globalization.CultureInfo]::InvariantCulture)
+                if ($entry.digits -gt 0 -and $entry.digits -ne $recoveredText.Length) {
+                    throw 'Recovered factor digit count does not match FactorDB metadata.'
+                }
+                $entry.decimal = $recoveredText
+                Write-Host "  Reconstructed one preview-only factor ($($recoveredText.Length) digits)." -ForegroundColor Cyan
+            }
+        }
+    }
+
+    # If the exact product did not determine the selected row, retrieve it by
+    # its FactorDB id. The request also loads its factors/projects and is cached.
+    for ($i = 0; $i -lt $entries.Count; $i++) {
+        if ([string]::IsNullOrWhiteSpace([string]$entries[$i].decimal)) {
+            $exact = Get-ExactFactorDecimal -Factor $entries[$i].raw
+            if ([string]::IsNullOrWhiteSpace($exact)) {
+                throw "Preview-only factor at row $i has no retrievable full decimal value."
+            }
+            $entries[$i].decimal = $exact
+        }
+    }
+
+    $normalized = @($entries.ToArray())
+    if ((Get-FactorProduct -Factors $normalized) -ne $parentInteger) {
+        throw 'The exact product of FactorDB factor rows does not equal the parent integer.'
+    }
+
+    return ,$normalized
+}
 
 function Add-OpenCofactor {
     param(
