@@ -7,7 +7,9 @@ param(
     [int]$B1 = 250000,
 
     [ValidateRange(1, 10000)]
-    [int]$Curves = 25
+    [int]$Curves = 25,
+
+    [switch]$SubmitToFactorDB
 )
 
 $ErrorActionPreference = 'Stop'
@@ -185,6 +187,58 @@ if ($factorMatches.Count -gt 0) {
     }
 }
 
+$submittedToFactorDB = $false
+$submissionResponse = $null
+$submissionError = $null
+
+if ($SubmitToFactorDB -and $null -ne $foundFactor) {
+    if ($null -eq $cofactor) {
+        throw 'Internal error: refusing FactorDB submission without an exact complementary cofactor.'
+    }
+
+    $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
+    $headers = @{}
+    $submissionParams = @{
+        target = @{ expr = $number }
+        factors = @([string]$foundFactor)
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($token)) {
+        $headers['X-Fdb-User-Token'] = $token
+        $submissionParams.credit = $true
+    }
+
+    $submissionRequest = @{
+        jsonrpc = '2.0'
+        id = 1
+        method = 'report_factors'
+        params = $submissionParams
+    }
+    $submissionBody = $submissionRequest | ConvertTo-Json -Depth 30 -Compress
+
+    try {
+        $response = Invoke-RestMethod -Uri 'https://factordb.com/rpc' -Method Post -UserAgent 'FF-BellFactor/0.7 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Headers $headers -Body $submissionBody -TimeoutSec 60
+
+        if ($null -ne $response.error) {
+            throw "FactorDB report_factors error ($($response.error.code)): $($response.error.message)"
+        }
+        if ($null -eq $response.result) {
+            throw 'FactorDB report_factors returned no result.'
+        }
+
+        $submissionResponse = $response.result
+        $submittedToFactorDB = $true
+        Write-Host 'FactorDB accepted the report_factors request.' -ForegroundColor Green
+        if ($null -ne $submissionResponse.status) {
+            Write-Host "FactorDB status: $($submissionResponse.status)"
+        }
+    }
+    catch {
+        $submissionError = [string]$_
+        Write-Warning "The divisor is locally verified, but FactorDB submission failed: $submissionError"
+    }
+}
+
 $result = [PSCustomObject]@{
     schema_version = 1
     bell_expression = $BellExpression
@@ -201,7 +255,9 @@ $result = [PSCustomObject]@{
     factor_primality = 'not_proven'
     log = $logPath
     completed_at = (Get-Date).ToString('o')
-    submitted_to_factordb = $false
+    submitted_to_factordb = $submittedToFactorDB
+    factordb_submission = $submissionResponse
+    factordb_submission_error = $submissionError
 }
 
 $result | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $resultPath -Encoding utf8
@@ -218,4 +274,17 @@ else {
 Write-Host "Elapsed: $($result.elapsed_seconds) seconds"
 Write-Host "Log: $logPath"
 Write-Host "Result: $resultPath"
-Write-Host 'Nothing was submitted to FactorDB.' -ForegroundColor Cyan
+if ($SubmitToFactorDB) {
+    if ($submittedToFactorDB) {
+        Write-Host 'FactorDB submission completed.' -ForegroundColor Green
+    }
+    elseif ($null -ne $foundFactor) {
+        Write-Warning 'FactorDB submission was not confirmed; see result.json.'
+    }
+    else {
+        Write-Host 'No factor was found, so nothing was submitted.'
+    }
+}
+else {
+    Write-Host 'FactorDB submission disabled. Use -SubmitToFactorDB to enable it.'
+}
