@@ -176,11 +176,34 @@ for ($pageStart = $Start; $pageStart -le $End; $pageStart += $PageSize) {
         Write-Host "Using cached family page B($pageStart) ... B($pageEnd)."
     }
 
-    if ($Refresh -or -not (Test-Path -LiteralPath $queuePath -PathType Leaf)) {
+    $checkpointPath = "$queuePath.checkpoint"
+    $needsExtraction = $Refresh -or
+        -not (Test-Path -LiteralPath $queuePath -PathType Leaf) -or
+        (Test-Path -LiteralPath $checkpointPath -PathType Leaf)
+
+    if (-not $needsExtraction -and (Test-Path -LiteralPath $queuePath -PathType Leaf)) {
+        $existingQueue = Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -Depth 100
+        if ($null -ne $existingQueue.PSObject.Properties['is_complete'] -and
+            $existingQueue.is_complete -ne $true) {
+            $needsExtraction = $true
+        }
+    }
+
+    if ($needsExtraction) {
         Write-Host "Resolving open cofactors for B($pageStart) ... B($pageEnd)" -ForegroundColor Cyan
         & $extractScript -InputJson $snapshotPath -OutputDir $cacheDir
+
         if (-not (Test-Path -LiteralPath $queuePath -PathType Leaf)) {
             throw "Cofactor queue was not created: $queuePath"
+        }
+        if (Test-Path -LiteralPath $checkpointPath -PathType Leaf) {
+            throw "Cofactor extraction is still incomplete; checkpoint retained: $checkpointPath"
+        }
+
+        $completedQueue = Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -Depth 100
+        if ($null -ne $completedQueue.PSObject.Properties['is_complete'] -and
+            $completedQueue.is_complete -ne $true) {
+            throw "Cofactor queue is marked incomplete: $queuePath"
         }
         Start-Sleep -Milliseconds 750
     }
