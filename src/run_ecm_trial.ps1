@@ -9,6 +9,9 @@ param(
     [ValidateRange(1, 10000)]
     [int]$Curves = 25,
 
+    [ValidateRange(0, 86400)]
+    [int]$TimeLimitSeconds = 0,
+
     [switch]$SubmitToFactorDB
 )
 
@@ -108,7 +111,7 @@ if ($projects.Count -gt 0) {
 }
 
 $bellTag = $BellExpression -replace '[^A-Za-z0-9_-]', ''
-$runTag = 'B1-{0}-C{1}-{2}' -f $B1, $Curves, (Get-Date -Format 'yyyyMMdd-HHmmss')
+$runTag = 'B1-{0}-C{1}-T{2}-{3}' -f $B1, $Curves, $TimeLimitSeconds, (Get-Date -Format 'yyyyMMdd-HHmmss')
 $jobDir = Join-Path (Join-Path $resultsDir $bellTag) (Join-Path 'ecm' $runTag)
 New-Item -ItemType Directory -Force -Path $jobDir | Out-Null
 
@@ -125,12 +128,13 @@ $job = [PSCustomObject]@{
     cofactor_digits = $number.Length
     b1 = $B1
     curves = $Curves
+    time_limit_seconds = $TimeLimitSeconds
     ecm_executable = $ecmExe
     cpu = 'AMD Ryzen 9 5900HX (Zen 3)'
     started_at = (Get-Date).ToString('o')
     status_before_run = [string]$record.status
     projects = $projects
-    command = "ecm-zen3.exe -c $Curves -one $B1"
+    command = "ecm-zen3.exe -c $Curves -one $B1 (time limit: $TimeLimitSeconds s)"
 }
 $job | ConvertTo-Json -Depth 40 | Set-Content -LiteralPath (Join-Path $jobDir 'job.json') -Encoding utf8
 
@@ -138,12 +142,79 @@ Write-Host "Target: $BellExpression ($($number.Length) digits)" -ForegroundColor
 Write-Host "Engine: $ecmExe"
 Write-Host "Stage 1 bound B1: $B1"
 Write-Host "Curves: $Curves (sequential loop; -c does not mean threads)"
+if ($TimeLimitSeconds -gt 0) {
+    Write-Host "Wall-clock time limit: $TimeLimitSeconds seconds"
+}
 Write-Host "Job directory: $jobDir"
 Write-Host 'Starting bounded ECM trial...'
 
 $timer = [Diagnostics.Stopwatch]::StartNew()
-$runOutput = @($number | & $ecmExe -c $Curves -one $B1 2>&1 | Tee-Object -FilePath $logPath)
-$exitCode = $LASTEXITCODE
+$timedOut = $false
+$exitCode = $null
+$stdoutText = ''
+$stderrText = ''
+$process = [Diagnostics.Process]::new()
+$startInfo = [Diagnostics.ProcessStartInfo]::new()
+$startInfo.FileName = $ecmExe
+$startInfo.WorkingDirectory = $jobDir
+$startInfo.UseShellExecute = $false
+$startInfo.CreateNoWindow = $true
+$startInfo.RedirectStandardInput = $true
+$startInfo.RedirectStandardOutput = $true
+$startInfo.RedirectStandardError = $true
+$startInfo.StandardOutputEncoding = [Text.Encoding]::UTF8
+$startInfo.StandardErrorEncoding = [Text.Encoding]::UTF8
+[void]$startInfo.ArgumentList.Add('-c')
+[void]$startInfo.ArgumentList.Add([string]$Curves)
+[void]$startInfo.ArgumentList.Add('-one')
+[void]$startInfo.ArgumentList.Add([string]$B1)
+$process.StartInfo = $startInfo
+
+try {
+    if (-not $process.Start()) {
+        throw 'Failed to start GMP-ECM.'
+    }
+
+    # Drain both pipes asynchronously to prevent a full output buffer from
+    # blocking GMP-ECM while the parent waits for it to exit.
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    $process.StandardInput.WriteLine($number)
+    $process.StandardInput.Close()
+
+    if ($TimeLimitSeconds -gt 0) {
+        $exited = $process.WaitForExit($TimeLimitSeconds * 1000)
+    }
+    else {
+        $process.WaitForExit()
+        $exited = $true
+    }
+
+    if (-not $exited) {
+        $timedOut = $true
+        Write-Warning "ECM reached its $TimeLimitSeconds-second time limit; terminating the process."
+        try {
+            $process.Kill($true)
+        }
+        catch {
+            if (-not $process.HasExited) { throw }
+        }
+        $process.WaitForExit()
+    }
+
+    $stdoutText = $stdoutTask.GetAwaiter().GetResult()
+    $stderrText = $stderrTask.GetAwaiter().GetResult()
+    if (-not $timedOut) {
+        $exitCode = $process.ExitCode
+    }
+
+    $runOutput = @($stdoutText -split '\r?\n') + @($stderrText -split '\r?\n')
+    $logText = $stdoutText + [Environment]::NewLine + $stderrText
+    [IO.File]::WriteAllText($logPath, $logText, [Text.UTF8Encoding]::new($false))
+}
+finally {
+    $process.Dispose()
+}
 $timer.Stop()
 
 $factorMatches = [regex]::Matches(
@@ -246,6 +317,8 @@ $result = [PSCustomObject]@{
     input_digits = $number.Length
     b1 = $B1
     curves = $Curves
+    time_limit_seconds = $TimeLimitSeconds
+    timed_out = $timedOut
     exit_code = $exitCode
     elapsed_seconds = [math]::Round($timer.Elapsed.TotalSeconds, 3)
     factor_found = ($null -ne $foundFactor)
@@ -272,6 +345,9 @@ else {
     Write-Host 'No nontrivial factor was found in this ECM batch.' -ForegroundColor Yellow
 }
 Write-Host "Elapsed: $($result.elapsed_seconds) seconds"
+if ($result.timed_out) {
+    Write-Host 'ECM was stopped by the wall-clock time limit; any printed divisor was still checked exactly.'
+}
 Write-Host "Log: $logPath"
 Write-Host "Result: $resultPath"
 if ($SubmitToFactorDB) {
