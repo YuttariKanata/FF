@@ -141,6 +141,8 @@ $arguments = @(
     '-ou'
     $unfactoredArgument
     '-no_expr'
+    '-xover'
+    '100'
     '-v'
 )
 if ($SkipEcm) { $arguments += '-noecm' }
@@ -167,6 +169,10 @@ $job | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $jobPath -Encoding ut
 Write-Host "Target: $BellExpression ($($number.Length) digits)" -ForegroundColor Cyan
 Write-Host "Threads: $Threads; NFS cap: $NfsRuntimeSeconds s; overall cap: $MaxRuntimeSeconds s"
 Write-Host "Working directory: $workDir"
+if ($SkipEcm) {
+    Write-Host 'ECM pretesting: skipped (previous standalone ECM campaign completed).'
+}
+Write-Host 'GNFS crossover: 100 decimal digits (explicit -xover 100).'
 Write-Host 'Starting bounded YAFU factor() run...'
 
 $timer = [Diagnostics.Stopwatch]::StartNew()
