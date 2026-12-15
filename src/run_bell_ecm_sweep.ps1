@@ -279,10 +279,15 @@ if (-not $RepeatExisting) {
                 $oldNumber = (Get-Content -LiteralPath $inputFile -Raw).Trim()
                 if (($oldNumber -match '^\d+$') -and ((Get-TaskId -Decimal $oldNumber) -eq $task.task_id)) {
                     $exit = 0
-                    if ($null -eq $old.exit_code -or -not [int]::TryParse([string]$old.exit_code, [ref]$exit)) { continue }
-                    if (($exit -band 1) -ne 0) { continue }
-                    if ($old.factor_found -eq $true -and ($old.divisor_verified -ne $true -or $exit -notin @(2, 6, 10, 14))) { continue }
-                    if ($old.factor_found -ne $true -and $exit -notin @(0, 8)) { continue }
+                    if ($old.timed_out -eq $true) {
+                        if ($old.factor_found -eq $true -and $old.divisor_verified -ne $true) { continue }
+                    }
+                    else {
+                        if ($null -eq $old.exit_code -or -not [int]::TryParse([string]$old.exit_code, [ref]$exit)) { continue }
+                        if (($exit -band 1) -ne 0) { continue }
+                        if ($old.factor_found -eq $true -and ($old.divisor_verified -ne $true -or $exit -notin @(2, 6, 10, 14))) { continue }
+                        if ($old.factor_found -ne $true -and $exit -notin @(0, 8)) { continue }
+                    }
 
                     $record = [PSCustomObject]@{
                         task_id = $task.task_id
