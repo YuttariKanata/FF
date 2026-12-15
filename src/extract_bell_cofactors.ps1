@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$InputJson = ''
+    [string]$InputJson = '',
+    [string]$OutputDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,8 @@ if ($env:FF_ROOT) {
 }
 
 $dataDir = Join-Path $repoRoot 'data'
-New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+$outputDir = if ([string]::IsNullOrWhiteSpace($OutputDir)) { $dataDir } else { [IO.Path]::GetFullPath($OutputDir) }
+New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
 # ---------------------------------------------------------------------------
 # Input snapshot
@@ -505,8 +507,8 @@ foreach ($member in $candidateMembers) {
 
 $inputStem = [IO.Path]::GetFileNameWithoutExtension($InputJson)
 $outputStem = $inputStem -replace '^bell-', 'cofactor-queue-'
-$queuePath = Join-Path $dataDir "$outputStem.json"
-$csvPath = Join-Path $dataDir "$outputStem.csv"
+$queuePath = Join-Path $outputDir "$outputStem.json"
+$csvPath = Join-Path $outputDir "$outputStem.csv"
 
 $queue = [PSCustomObject]@{
     schema_version  = 4
