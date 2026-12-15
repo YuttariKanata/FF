@@ -28,6 +28,12 @@ $outputDir = if ([string]::IsNullOrWhiteSpace($OutputDir)) { $dataDir } else { [
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
 $script:LastFdbCall = $null
+$script:FdbUri = 'https://factordb.com:4059/rpc'
+$script:FdbHeaders = @{}
+$token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
+if (-not [string]::IsNullOrWhiteSpace($token)) {
+    $script:FdbHeaders['X-Fdb-User-Token'] = $token
+}
 
 function Invoke-FdbRpc {
     param(
@@ -69,12 +75,15 @@ function Invoke-FdbRpc {
 
         try {
             $response = Invoke-RestMethod `
-                -Uri 'https://factordb.com/rpc' `
+                -Uri $script:FdbUri `
                 -Method Post `
                 -UserAgent 'FF-BellFactor/0.3 (+https://github.com/YuttariKanata/FF)' `
                 -ContentType 'application/json' `
                 -Body $body `
-                -TimeoutSec 60
+                -TimeoutSec 60 `
+                -Headers $script:FdbHeaders `
+                -HttpVersion ([Version]'1.1') `
+                -DisableKeepAlive
             break
         }
         catch {
