@@ -5,42 +5,49 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
-$dataDir = Join-Path $root 'data'
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if ($env:FF_ROOT) {
+    $configuredRoot = [IO.Path]::GetFullPath($env:FF_ROOT)
+    if (-not [string]::Equals(
+        $configuredRoot.TrimEnd('\','/'),
+        $repoRoot.TrimEnd('\','/'),
+        [StringComparison]::OrdinalIgnoreCase
+    )) {
+        throw "FF_ROOT points to '$configuredRoot', but this script belongs to '$repoRoot'. Run .\src\set_ff_environment.ps1."
+    }
+}
+
+$dataDir = Join-Path $repoRoot 'data'
+New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+
+# ---------------------------------------------------------------------------
+# Input snapshot
+# ---------------------------------------------------------------------------
 
 if ([string]::IsNullOrWhiteSpace($InputJson)) {
     $sourceFile = Get-ChildItem -LiteralPath $dataDir -Filter 'bell-B-*.json' -File |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
-
     if ($null -eq $sourceFile) {
-        throw "No bell-B-*.json file found in $dataDir"
+        throw "No bell-B-*.json snapshot found in $dataDir. Run fetch_bell_family.ps1 first."
     }
-
     $InputJson = $sourceFile.FullName
 }
 
 $InputJson = (Resolve-Path -LiteralPath $InputJson).Path
 $family = Get-Content -LiteralPath $InputJson -Raw | ConvertFrom-Json -Depth 100
 $members = @($family.members)
-
 if ($members.Count -eq 0) {
-    throw 'The input JSON contains no family members.'
+    throw 'The family snapshot contains no members.'
 }
 
-# All FactorDB requests are sequential and separated by at least 650 ms.
-$script:RpcId = 0
+# ---------------------------------------------------------------------------
+# FactorDB JSON-RPC client
+# Current API methods used: get_number, get_factors.
+# ---------------------------------------------------------------------------
+
 $script:LastFdbCall = $null
-
-function Wait-FdbRateLimit {
-    if ($null -ne $script:LastFdbCall) {
-        $elapsed = ((Get-Date) - $script:LastFdbCall).TotalMilliseconds
-        $wait = [math]::Ceiling(650 - $elapsed)
-        if ($wait -gt 0) {
-            Start-Sleep -Milliseconds ([int]$wait)
-        }
-    }
-}
+$script:Tasks = [System.Collections.Generic.List[object]]::new()
 
 function Invoke-FdbRpc {
     param(
@@ -48,24 +55,33 @@ function Invoke-FdbRpc {
         [Parameter(Mandatory)][hashtable]$Params
     )
 
-    Wait-FdbRateLimit
-    $script:RpcId++
+    if ($null -ne $script:LastFdbCall) {
+        $elapsed = ((Get-Date) - $script:LastFdbCall).TotalMilliseconds
+        $waitMs = [math]::Ceiling(650 - $elapsed)
+        if ($waitMs -gt 0) {
+            Start-Sleep -Milliseconds ([int]$waitMs)
+        }
+    }
 
     $request = @{
         jsonrpc = '2.0'
-        id      = $script:RpcId
+        id      = 1
         method  = $Method
         params  = $Params
     }
+    $body = $request | ConvertTo-Json -Depth 40 -Compress
 
-    $body = $request | ConvertTo-Json -Depth 30 -Compress
-    $response = Invoke-RestMethod `
-        -Uri 'https://factordb.com/rpc' `
-        -Method Post `
-        -UserAgent 'FF-BellFactor/0.4' `
-        -ContentType 'application/json' `
-        -Body $body `
-        -TimeoutSec 60
+    try {
+        $response = Invoke-RestMethod -Uri 'https://factordb.com/rpc' -Method Post -UserAgent 'FF-BellFactor/0.5 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60
+    }
+    catch {
+        $statusCode = $null
+        try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
+        if ($statusCode -eq 429) {
+            throw 'FactorDB returned HTTP 429. Stop and retry later; rapid retries can cause a temporary block.'
+        }
+        throw
+    }
 
     $script:LastFdbCall = Get-Date
 
@@ -73,7 +89,7 @@ function Invoke-FdbRpc {
         throw "FactorDB RPC error ($($response.error.code)): $($response.error.message)"
     }
     if ($null -eq $response.result) {
-        throw "FactorDB returned no result for $Method."
+        throw "FactorDB returned no result for '$Method'."
     }
 
     return $response.result
@@ -81,130 +97,70 @@ function Invoke-FdbRpc {
 
 function Get-FdbNumber {
     param(
-        [Parameter(Mandatory)][string]$Target,
-        [int]$Detail = 0
+        [Parameter(Mandatory)][string]$Decimal,
+        [ValidateRange(0, 2)][int]$Detail = 1
     )
 
     return Invoke-FdbRpc -Method 'get_number' -Params @{
-        target  = @{ expr = $Target }
+        target  = @{ expr = $Decimal }
         decimal = $true
         detail  = $Detail
     }
 }
 
-function Get-JsonScalarText {
-    param(
-        [Parameter(Mandatory)]
-        [System.Text.Json.JsonElement]$Element
-    )
+function Get-FdbNumberById {
+    param([Parameter(Mandatory)][string]$Fid)
 
-    switch ($Element.ValueKind.ToString()) {
-        'String' { return $Element.GetString() }
-        'Number' { return $Element.GetRawText() }
-        default  { throw "Expected a JSON string or number, got $($Element.ValueKind)." }
-    }
-}
-
-function ConvertTo-PositiveExponent {
-    param([Parameter(Mandatory)][string]$Text)
-
-    if ($Text -notmatch '^\d+$') {
-        throw "Invalid factor exponent: [$Text]"
-    }
-
-    $value = 0
-    $ok = [int]::TryParse(
-        $Text,
+    $numericId = [long]0
+    $ok = [long]::TryParse(
+        $Fid,
         [Globalization.NumberStyles]::None,
         [Globalization.CultureInfo]::InvariantCulture,
-        [ref]$value
+        [ref]$numericId
     )
-
-    if (-not $ok -or $value -lt 1 -or $value -gt 1000) {
-        throw "Factor exponent is outside the supported range: [$Text]"
+    if (-not $ok) {
+        throw "FactorDB id is not a signed 64-bit integer: '$Fid'."
     }
 
-    return $value
+    return Invoke-FdbRpc -Method 'get_number' -Params @{
+        target  = @{ id = $numericId }
+        decimal = $true
+        detail  = 0
+    }
 }
 
-function Get-FdbClassicFactorization {
-    param([Parameter(Mandatory)][string]$Target)
+function Get-FdbField {
+    param(
+        [AllowNull()][object]$Object,
+        [Parameter(Mandatory)][string]$Name
+    )
 
-    # The classic read-only API has a documented, simple schema:
-    # { id, status, factors: [[full_decimal_base, exponent], ...] }.
-    # In particular, every digit of each factor is returned; no fid or
-    # preview-object parsing is needed here.
-    Wait-FdbRateLimit
+    if ($null -eq $Object) { return $null }
 
-    $encoded = [uri]::EscapeDataString($Target)
-    $uri = "https://factordb.com/api?query=$encoded"
-    $response = Invoke-WebRequest `
-        -Uri $uri `
-        -Method Get `
-        -UserAgent 'FF-BellFactor/0.4' `
-        -TimeoutSec 60
-
-    $script:LastFdbCall = Get-Date
-    $document = [System.Text.Json.JsonDocument]::Parse($response.Content)
-
-    try {
-        $json = $document.RootElement
-        $status = Get-JsonScalarText -Element ($json.GetProperty('status'))
-        $factorRows = [System.Collections.Generic.List[object]]::new()
-
-        $factorArray = $null
-        try {
-            $factorArray = $json.GetProperty('factors')
+    if ($Object -is [System.Collections.IDictionary]) {
+        foreach ($key in $Object.Keys) {
+            if ([string]$key -ieq $Name) { return $Object[$key] }
         }
-        catch {
-            $factorArray = $null
-        }
-
-        if ($null -ne $factorArray -and $factorArray.ValueKind.ToString() -eq 'Array') {
-            foreach ($row in $factorArray.EnumerateArray()) {
-                if ($row.ValueKind.ToString() -ne 'Array') {
-                    throw "Unexpected classic FactorDB factor row for $Target."
-                }
-
-                $parts = [System.Collections.Generic.List[System.Text.Json.JsonElement]]::new()
-                foreach ($part in $row.EnumerateArray()) {
-                    $parts.Add($part)
-                }
-
-                if ($parts.Count -lt 2) {
-                    throw "Incomplete classic FactorDB factor row for $Target."
-                }
-
-                $base = Get-JsonScalarText -Element $parts[0]
-                $exponentText = Get-JsonScalarText -Element $parts[1]
-                $exponent = ConvertTo-PositiveExponent -Text $exponentText
-
-                if ($base -notmatch '^\d+$') {
-                    throw "FactorDB did not return a full decimal factor for $Target."
-                }
-
-                $factorRows.Add([PSCustomObject]@{
-                    base     = $base
-                    exponent = $exponent
-                })
-            }
-        }
-
-        return [PSCustomObject]@{
-            status  = $status
-            factors = @($factorRows.ToArray())
-        }
+        return $null
     }
-    finally {
-        $document.Dispose()
-    }
+
+    $property = $Object.PSObject.Properties[$Name]
+    if ($null -ne $property) { return $property.Value }
+    return $null
+}
+
+function ConvertTo-DecimalText {
+    param([AllowNull()][object]$Value)
+
+    if ($null -eq $Value) { return '' }
+    return [Convert]::ToString($Value, [Globalization.CultureInfo]::InvariantCulture)
 }
 
 function ConvertTo-BigInteger {
     param([Parameter(Mandatory)][string]$Decimal)
 
     if ($Decimal -notmatch '^\d+$') {
-        throw "Not a nonnegative decimal integer: [$Decimal]"
+        throw "Expected a nonnegative decimal integer, got '$Decimal'."
     }
 
     return [System.Numerics.BigInteger]::Parse(
@@ -214,160 +170,306 @@ function ConvertTo-BigInteger {
     )
 }
 
-function Get-FactorProduct {
-    param([object[]]$Factors)
+function ConvertTo-PositiveExponent {
+    param([Parameter(Mandatory)][object]$Value)
 
-    $product = [System.Numerics.BigInteger]::One
-
-    foreach ($factor in $Factors) {
-        $base = ConvertTo-BigInteger -Decimal ([string]$factor.base)
-        $exponent = [int]$factor.exponent
-        $power = [System.Numerics.BigInteger]::Pow($base, $exponent)
-        $product = [System.Numerics.BigInteger]::Multiply($product, $power)
+    $text = ConvertTo-DecimalText $Value
+    if ($text -notmatch '^\d+$') {
+        throw "Invalid factor exponent '$text'."
     }
 
-    return $product
+    $exponent = 0
+    $ok = [int]::TryParse(
+        $text,
+        [Globalization.NumberStyles]::None,
+        [Globalization.CultureInfo]::InvariantCulture,
+        [ref]$exponent
+    )
+    if (-not $ok -or $exponent -lt 1 -or $exponent -gt 1000) {
+        throw "Factor exponent is outside the supported range: '$text'."
+    }
+
+    return $exponent
 }
 
 function Get-RecordFid {
-    param([object]$Record)
+    param([AllowNull()][object]$Record)
 
-    $id = $Record.id
-    if ($null -eq $id) { return '' }
+    $id = Get-FdbField $Record 'id'
+    $fid = Get-FdbField $id 'fid'
+    if ($null -ne $fid) { return (ConvertTo-DecimalText $fid) }
 
     if ($id -is [string] -or $id -is [ValueType]) {
-        return [string]$id
-    }
-
-    if ($id -is [System.Collections.IDictionary]) {
-        if ($id.Contains('fid') -and $null -ne $id['fid']) {
-            return [string]$id['fid']
-        }
-    }
-    else {
-        $property = $id.PSObject.Properties['fid']
-        if ($null -ne $property -and $null -ne $property.Value) {
-            return [string]$property.Value
-        }
+        return (ConvertTo-DecimalText $id)
     }
 
     return ''
 }
 
-function Get-ShortDecimal {
-    param([string]$Value)
+function Get-FdbFactorRows {
+    param(
+        [Parameter(Mandatory)][object]$Record,
+        [Parameter(Mandatory)][string]$Decimal
+    )
 
-    if ($Value.Length -le 48) { return $Value }
-    return $Value.Substring(0, 18) + '...' + $Value.Substring($Value.Length - 16)
+    $rows = @($Record.factors)
+    if ($rows.Count -gt 0) { return ,$rows }
+
+    # get_factors is the documented continuation method for unexpanded factor trees.
+    $result = Invoke-FdbRpc -Method 'get_factors' -Params @{
+        target = @{ expr = $Decimal }
+    }
+
+    $rows = @($result.factors)
+    if ($rows.Count -eq 0) {
+        throw "FactorDB returned no factor rows for status '$($Record.status)' ($($Decimal.Length) digits)."
+    }
+
+    return ,$rows
 }
 
-$script:Tasks = [System.Collections.Generic.List[object]]::new()
+function Get-ExactFactorDecimal {
+    param([Parameter(Mandatory)][object]$Factor)
 
-function Expand-FactorNode {
+    $base = ConvertTo-DecimalText (Get-FdbField $Factor 'base')
+    $digitsRaw = Get-FdbField $Factor 'digits'
+    $digits = 0
+    if ($null -ne $digitsRaw) {
+        $digitsText = ConvertTo-DecimalText $digitsRaw
+        if ($digitsText -match '^\d+$') {
+            [void][int]::TryParse($digitsText, [ref]$digits)
+        }
+    }
+
+    if ($base -match '^\d+$' -and ($digits -eq 0 -or $base.Length -eq $digits)) {
+        return $base
+    }
+
+    $fid = ConvertTo-DecimalText (Get-FdbField $Factor 'fid')
+    if (-not [string]::IsNullOrWhiteSpace($fid)) {
+        $record = Get-FdbNumberById -Fid $fid
+        $full = ConvertTo-DecimalText $record.decimal
+
+        if ($full -match '^\d+$') {
+            if ($digits -gt 0 -and $full.Length -ne $digits) {
+                throw "FactorDB returned a digit-count mismatch for factor id $fid."
+            }
+            return $full
+        }
+    }
+
+    return $null
+}
+
+function Get-FactorProduct {
+    param([Parameter(Mandatory)][object[]]$Factors)
+
+    $product = [System.Numerics.BigInteger]::One
+    foreach ($factor in $Factors) {
+        $value = ConvertTo-BigInteger -Decimal ([string]$factor.decimal)
+        $power = [System.Numerics.BigInteger]::Pow($value, [int]$factor.exponent)
+        $product = [System.Numerics.BigInteger]::Multiply($product, $power)
+    }
+    return $product
+}
+
+function Resolve-FactorRows {
     param(
-        [Parameter(Mandatory)][string]$Value,
-        [Parameter(Mandatory)][int]$Multiplicity,
+        [Parameter(Mandatory)][object[]]$Rows,
+        [Parameter(Mandatory)][string]$ParentDecimal
+    )
+
+    $parentInteger = ConvertTo-BigInteger -Decimal $ParentDecimal
+    $entries = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($row in $Rows) {
+        $exponent = ConvertTo-PositiveExponent (Get-FdbField $row 'exponent')
+        $entries.Add([PSCustomObject]@{
+            decimal  = $null
+            exponent = $exponent
+            status   = [string](Get-FdbField $row 'status')
+            fid      = ConvertTo-DecimalText (Get-FdbField $row 'fid')
+            digits   = [int](Get-FdbField $row 'digits')
+            raw      = $row
+        })
+    }
+
+    $missing = [System.Collections.Generic.List[int]]::new()
+    for ($i = 0; $i -lt $entries.Count; $i++) {
+        $exact = Get-ExactFactorDecimal -Factor $entries[$i].raw
+        if ([string]::IsNullOrWhiteSpace($exact)) {
+            $missing.Add($i)
+        }
+        else {
+            $entries[$i].decimal = $exact
+        }
+    }
+
+    if ($missing.Count -gt 0) {
+        if ($missing.Count -ne 1) {
+            throw "Factor list has $($missing.Count) preview-only factors without retrievable ids. Refusing an ambiguous reconstruction."
+        }
+
+        $index = $missing[0]
+        $entry = $entries[$index]
+        if ($entry.exponent -ne 1) {
+            throw "Cannot recover a preview-only factor with exponent $($entry.exponent)."
+        }
+
+        $knownProduct = [System.Numerics.BigInteger]::One
+        for ($i = 0; $i -lt $entries.Count; $i++) {
+            if ($i -eq $index) { continue }
+            $known = ConvertTo-BigInteger -Decimal ([string]$entries[$i].decimal)
+            $power = [System.Numerics.BigInteger]::Pow($known, [int]$entries[$i].exponent)
+            $knownProduct = [System.Numerics.BigInteger]::Multiply($knownProduct, $power)
+        }
+
+        $remainder = [System.Numerics.BigInteger]::Zero
+        $recovered = [System.Numerics.BigInteger]::DivRem($parentInteger, $knownProduct, [ref]$remainder)
+
+        if (-not $remainder.IsZero -or $recovered -le 1) {
+            throw 'Exact reconstruction of the preview-only factor failed.'
+        }
+
+        $recoveredText = $recovered.ToString([Globalization.CultureInfo]::InvariantCulture)
+        if ($entry.digits -gt 0 -and $entry.digits -ne $recoveredText.Length) {
+            throw 'Recovered factor digit count does not match FactorDB metadata.'
+        }
+
+        $entry.decimal = $recoveredText
+        Write-Host "  Reconstructed one preview-only factor ($($recoveredText.Length) digits)." -ForegroundColor Cyan
+    }
+
+    $normalized = @($entries.ToArray())
+    if ((Get-FactorProduct -Factors $normalized) -ne $parentInteger) {
+        throw 'The exact product of FactorDB factor rows does not equal the parent integer.'
+    }
+
+    return ,$normalized
+}
+
+function Add-OpenCofactor {
+    param(
+        [Parameter(Mandatory)][string]$Decimal,
+        [Parameter(Mandatory)][object]$Record,
         [Parameter(Mandatory)][string]$BellExpression,
         [Parameter(Mandatory)][string]$ParentDecimal,
         [Parameter(Mandatory)][string]$ParentFid,
+        [Parameter(Mandatory)][int]$Multiplicity,
+        [Parameter(Mandatory)][string]$Path
+    )
+
+    if ($Record.status -ne 'C') {
+        throw "Internal error: Add-OpenCofactor received status '$($Record.status)'."
+    }
+
+    $recordDecimal = ConvertTo-DecimalText $Record.decimal
+    if (-not [string]::IsNullOrWhiteSpace($recordDecimal) -and $recordDecimal -ne $Decimal) {
+        throw "Current FactorDB decimal changed for $BellExpression at $Path."
+    }
+
+    $projects = @($Record.projects)
+    $script:Tasks.Add([PSCustomObject]@{
+        bell_expression          = $BellExpression
+        parent_fid               = $ParentFid
+        parent_digits            = $ParentDecimal.Length
+        parent_decimal           = $ParentDecimal
+        factor_path              = $Path
+        cofactor_fid             = Get-RecordFid -Record $Record
+        cofactor_status          = 'C'
+        cofactor_digits          = $Decimal.Length
+        cofactor_decimal         = $Decimal
+        exponent_in_parent       = $Multiplicity
+        parent_product_verified  = $true
+        projects                 = $projects
+    })
+
+    Write-Host "  Queued C factor: $($Decimal.Length) digits (multiplicity $Multiplicity)." -ForegroundColor Green
+}
+
+function Expand-FactorNode {
+    param(
+        [Parameter(Mandatory)][string]$Decimal,
+        [Parameter(Mandatory)][string]$StatusHint,
+        [Parameter(Mandatory)][string]$BellExpression,
+        [Parameter(Mandatory)][string]$ParentDecimal,
+        [Parameter(Mandatory)][string]$ParentFid,
+        [Parameter(Mandatory)][int]$Multiplicity,
         [Parameter(Mandatory)][string]$Path,
         [int]$Depth = 0
     )
 
-    if ($Depth -gt 10) {
-        throw "Factor tree is deeper than 10 levels at $BellExpression ($Path)."
+    if ($Depth -gt 12) {
+        throw "Factor tree exceeded depth 12 at $BellExpression ($Path)."
     }
     if ($Multiplicity -lt 1 -or $Multiplicity -gt 1000000) {
         throw "Unexpected multiplicity $Multiplicity at $BellExpression ($Path)."
     }
 
-    $record = Get-FdbNumber -Target $Value -Detail 1
-    $status = [string]$record.status
+    $status = $StatusHint
+    $record = $null
 
-    $recordDecimal = [string]$record.decimal
-    if (-not [string]::IsNullOrWhiteSpace($recordDecimal) -and
-        $recordDecimal -ne $Value) {
-        throw "FactorDB decimal mismatch at $BellExpression ($Path)."
+    if ($status -in @('C', 'CF', 'X', 'U', '')) {
+        $record = Get-FdbNumber -Decimal $Decimal -Detail 1
+        $status = [string]$record.status
+
+        $currentDecimal = ConvertTo-DecimalText $record.decimal
+        if (-not [string]::IsNullOrWhiteSpace($currentDecimal) -and $currentDecimal -ne $Decimal) {
+            throw "FactorDB decimal mismatch at $BellExpression ($Path)."
+        }
     }
 
     switch ($status) {
         'C' {
-            $projects = @()
-            if ($null -ne $record.projects) {
-                $projects = @($record.projects)
-            }
-
-            $script:Tasks.Add([PSCustomObject]@{
-                bell_expression         = $BellExpression
-                parent_fid              = $ParentFid
-                parent_digits           = $ParentDecimal.Length
-                parent_decimal          = $ParentDecimal
-                factor_path             = $Path
-                cofactor_fid            = Get-RecordFid -Record $record
-                cofactor_status         = $status
-                cofactor_digits         = $Value.Length
-                cofactor_decimal        = $Value
-                exponent_in_parent      = $Multiplicity
-                parent_product_verified = $true
-                projects                = $projects
-            })
-
-            Write-Host "  Queued C factor: $($Value.Length) digits (multiplicity $Multiplicity)." `
-                -ForegroundColor Green
+            Add-OpenCofactor -Decimal $Decimal -Record $record -BellExpression $BellExpression -ParentDecimal $ParentDecimal -ParentFid $ParentFid -Multiplicity $Multiplicity -Path $Path
             return
         }
 
-        'CF' {
-            $classic = Get-FdbClassicFactorization -Target $Value
-
-            if ($classic.status -ne 'CF' -or $classic.factors.Count -eq 0) {
-                throw "Could not retrieve the known factorization of CF node at $BellExpression ($Path)."
+        { $_ -in @('CF', 'X') } {
+            if ($null -eq $record) {
+                $record = Get-FdbNumber -Decimal $Decimal -Detail 1
             }
 
-            $valueInteger = ConvertTo-BigInteger -Decimal $Value
-            $factorProduct = Get-FactorProduct -Factors @($classic.factors)
+            $rows = Get-FdbFactorRows -Record $record -Decimal $Decimal
+            $entries = Resolve-FactorRows -Rows $rows -ParentDecimal $Decimal
+            Write-Host "  Expanding $status node: $($Decimal.Length) digits, $($entries.Count) known factor rows." -ForegroundColor DarkCyan
 
-            if ($factorProduct -ne $valueInteger) {
-                throw "Factor product mismatch inside CF node at $BellExpression ($Path)."
-            }
+            for ($i = 0; $i -lt $entries.Count; $i++) {
+                $entry = $entries[$i]
+                $childExponent = [int]$entry.exponent
+                if ($Multiplicity -gt [math]::Floor(1000000 / $childExponent)) {
+                    throw "Nested factor multiplicity exceeds the safety limit at $BellExpression ($Path/$i)."
+                }
+                $childMultiplicity = $Multiplicity * $childExponent
 
-            for ($i = 0; $i -lt $classic.factors.Count; $i++) {
-                $child = $classic.factors[$i]
-                $childMultiplicity = $Multiplicity * [int]$child.exponent
-
-                Expand-FactorNode `
-                    -Value ([string]$child.base) `
-                    -Multiplicity $childMultiplicity `
-                    -BellExpression $BellExpression `
-                    -ParentDecimal $ParentDecimal `
-                    -ParentFid $ParentFid `
-                    -Path "$Path/$i" `
-                    -Depth ($Depth + 1)
+                Expand-FactorNode -Decimal ([string]$entry.decimal) -StatusHint ([string]$entry.status) -BellExpression $BellExpression -ParentDecimal $ParentDecimal -ParentFid $ParentFid -Multiplicity $childMultiplicity -Path "$Path/$i" -Depth ($Depth + 1)
             }
             return
         }
 
         default {
-            Write-Host "  Terminal factor: status=$status, digits=$($Value.Length)." `
-                -ForegroundColor DarkGray
+            Write-Host "  Terminal factor: status=$status, digits=$($Decimal.Length)." -ForegroundColor DarkGray
             return
         }
     }
 }
 
-$candidateMembers = @(
-    $members | Where-Object { $_.member.status -in @('C', 'CF') }
-)
+# ---------------------------------------------------------------------------
+# Process current family members
+# ---------------------------------------------------------------------------
+
+$candidateMembers = @($members | Where-Object { $_.member.status -in @('C', 'CF') })
 
 Write-Host "Source: $InputJson"
 Write-Host "Candidate family members in snapshot: $($candidateMembers.Count)"
 
 foreach ($member in $candidateMembers) {
-    $n = [string]$member.x
+    $n = ConvertTo-DecimalText $member.x
     $expression = "B($n)"
-    Write-Host "`nChecking $expression ..." -ForegroundColor Cyan
+    Write-Host ''
+    Write-Host "Checking $expression ..." -ForegroundColor Cyan
 
-    $parent = Get-FdbNumber -Target $expression -Detail 0
+    $parent = Get-FdbNumber -Decimal $expression -Detail 1
     $parentStatus = [string]$parent.status
 
     if ($parentStatus -notin @('C', 'CF')) {
@@ -375,91 +477,68 @@ foreach ($member in $candidateMembers) {
         continue
     }
 
-    $parentDecimal = [string]$parent.decimal
-    $parentInteger = ConvertTo-BigInteger -Decimal $parentDecimal
-    $parentFid = Get-RecordFid -Record $parent
-
-    $classic = Get-FdbClassicFactorization -Target $expression
-
-    if ($classic.status -ne $parentStatus) {
-        throw "Status changed between API reads for $expression ($parentStatus vs $($classic.status)); rerun the script."
+    $parentDecimal = ConvertTo-DecimalText $parent.decimal
+    if ($parentDecimal -notmatch '^\d+$') {
+        throw "FactorDB did not return the full decimal value for $expression."
     }
 
-    if ($classic.factors.Count -eq 0) {
-        if ($parentStatus -ne 'C') {
-            throw "$expression is CF but the classic API returned no factors."
-        }
+    $parentFid = Get-RecordFid -Record $parent
 
-        # No known factors: the Bell number itself is the unresolved cofactor.
-        Expand-FactorNode `
-            -Value $parentDecimal `
-            -Multiplicity 1 `
-            -BellExpression $expression `
-            -ParentDecimal $parentDecimal `
-            -ParentFid $parentFid `
-            -Path 'root' `
-            -Depth 0
-
+    if ($parentStatus -eq 'C' -and @($parent.factors).Count -eq 0) {
+        Expand-FactorNode -Decimal $parentDecimal -StatusHint 'C' -BellExpression $expression -ParentDecimal $parentDecimal -ParentFid $parentFid -Multiplicity 1 -Path 'root' -Depth 0
         continue
     }
 
-    # Verify the complete known factor list against the exact Bell number.
-    $product = Get-FactorProduct -Factors @($classic.factors)
+    $rows = Get-FdbFactorRows -Record $parent -Decimal $parentDecimal
+    $entries = Resolve-FactorRows -Rows $rows -ParentDecimal $parentDecimal
+    Write-Host "  Exact factorization verified ($($parentDecimal.Length) digits)." -ForegroundColor Green
 
-    if ($product -ne $parentInteger) {
-        throw "Known factor product does not equal $expression. No queue entry was created for this member."
-    }
-
-    Write-Host "  Exact factorization verified ($($parentDecimal.Length) digits)." `
-        -ForegroundColor Green
-
-    for ($i = 0; $i -lt $classic.factors.Count; $i++) {
-        $factor = $classic.factors[$i]
-
-        Expand-FactorNode `
-            -Value ([string]$factor.base) `
-            -Multiplicity ([int]$factor.exponent) `
-            -BellExpression $expression `
-            -ParentDecimal $parentDecimal `
-            -ParentFid $parentFid `
-            -Path "$i" `
-            -Depth 0
+    for ($i = 0; $i -lt $entries.Count; $i++) {
+        $entry = $entries[$i]
+        Expand-FactorNode -Decimal ([string]$entry.decimal) -StatusHint ([string]$entry.status) -BellExpression $expression -ParentDecimal $parentDecimal -ParentFid $parentFid -Multiplicity ([int]$entry.exponent) -Path "$i" -Depth 0
     }
 }
 
-# Save exact queue and a human-readable summary.
+# ---------------------------------------------------------------------------
+# Save queue. Full cofactor decimals are stored only in JSON.
+# ---------------------------------------------------------------------------
+
 $inputStem = [IO.Path]::GetFileNameWithoutExtension($InputJson)
 $outputStem = $inputStem -replace '^bell-', 'cofactor-queue-'
 $queuePath = Join-Path $dataDir "$outputStem.json"
 $csvPath = Join-Path $dataDir "$outputStem.csv"
 
 $queue = [PSCustomObject]@{
-    schema_version  = 3
+    schema_version  = 4
     created_at      = (Get-Date).ToString('o')
     source_file     = [IO.Path]::GetFileName($InputJson)
     candidate_count = $script:Tasks.Count
     candidates      = @($script:Tasks.ToArray())
 }
 
-$queueJson = $queue | ConvertTo-Json -Depth 60
-[IO.File]::WriteAllText(
-    $queuePath,
-    $queueJson,
-    [Text.UTF8Encoding]::new($false)
-)
+$queueJson = $queue | ConvertTo-Json -Depth 80
+[IO.File]::WriteAllText($queuePath, $queueJson, [Text.UTF8Encoding]::new($false))
 
 if ($script:Tasks.Count -gt 0) {
     $csvRows = foreach ($task in $script:Tasks) {
+        $value = [string]$task.cofactor_decimal
+        $preview = if ($value.Length -le 44) {
+            $value
+        }
+        else {
+            $value.Substring(0, 18) + '...' + $value.Substring($value.Length - 16)
+        }
+
         [PSCustomObject]@{
-            bell_expression         = $task.bell_expression
-            cofactor_status         = $task.cofactor_status
-            cofactor_digits         = $task.cofactor_digits
-            exponent_in_parent      = $task.exponent_in_parent
-            cofactor_fid            = $task.cofactor_fid
-            cofactor                = Get-ShortDecimal -Value $task.cofactor_decimal
-            parent_product_verified = $task.parent_product_verified
-            factor_path             = $task.factor_path
-            projects                = (@($task.projects | ForEach-Object { $_.name }) -join '; ')
+            bell_expression          = $task.bell_expression
+            cofactor_status          = $task.cofactor_status
+            cofactor_digits          = $task.cofactor_digits
+            exponent_in_parent       = $task.exponent_in_parent
+            cofactor_fid             = $task.cofactor_fid
+            cofactor                 = $preview
+            parent_product_verified  = $task.parent_product_verified
+            factor_path              = $task.factor_path
+            projects                 = (@($task.projects | ForEach-Object { $_.name }) -join '; ')
         }
     }
 
@@ -469,10 +548,11 @@ if ($script:Tasks.Count -gt 0) {
 else {
     'bell_expression,cofactor_status,cofactor_digits,exponent_in_parent,cofactor_fid,cofactor,parent_product_verified,factor_path,projects' |
         Set-Content -LiteralPath $csvPath -Encoding utf8
-    Write-Warning 'No unresolved C factors were found in the current records.'
+    Write-Warning 'No unresolved C cofactors were found in the current FactorDB records.'
 }
 
-Write-Host "`nQueued candidates: $($script:Tasks.Count)" -ForegroundColor Green
+Write-Host ''
+Write-Host "Queued candidates: $($script:Tasks.Count)" -ForegroundColor Green
 Write-Host "Saved queue: $queuePath" -ForegroundColor Green
 Write-Host "Saved summary: $csvPath" -ForegroundColor Green
-Write-Host 'No factorization was started and nothing was submitted to FactorDB.' -ForegroundColor Cyan
+Write-Host 'FactorDB was read only. No factorization was run and nothing was submitted.' -ForegroundColor Cyan
