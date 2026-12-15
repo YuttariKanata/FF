@@ -368,7 +368,7 @@ function Add-OpenCofactor {
         throw "Current FactorDB decimal changed for $BellExpression at $Path."
     }
 
-    $projects = @($Record.projects)
+    $projects = @($Record.projects | Where-Object { $null -ne $_ })
     $script:Tasks.Add([PSCustomObject]@{
         bell_expression          = $BellExpression
         parent_fid               = $ParentFid
