@@ -59,7 +59,10 @@ $script:SourceSha256 = (Get-FileHash -LiteralPath $InputJson -Algorithm SHA256).
 $script:LastFdbCall = $null
 $script:RecordsByFid = @{}
 $script:RecordsByDecimal = @{}
-$script:FdbUri = 'https://factordb.com/rpc'
+$script:FdbUris = @(
+    'https://factordb.com/rpc',
+    'https://factordb.com:4059/rpc'
+)
 $script:FdbHeaders = @{}
 $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
 if (-not [string]::IsNullOrWhiteSpace($token)) {
@@ -155,7 +158,8 @@ function Invoke-FdbRpc {
         $script:LastFdbCall = Get-Date
 
         try {
-            $response = Invoke-RestMethod -Uri $script:FdbUri -Method Post -UserAgent 'FF-BellFactor/0.6 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60 -Headers $script:FdbHeaders -HttpVersion ([Version]'1.1') -DisableKeepAlive
+            $requestUri = $script:FdbUris[($attempt - 1) % $script:FdbUris.Count]
+            $response = Invoke-RestMethod -Uri $requestUri -Method Post -UserAgent 'FF-BellFactor/0.6 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60 -Headers $script:FdbHeaders -HttpVersion ([Version]'1.1') -DisableKeepAlive
             break
         }
         catch {
@@ -175,7 +179,7 @@ function Invoke-FdbRpc {
             }
 
             $delaySeconds = [int](2 * [math]::Pow(2, $attempt - 1))
-            Write-Warning "Temporary FactorDB transport failure during '$Method' (attempt $attempt/$maxAttempts). Retrying in $delaySeconds seconds."
+            Write-Warning "Temporary FactorDB transport failure during '$Method' at '$requestUri' (attempt $attempt/$maxAttempts). Retrying in $delaySeconds seconds."
             Start-Sleep -Seconds $delaySeconds
         }
     }
