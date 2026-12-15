@@ -194,7 +194,7 @@ foreach ($candidate in $candidates) {
         }
     )
 
-    $projects = @($record.projects)
+    $projects = @($record.projects | Where-Object { $null -ne $_ })
     $projectSummaries = @(
         foreach ($project in $projects) {
             if ($null -eq $project) { continue }
