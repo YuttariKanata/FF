@@ -14,8 +14,6 @@ param(
     [int]$MaxCandidates = 0,
     [ValidateRange(0, 10080)]
     [int]$MaxRuntimeMinutes = 0,
-    [ValidateRange(0, 86400)]
-    [int]$PerBellTimeSeconds = 30,
     [string]$StatePath = '',
     [switch]$Refresh,
     [switch]$DryRun,
@@ -62,7 +60,7 @@ else {
     $env:FF_ECM_EXE = $defaultEcm
 }
 
-$rangeTag = "B$Start-$End-P$PageSize-D25-B1-$B1-C$Curves-T$PerBellTimeSeconds"
+$rangeTag = "B$Start-$End-P$PageSize-D25-B1-$B1-C$Curves"
 $sweepRoot = Join-Path $resultsDir (Join-Path 'bell-ecm-sweep' $rangeTag)
 $cacheDir = Join-Path $sweepRoot 'cache'
 $taskQueueDir = Join-Path $sweepRoot 'task-queues'
@@ -118,12 +116,11 @@ $config = [PSCustomObject]@{
     target_factor_digits = 25
     b1 = $B1
     curves = $Curves
-    time_limit_seconds = $PerBellTimeSeconds
 }
 
 if (Test-Path -LiteralPath $StatePath -PathType Leaf) {
     $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json -Depth 100
-    foreach ($name in @('start', 'end', 'target_factor_digits', 'b1', 'curves', 'time_limit_seconds')) {
+    foreach ($name in @('start', 'end', 'target_factor_digits', 'b1', 'curves')) {
         if ($state.config.$name -ne $config.$name) {
             throw "State configuration mismatch for '$name'. Use a different -StatePath or -ResetState."
         }
@@ -154,13 +151,7 @@ foreach ($record in @($state.completed)) {
 
 Write-Host "Bell family range: B($Start) ... B($End)" -ForegroundColor Cyan
 Write-Host "Target: unresolved composite cofactors; 25-digit factor search"
-Write-Host "ECM: B1=$B1, max curves=$Curves (sequential; no thread fan-out)"
-if ($PerBellTimeSeconds -gt 0) {
-    Write-Host "Time budget: up to $PerBellTimeSeconds seconds per Bell number, shared across its C cofactors."
-}
-else {
-    Write-Host 'Per-Bell time budget: disabled; the curve limit is the only bound.'
-}
+Write-Host "ECM: B1=$B1, curves=$Curves (sequential; no thread fan-out)"
 Write-Host "Cache: $cacheDir"
 Write-Host "State: $StatePath"
 Write-Host "Completed tasks already recorded: $($completedIds.Count)"
@@ -272,38 +263,17 @@ if (-not $RepeatExisting) {
             $found = $false
             foreach ($file in (Get-ChildItem -LiteralPath $root -Filter 'result.json' -File -Recurse | Sort-Object LastWriteTime -Descending)) {
                 $old = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 50
-                if ([int]$old.b1 -ne $B1) { continue }
-
-                $oldCurves = [int]$old.curves
-                $oldTimeLimit = [int]$old.time_limit_seconds
-                $oldElapsed = 0.0
-                if ($null -eq $old.elapsed_seconds -or -not [double]::TryParse([string]$old.elapsed_seconds, [ref]$oldElapsed)) { continue }
-
-                $sameSettings = $oldCurves -eq $Curves -and $oldTimeLimit -eq $PerBellTimeSeconds
-                if ($PerBellTimeSeconds -gt 0) {
-                    $enoughPriorWork = $oldElapsed -ge $PerBellTimeSeconds -or
-                        ($old.timed_out -eq $true -and $oldTimeLimit -ge $PerBellTimeSeconds)
-                }
-                else {
-                    $enoughPriorWork = $oldTimeLimit -eq 0 -and $oldCurves -ge $Curves
-                }
-                if (-not $sameSettings -and -not $enoughPriorWork -and $old.factor_found -ne $true) { continue }
-
+                if ([int]$old.b1 -ne $B1 -or [int]$old.curves -ne $Curves) { continue }
                 if ($SubmitToFactorDB -and $old.factor_found -eq $true -and $old.submitted_to_factordb -ne $true) { continue }
                 $inputFile = Join-Path $file.DirectoryName 'cofactor.txt'
                 if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) { continue }
                 $oldNumber = (Get-Content -LiteralPath $inputFile -Raw).Trim()
                 if (($oldNumber -match '^\d+$') -and ((Get-TaskId -Decimal $oldNumber) -eq $task.task_id)) {
                     $exit = 0
-                    if ($old.timed_out -eq $true) {
-                        if ($old.factor_found -eq $true -and $old.divisor_verified -ne $true) { continue }
-                    }
-                    else {
-                        if ($null -eq $old.exit_code -or -not [int]::TryParse([string]$old.exit_code, [ref]$exit)) { continue }
-                        if (($exit -band 1) -ne 0) { continue }
-                        if ($old.factor_found -eq $true -and ($old.divisor_verified -ne $true -or $exit -notin @(2, 6, 10, 14))) { continue }
-                        if ($old.factor_found -ne $true -and $exit -notin @(0, 8)) { continue }
-                    }
+                    if ($null -eq $old.exit_code -or -not [int]::TryParse([string]$old.exit_code, [ref]$exit)) { continue }
+                    if (($exit -band 1) -ne 0) { continue }
+                    if ($old.factor_found -eq $true -and ($old.divisor_verified -ne $true -or $exit -notin @(2, 6, 10, 14))) { continue }
+                    if ($old.factor_found -ne $true -and $exit -notin @(0, 8)) { continue }
 
                     $record = [PSCustomObject]@{
                         task_id = $task.task_id
@@ -312,8 +282,6 @@ if (-not $RepeatExisting) {
                         input_digits = [int]$task.candidate.cofactor_digits
                         b1 = $B1
                         curves = $Curves
-                        time_limit_seconds = $PerBellTimeSeconds
-                        timed_out = [bool]$old.timed_out
                         factor_found = [bool]$old.factor_found
                         factor = $old.factor
                         cofactor_after_split = $old.cofactor
@@ -357,7 +325,6 @@ if ($DryRun) {
 }
 
 $ecmStarted = Get-Date
-$bellTimers = @{}
 $processedThisRun = 0
 $factorsThisRun = 0
 
@@ -373,20 +340,6 @@ foreach ($task in $tasks) {
 
     $candidate = $task.candidate
     $bellExpression = [string]$candidate.bell_expression
-    $bellIndex = Get-BellIndex -Expression $bellExpression
-    $taskTimeLimitSeconds = 0
-
-    if ($PerBellTimeSeconds -gt 0) {
-        if (-not $bellTimers.ContainsKey($bellIndex)) {
-            $bellTimers[$bellIndex] = [Diagnostics.Stopwatch]::StartNew()
-        }
-        $remainingBellSeconds = $PerBellTimeSeconds - $bellTimers[$bellIndex].Elapsed.TotalSeconds
-        if ($remainingBellSeconds -le 0) {
-            Write-Host "Per-Bell time budget exhausted for B($bellIndex); remaining cofactors for this Bell number are deferred." -ForegroundColor Yellow
-            continue
-        }
-        $taskTimeLimitSeconds = [math]::Max(1, [math]::Ceiling($remainingBellSeconds))
-    }
 
     $singleQueuePath = Join-Path $taskQueueDir "$($task.task_id).json"
     $singleQueue = [PSCustomObject]@{
@@ -423,7 +376,7 @@ foreach ($task in $tasks) {
     $runStarted = Get-Date
 
     try {
-        & $ecmScript -QueuePath $singleQueuePath -BellExpression $bellExpression -B1 $B1 -Curves $Curves -TimeLimitSeconds $taskTimeLimitSeconds -SubmitToFactorDB:$SubmitToFactorDB
+        & $ecmScript -QueuePath $singleQueuePath -BellExpression $bellExpression -B1 $B1 -Curves $Curves -SubmitToFactorDB:$SubmitToFactorDB
 
         $newResultFiles = @(Get-ChildItem -LiteralPath $ecmRoot -Filter 'result.json' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { -not $beforeResults.Contains($_.FullName) } | Sort-Object LastWriteTime -Descending)
         if ($newResultFiles.Count -eq 0) {
@@ -437,29 +390,19 @@ foreach ($task in $tasks) {
         if ($null -eq $ecmResult.exit_code -or -not [int]::TryParse([string]$ecmResult.exit_code, [ref]$ecmExitCode)) {
             throw "ECM result has no valid process exit code for $bellExpression."
         }
-        if ($ecmResult.timed_out -eq $true) {
-            if ($ecmResult.factor_found -eq $true -and $ecmResult.divisor_verified -ne $true) {
-                throw "ECM timed out after reporting an unverified factor for $bellExpression."
+        if (($ecmExitCode -band 1) -ne 0) {
+            throw "GMP-ECM reported an execution error (exit code $ecmExitCode) for $bellExpression."
+        }
+        if ($ecmResult.factor_found -eq $true) {
+            if ($ecmResult.divisor_verified -ne $true -or $ecmExitCode -notin @(2, 6, 10, 14)) {
+                throw "ECM reported a factor with inconsistent verification or exit code for $bellExpression."
             }
-            if ($ecmResult.factor_found -ne $true) {
-                Write-Host "Time budget reached for $bellExpression; partial ECM batch recorded with no factor." -ForegroundColor Yellow
+            if ($SubmitToFactorDB -and $ecmResult.submitted_to_factordb -ne $true) {
+                throw "A divisor was found for $bellExpression but FactorDB did not confirm its submission. The task remains incomplete; inspect the ECM result before resuming."
             }
         }
-        else {
-            if (($ecmExitCode -band 1) -ne 0) {
-                throw "GMP-ECM reported an execution error (exit code $ecmExitCode) for $bellExpression."
-            }
-            if ($ecmResult.factor_found -eq $true) {
-                if ($ecmResult.divisor_verified -ne $true -or $ecmExitCode -notin @(2, 6, 10, 14)) {
-                    throw "ECM reported a factor with inconsistent verification or exit code for $bellExpression."
-                }
-            }
-            elseif ($ecmExitCode -notin @(0, 8)) {
-                throw "ECM found no factor but returned unexpected exit code $ecmExitCode for $bellExpression."
-            }
-        }
-        if ($ecmResult.factor_found -eq $true -and $SubmitToFactorDB -and $ecmResult.submitted_to_factordb -ne $true) {
-            throw "A divisor was found for $bellExpression but FactorDB did not confirm its submission. The task remains incomplete; inspect the ECM result before resuming."
+        elseif ($ecmExitCode -notin @(0, 8)) {
+            throw "ECM found no factor but returned unexpected exit code $ecmExitCode for $bellExpression."
         }
 
         $record = [PSCustomObject]@{
@@ -469,8 +412,6 @@ foreach ($task in $tasks) {
             input_digits = [int]$candidate.cofactor_digits
             b1 = $B1
             curves = $Curves
-            time_limit_seconds = $PerBellTimeSeconds
-            timed_out = [bool]$ecmResult.timed_out
             factor_found = [bool]$ecmResult.factor_found
             factor = $ecmResult.factor
             cofactor_after_split = $ecmResult.cofactor
