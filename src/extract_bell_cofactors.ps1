@@ -97,7 +97,9 @@ function Save-CofactorQueue {
     [IO.File]::WriteAllText($tempPath, $json, [Text.UTF8Encoding]::new($false))
 
     if ([IO.File]::Exists($Path)) {
-        [IO.File]::Replace($tempPath, $Path, $null)
+        # .NET's Replace overload requires a non-empty backup path on Windows.
+        # Move(source, destination, overwrite) is available in PowerShell 7/.NET.
+        [IO.File]::Move($tempPath, $Path, $true)
     }
     else {
         [IO.File]::Move($tempPath, $Path)
