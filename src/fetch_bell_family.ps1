@@ -28,7 +28,7 @@ $outputDir = if ([string]::IsNullOrWhiteSpace($OutputDir)) { $dataDir } else { [
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
 $script:LastFdbCall = $null
-$script:FdbUri = 'https://factordb.com:4059/rpc'
+$script:FdbUri = 'https://factordb.com/rpc'
 $script:FdbHeaders = @{}
 $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
 if (-not [string]::IsNullOrWhiteSpace($token)) {
