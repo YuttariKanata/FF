@@ -256,7 +256,7 @@ if (-not $RepeatExisting) {
                     if ($null -eq $old.exit_code -or -not [int]::TryParse([string]$old.exit_code, [ref]$exit)) { continue }
                     if (($exit -band 1) -ne 0) { continue }
                     if ($old.factor_found -eq $true -and ($old.divisor_verified -ne $true -or $exit -notin @(2, 6, 10, 14))) { continue }
-                    if ($old.factor_found -ne $true -and $exit -ne 0) { continue }
+                    if ($old.factor_found -ne $true -and $exit -notin @(0, 8)) { continue }
 
                     $record = [PSCustomObject]@{
                         task_id = $task.task_id
@@ -376,7 +376,7 @@ foreach ($task in $tasks) {
                 throw "ECM reported a factor with inconsistent verification or exit code for $bellExpression."
             }
         }
-        elseif ($ecmExitCode -ne 0) {
+        elseif ($ecmExitCode -notin @(0, 8)) {
             throw "ECM found no factor but returned unexpected exit code $ecmExitCode for $bellExpression."
         }
 
