@@ -149,6 +149,26 @@ foreach ($record in @($state.completed)) {
     }
 }
 
+# A task left in current_task was not committed to completed. Preserve its
+# metadata, clear the active marker, and let the normal pending-task loop retry it.
+if ($null -ne $state.current_task) {
+    $previousTask = $state.current_task
+    $previousStatus = [string]$previousTask.status
+    $previousTask | Add-Member -NotePropertyName resume_detected_at -NotePropertyValue (Get-Date).ToString('o') -Force
+    if ($null -eq $state.PSObject.Properties['last_interrupted_task']) {
+        $state | Add-Member -NotePropertyName last_interrupted_task -NotePropertyValue $previousTask
+    }
+    else {
+        $state.last_interrupted_task = $previousTask
+    }
+    $state.current_task = $null
+    if ([string]::IsNullOrWhiteSpace([string]$state.last_error)) {
+        $state.last_error = "Previous run ended while task $($previousTask.task_id) was active (status: $previousStatus). It remains pending and will be retried."
+    }
+    Save-SweepState -State $state -Path $StatePath
+    Write-Warning "Previous run did not commit task $($previousTask.task_id) (status: $previousStatus). It remains pending and will be retried."
+}
+
 Write-Host "Bell family range: B($Start) ... B($End)" -ForegroundColor Cyan
 Write-Host "Target: unresolved composite cofactors; 25-digit factor search"
 Write-Host "ECM: B1=$B1, curves=$Curves (sequential; no thread fan-out)"
@@ -397,6 +417,7 @@ foreach ($task in $tasks) {
     Write-Host ""
     Write-Host "[$($processedThisRun + 1)] $($task.bell_expressions -join ', ') — $($candidate.cofactor_digits)-digit C cofactor" -ForegroundColor Cyan
     $runStarted = Get-Date
+    $taskCheckpointFinalized = $false
 
     try {
         & $ecmScript -QueuePath $singleQueuePath -BellExpression $bellExpression -B1 $B1 -Curves $Curves -SubmitToFactorDB:$SubmitToFactorDB
@@ -454,6 +475,7 @@ foreach ($task in $tasks) {
         $state.current_task = $null
         $state.last_error = $null
         Save-SweepState -State $state -Path $StatePath
+        $taskCheckpointFinalized = $true
 
         $processedThisRun++
         if ($record.factor_found) {
@@ -477,7 +499,25 @@ foreach ($task in $tasks) {
             $state.current_task | Add-Member -NotePropertyName error -NotePropertyValue ([string]$_) -Force
         }
         Save-SweepState -State $state -Path $StatePath
+        $taskCheckpointFinalized = $true
         throw
+    }
+    finally {
+        # Ctrl+C stops the pipeline, but PowerShell runs this finally block.
+        # Persist the active task as interrupted; it is deliberately NOT added
+        # to completed, so the next invocation retries it from its saved input.
+        if (-not $taskCheckpointFinalized -and
+            $null -ne $state.current_task -and
+            [string]$state.current_task.task_id -eq [string]$task.task_id) {
+            if ([string]$state.current_task.status -eq 'running') {
+                $state.current_task.status = 'interrupted'
+                $state.current_task.interrupted_at = (Get-Date).ToString('o')
+            }
+            if ([string]::IsNullOrWhiteSpace([string]$state.last_error)) {
+                $state.last_error = "Task $($task.task_id) stopped before its completion checkpoint; it will be retried on resume."
+            }
+            Save-SweepState -State $state -Path $StatePath
+        }
     }
 }
 
