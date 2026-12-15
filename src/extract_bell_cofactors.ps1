@@ -49,6 +49,12 @@ if ($members.Count -eq 0) {
 # ---------------------------------------------------------------------------
 
 $script:LastFdbCall = $null
+$script:FdbUri = 'https://factordb.com:4059/rpc'
+$script:FdbHeaders = @{}
+$token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
+if (-not [string]::IsNullOrWhiteSpace($token)) {
+    $script:FdbHeaders['X-Fdb-User-Token'] = $token
+}
 $script:Tasks = [System.Collections.Generic.List[object]]::new()
 
 function Invoke-FdbRpc {
@@ -89,7 +95,7 @@ function Invoke-FdbRpc {
         $script:LastFdbCall = Get-Date
 
         try {
-            $response = Invoke-RestMethod -Uri 'https://factordb.com/rpc' -Method Post -UserAgent 'FF-BellFactor/0.6 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60
+            $response = Invoke-RestMethod -Uri $script:FdbUri -Method Post -UserAgent 'FF-BellFactor/0.6 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60 -Headers $script:FdbHeaders -HttpVersion ([Version]'1.1') -DisableKeepAlive
             break
         }
         catch {
