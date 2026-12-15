@@ -45,14 +45,20 @@ foreach ($path in @($ecmScript, $fetchScript, $extractScript)) {
         throw "Required script missing: $path"
     }
 }
-if (-not $env:FF_ECM_EXE -or -not (Test-Path -LiteralPath $env:FF_ECM_EXE -PathType Leaf)) {
+if ($env:FF_ECM_EXE) {
+    if (-not (Test-Path -LiteralPath $env:FF_ECM_EXE -PathType Leaf)) {
+        throw "FF_ECM_EXE points to a missing file: $env:FF_ECM_EXE"
+    }
+}
+else {
     $defaultEcm = Join-Path $repoRoot 'tools\gmpecm\ecm-zen3.exe'
     if (-not (Test-Path -LiteralPath $defaultEcm -PathType Leaf)) {
         throw "GMP-ECM executable missing. Run .\src\set_ff_environment.ps1."
     }
+    $env:FF_ECM_EXE = $defaultEcm
 }
 
-$rangeTag = "B$Start-$End-D25-B1-$B1-C$Curves"
+$rangeTag = "B$Start-$End-P$PageSize-D25-B1-$B1-C$Curves"
 $sweepRoot = Join-Path $resultsDir (Join-Path 'bell-ecm-sweep' $rangeTag)
 $cacheDir = Join-Path $sweepRoot 'cache'
 $taskQueueDir = Join-Path $sweepRoot 'task-queues'
@@ -299,8 +305,20 @@ foreach ($task in $tasks) {
         $ecmResultPath = $newResultFiles[0].FullName
         $ecmResult = Get-Content -LiteralPath $ecmResultPath -Raw | ConvertFrom-Json -Depth 50
 
-        if ($ecmResult.divisor_verified -ne $true -and $ecmResult.factor_found -eq $true) {
-            throw "ECM reported a factor without exact divisor verification for $bellExpression."
+        $ecmExitCode = 0
+        if ($null -eq $ecmResult.exit_code -or -not [int]::TryParse([string]$ecmResult.exit_code, [ref]$ecmExitCode)) {
+            throw "ECM result has no valid process exit code for $bellExpression."
+        }
+        if (($ecmExitCode -band 1) -ne 0) {
+            throw "GMP-ECM reported an execution error (exit code $ecmExitCode) for $bellExpression."
+        }
+        if ($ecmResult.factor_found -eq $true) {
+            if ($ecmResult.divisor_verified -ne $true -or $ecmExitCode -notin @(2, 6, 10, 14)) {
+                throw "ECM reported a factor with inconsistent verification or exit code for $bellExpression."
+            }
+        }
+        elseif ($ecmExitCode -ne 0) {
+            throw "ECM found no factor but returned unexpected exit code $ecmExitCode for $bellExpression."
         }
 
         $record = [PSCustomObject]@{
