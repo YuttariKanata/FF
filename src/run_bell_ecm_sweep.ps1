@@ -189,6 +189,7 @@ for ($pageStart = $Start; $pageStart -le $End; $pageStart += $PageSize) {
 # contain a proper factor of at least 25 decimal digits, and deduplicate
 # repeated cofactors.
 $taskMap = @{}
+$projectBlocked = [System.Collections.Generic.List[object]]::new()
 $queueFiles = Get-ChildItem -LiteralPath $cacheDir -Filter 'cofactor-queue-B-*.json' -File | Sort-Object Name
 
 foreach ($queueFile in $queueFiles) {
@@ -205,6 +206,20 @@ foreach ($queueFile in $queueFiles) {
             throw "Invalid exact cofactor in $($candidate.bell_expression), queue $($queueFile.Name)."
         }
         if ($digits -lt 26) {
+            continue
+        }
+
+        $reservations = @($candidate.projects | Where-Object {
+            $null -ne $_.reservations -and
+            -not [string]::IsNullOrWhiteSpace([string]$_.reservations)
+        })
+        if ($reservations.Count -gt 0) {
+            $projectBlocked.Add([PSCustomObject]@{
+                bell_expression = [string]$candidate.bell_expression
+                cofactor_fid = [string]$candidate.cofactor_fid
+                cofactor_digits = $digits
+                projects = @($reservations | ForEach-Object { $_.name })
+            })
             continue
         }
 
@@ -290,6 +305,11 @@ if (-not $RepeatExisting) {
         $state.completed = @($completedRecords.ToArray())
         Save-SweepState -State $state -Path $StatePath
     }
+}
+
+if ($projectBlocked.Count -gt 0) {
+    Write-Warning "$($projectBlocked.Count) cofactor(s) were skipped because FactorDB lists reservation-managed projects."
+    $projectBlocked | Format-Table bell_expression, cofactor_digits, cofactor_fid, projects -AutoSize -Wrap
 }
 
 Write-Host ""
