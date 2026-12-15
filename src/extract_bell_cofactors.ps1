@@ -73,19 +73,46 @@ function Invoke-FdbRpc {
     }
     $body = $request | ConvertTo-Json -Depth 40 -Compress
 
-    try {
-        $response = Invoke-RestMethod -Uri 'https://factordb.com/rpc' -Method Post -UserAgent 'FF-BellFactor/0.5 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60
-    }
-    catch {
-        $statusCode = $null
-        try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
-        if ($statusCode -eq 429) {
-            throw 'FactorDB returned HTTP 429. Stop and retry later; rapid retries can cause a temporary block.'
-        }
-        throw
-    }
+    $maxAttempts = 3
+    $response = $null
 
-    $script:LastFdbCall = Get-Date
+    for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+        if ($null -ne $script:LastFdbCall) {
+            $elapsed = ((Get-Date) - $script:LastFdbCall).TotalMilliseconds
+            $waitMs = [math]::Ceiling(650 - $elapsed)
+            if ($waitMs -gt 0) {
+                Start-Sleep -Milliseconds ([int]$waitMs)
+            }
+        }
+
+        # Count failed requests too, so retries continue to respect the API pacing.
+        $script:LastFdbCall = Get-Date
+
+        try {
+            $response = Invoke-RestMethod -Uri 'https://factordb.com/rpc' -Method Post -UserAgent 'FF-BellFactor/0.6 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60
+            break
+        }
+        catch {
+            $statusCode = $null
+            try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
+
+            if ($statusCode -eq 429) {
+                throw 'FactorDB returned HTTP 429. Stop requests and retry later; this is not retried automatically.'
+            }
+
+            $exceptionText = $_.Exception.ToString()
+            $transient = ($statusCode -ge 500 -and $statusCode -le 599) -or
+                ($exceptionText -match '(?i)response ended prematurely|ResponseEnded|underlying connection was closed|connection.*(reset|aborted)|temporarily unavailable|timed out')
+
+            if (-not $transient -or $attempt -ge $maxAttempts) {
+                throw
+            }
+
+            $delaySeconds = [int](2 * [math]::Pow(2, $attempt - 1))
+            Write-Warning "Temporary FactorDB transport failure during '$Method' (attempt $attempt/$maxAttempts). Retrying in $delaySeconds seconds."
+            Start-Sleep -Seconds $delaySeconds
+        }
+    }
 
     if ($null -ne $response.error) {
         throw "FactorDB RPC error ($($response.error.code)): $($response.error.message)"
