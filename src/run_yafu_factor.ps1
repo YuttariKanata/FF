@@ -73,7 +73,7 @@ if ([string]$record.decimal -ne $number -or [int]$record.digits -ne $number.Leng
     throw 'Current FactorDB decimal/digit count does not match the verified queue.'
 }
 
-$projects = @($record.projects)
+$projects = @($record.projects | Where-Object { $null -ne $_ })
 $reservations = @($projects | Where-Object {
     $null -ne $_.reservations -and -not [string]::IsNullOrWhiteSpace([string]$_.reservations)
 })
