@@ -1,4 +1,3 @@
-
 [CmdletBinding()]
 param(
     [ValidateRange(0, 1000000)]
@@ -10,21 +9,36 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
-$dataDir = Join-Path $root 'data'
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if ($env:FF_ROOT) {
+    $configuredRoot = [IO.Path]::GetFullPath($env:FF_ROOT)
+    if (-not [string]::Equals(
+        $configuredRoot.TrimEnd('\','/'),
+        $repoRoot.TrimEnd('\','/'),
+        [StringComparison]::OrdinalIgnoreCase
+    )) {
+        throw "FF_ROOT points to '$configuredRoot', but this script belongs to '$repoRoot'. Run .\src\set_ff_environment.ps1."
+    }
+}
 
-New-Item -ItemType Directory -Force -Path $dataDir |
-    Out-Null
+$dataDir = Join-Path $repoRoot 'data'
+New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
 
-# FactorDB JSON-RPC client
+$script:LastFdbCall = $null
+
 function Invoke-FdbRpc {
     param(
-        [Parameter(Mandatory)]
-        [string]$Method,
-
-        [Parameter(Mandatory)]
-        [hashtable]$Params
+        [Parameter(Mandatory)][string]$Method,
+        [Parameter(Mandatory)][hashtable]$Params
     )
+
+    if ($null -ne $script:LastFdbCall) {
+        $elapsed = ((Get-Date) - $script:LastFdbCall).TotalMilliseconds
+        $waitMs = [math]::Ceiling(650 - $elapsed)
+        if ($waitMs -gt 0) {
+            Start-Sleep -Milliseconds ([int]$waitMs)
+        }
+    }
 
     $request = @{
         jsonrpc = '2.0'
@@ -33,30 +47,40 @@ function Invoke-FdbRpc {
         params  = $Params
     }
 
-    $body = $request |
-        ConvertTo-Json -Depth 20 -Compress
+    $body = $request | ConvertTo-Json -Depth 30 -Compress
 
-    $response = Invoke-RestMethod `
-        -Uri 'https://factordb.com/rpc' `
-        -Method Post `
-        -UserAgent 'FF-BellFactor/0.1' `
-        -ContentType 'application/json' `
-        -Body $body `
-        -TimeoutSec 60
-
-    if ($null -ne $response.error) {
-        throw "FactorDB error: $($response.error.message)"
+    try {
+        $response = Invoke-RestMethod `
+            -Uri 'https://factordb.com/rpc' `
+            -Method Post `
+            -UserAgent 'FF-BellFactor/0.2 (+https://github.com/YuttariKanata/FF)' `
+            -ContentType 'application/json' `
+            -Body $body `
+            -TimeoutSec 60
+    }
+    catch {
+        $statusCode = $null
+        try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
+        if ($statusCode -eq 429) {
+            throw 'FactorDB returned HTTP 429. Stop requests and retry later; do not retry rapidly.'
+        }
+        throw
     }
 
+    $script:LastFdbCall = Get-Date
+
+    if ($null -ne $response.error) {
+        throw "FactorDB RPC error ($($response.error.code)): $($response.error.message)"
+    }
     if ($null -eq $response.result) {
-        throw 'FactorDB returned no result.'
+        throw "FactorDB returned no result for $Method."
     }
 
     return $response.result
 }
 
-# Retrieve Bell numbers
-Write-Host "Fetching B($Start) ... B($($Start + $Count - 1))"
+$end = $Start + $Count - 1
+Write-Host "Fetching B($Start) ... B($end)"
 
 $family = Invoke-FdbRpc -Method 'get_family' -Params @{
     expr    = 'B(n)'
@@ -66,40 +90,43 @@ $family = Invoke-FdbRpc -Method 'get_family' -Params @{
 }
 
 $members = @($family.members)
-
 if ($members.Count -eq 0) {
-    throw 'No Bell numbers were returned.'
+    throw 'FactorDB returned no family members.'
 }
-
-# Save raw JSON
-$end = $Start + $Count - 1
+if ($members.Count -lt $Count -and $null -ne $family.next) {
+    throw "FactorDB returned a partial family page ($($members.Count)/$Count members; next=$($family.next)). Re-run with a smaller -Count."
+}
+if ($members.Count -gt $Count) {
+    throw "FactorDB returned more members than requested ($($members.Count)/$Count). Refusing to write an unexpected snapshot."
+}
 
 $jsonPath = Join-Path $dataDir "bell-B-$Start-$end.json"
 $csvPath  = Join-Path $dataDir "bell-B-$Start-$end.csv"
 
-$json = $family | ConvertTo-Json -Depth 50
-
-[System.IO.File]::WriteAllText(
+$json = $family | ConvertTo-Json -Depth 100
+[IO.File]::WriteAllText(
     $jsonPath,
     $json,
-    [System.Text.UTF8Encoding]::new($false)
+    [Text.UTF8Encoding]::new($false)
 )
 
-# Prepare summary
 $rows = foreach ($m in $members) {
     $factorParts = foreach ($f in @($m.factors)) {
         $base = [string]$f.base
+        $digits = [int]$f.digits
 
         if ($base.Length -gt 40) {
-            $base = $base.Substring(0, 16) + '...' +
-                $base.Substring($base.Length - 12)
+            $base = $base.Substring(0, 16) + '...' + $base.Substring($base.Length - 12)
+        }
+        elseif ($digits -gt $base.Length) {
+            $base = "$base... ($digits digits)"
         }
 
-        $power = if ($f.exponent -gt 1) {
-            "^$($f.exponent)"
-        } else {
-            ''
+        $exponent = 1
+        if ($null -ne $f.exponent) {
+            $exponent = [int]$f.exponent
         }
+        $power = if ($exponent -gt 1) { "^$exponent" } else { '' }
 
         "$base$power [$($f.status)]"
     }
@@ -107,29 +134,21 @@ $rows = foreach ($m in $members) {
     [PSCustomObject]@{
         n             = [string]$m.x
         status        = [string]$m.member.status
-        digits        = $m.member.digits
+        digits        = [int]$m.member.digits
         known_factors = $factorParts -join ' * '
         id            = [string]$m.member.id
     }
 }
 
-# Save CSV
-$rows | Export-Csv `
-    -Path $csvPath `
-    -NoTypeInformation `
-    -Encoding utf8
+# PowerShell 7.7+ no longer needs -NoTypeInformation.
+$rows | Export-Csv -LiteralPath $csvPath -Encoding utf8
 
-# Display
-Write-Host "`nRetrieved $($members.Count) members." `
-    -ForegroundColor Green
-
-$rows |
-    Format-Table n, status, digits, known_factors -AutoSize -Wrap
+Write-Host "`nRetrieved $($members.Count) members." -ForegroundColor Green
+$rows | Format-Table n, status, digits, known_factors -AutoSize -Wrap
 
 Write-Host "`nSaved files:"
 Write-Host $jsonPath
 Write-Host $csvPath
-
 if ($null -ne $family.next) {
-    Write-Host "More members available. Next index: $($family.next)"
+    Write-Host "FactorDB next index: $($family.next)"
 }
