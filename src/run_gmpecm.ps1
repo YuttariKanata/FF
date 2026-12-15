@@ -156,8 +156,9 @@ New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
 $metadataPath = Join-Path $runDir 'ecm-run.json'
 $inputPath = Join-Path $runDir 'input.txt'
-$logPath = Join-Path $runDir 'ecm.log'
-$resultPath = Join-Path $runDir 'ecm-result.json'
+$stageTag = "B1-$B1-curves-$Curves"
+$logPath = Join-Path $runDir "$stageTag.log"
+$resultPath = Join-Path $runDir "$stageTag-result.json"
 
 if (Test-Path -LiteralPath $metadataPath -PathType Leaf) {
     $previous = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json -Depth 50
@@ -213,7 +214,7 @@ if ($PSCmdlet.ShouldProcess("$expression residual cofactor ($($number.Length) di
     $exitCode = $null
 
     try {
-        $number | & $ecmExe @ecmArguments 2>&1 | Tee-Object -FilePath $logPath
+        $number | & $ecmExe @ecmArguments 2>&1 | Tee-Object -FilePath $logPath -Append
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -231,8 +232,8 @@ if ($PSCmdlet.ShouldProcess("$expression residual cofactor ($($number.Length) di
     $found = [System.Collections.Generic.List[object]]::new()
     $pattern = 'Factor found in step \d+:\s*([0-9]+)'
 
-    foreach ($match in [regex]::Matches($logText, $pattern)) {
-        $factorText = $match.Groups[1].Value
+    foreach ($regexMatch in [regex]::Matches($logText, $pattern)) {
+        $factorText = $regexMatch.Groups[1].Value
         $factor = [System.Numerics.BigInteger]::Parse(
             $factorText,
             [Globalization.NumberStyles]::None,
@@ -272,6 +273,9 @@ if ($PSCmdlet.ShouldProcess("$expression residual cofactor ($($number.Length) di
 
     $hasProperFactor = @($found | Where-Object { $_.kind -eq 'proper_factor' }).Count -gt 0
 
+    $outcome = if ($hasProperFactor) { 'PROPER_FACTOR_FOUND' } elseif ($found.Count -gt 0) { 'WHOLE_INPUT_ONLY' } else { 'NO_FACTOR_REPORTED' }
+    $outcomeColor = if ($hasProperFactor) { 'Green' } else { 'Yellow' }
+
     $result = [PSCustomObject]@{
         schema_version    = 1
         bell_expression   = $expression
@@ -281,7 +285,7 @@ if ($PSCmdlet.ShouldProcess("$expression residual cofactor ($($number.Length) di
         curves            = $Curves
         B1                = $B1
         exit_code         = $exitCode
-        outcome           = if ($hasProperFactor) { 'PROPER_FACTOR_FOUND' } elseif ($found.Count -gt 0) { 'WHOLE_INPUT_ONLY' } else { 'NO_FACTOR_REPORTED' }
+        outcome           = $outcome
         factors           = @($found.ToArray())
         log               = $logPath
         completed_at      = (Get-Date).ToString('o')
@@ -291,7 +295,7 @@ if ($PSCmdlet.ShouldProcess("$expression residual cofactor ($($number.Length) di
     $result | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $resultPath -Encoding utf8
 
     Write-Host ''
-    Write-Host "Outcome: $($result.outcome)" -ForegroundColor $(if ($hasProperFactor) { 'Green' } else { 'Yellow' })
+    Write-Host "Outcome: $($result.outcome)" -ForegroundColor $outcomeColor
     Write-Host "Result:  $resultPath"
     Write-Host 'No factors were submitted to FactorDB.'
 }
