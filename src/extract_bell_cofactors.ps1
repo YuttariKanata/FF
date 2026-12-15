@@ -67,7 +67,7 @@ if (-not [string]::IsNullOrWhiteSpace($token)) {
 }
 $script:Tasks = [System.Collections.Generic.List[object]]::new()
 $script:CompletedMembers = [System.Collections.Generic.List[string]]::new()
-$script:CompletedMemberSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$script:CompletedMemberSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 $script:QueueCreatedAt = (Get-Date).ToString('o')
 
 function Save-CofactorQueue {
