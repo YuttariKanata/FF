@@ -142,10 +142,15 @@ function Get-FdbNumber {
         return $script:RecordsByDecimal[$Decimal]
     }
 
-    $record = Invoke-FdbRpc -Method 'get_number' -Params @{
-        target  = @{ expr = $Decimal }
-        decimal = $true
-        detail  = $Detail
+    try {
+        $record = Invoke-FdbRpc -Method 'get_number' -Params @{
+            target  = @{ expr = $Decimal }
+            decimal = $true
+            detail  = $Detail
+        }
+    }
+    catch {
+        throw "FactorDB get_number failed for expression '$Decimal': $($_.Exception.Message)"
     }
 
     if (-not [string]::IsNullOrWhiteSpace([string]$record.decimal)) {
@@ -180,10 +185,15 @@ function Get-FdbNumberById {
     # Detail 1 returns factors and project reservations in the same lookup.
     # Cache it so resolving the decimal and expanding this node never repeats
     # the same FactorDB request.
-    $record = Invoke-FdbRpc -Method 'get_number' -Params @{
-        target  = @{ id = $numericId }
-        decimal = $true
-        detail  = 1
+    try {
+        $record = Invoke-FdbRpc -Method 'get_number' -Params @{
+            target  = @{ id = $numericId }
+            decimal = $true
+            detail  = 1
+        }
+    }
+    catch {
+        throw "FactorDB get_number failed for id $Fid: $($_.Exception.Message)"
     }
 
     $script:RecordsByFid[$Fid] = $record
