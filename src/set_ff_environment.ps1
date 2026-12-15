@@ -46,7 +46,7 @@ foreach ($name in @('FF_DATA_DIR', 'FF_LOGS_DIR', 'FF_RESULTS_DIR')) {
     New-Item -ItemType Directory -Force -Path $paths[$name] | Out-Null
 }
 
-Write-Host '[4/5] Updating the current user's environment variables...' -ForegroundColor Cyan
+Write-Host "[4/5] Updating the current user's environment variables..." -ForegroundColor Cyan
 # Write all values directly to HKCU\Environment. This avoids invoking the
 # .NET User-scope setter repeatedly (which may broadcast a settings-change
 # notification for every individual variable).
