@@ -259,7 +259,7 @@ if ($PSCmdlet.ShouldProcess("$expression residual ($($number.Length) digits)", "
 
     try {
         Set-Location -LiteralPath $runDir
-        & $yafuExe @arguments 2>&1 | Tee-Object -FilePath $logPath
+        & $yafuExe @arguments 2>&1 | Tee-Object -FilePath $logPath -Append
         $exitCode = $LASTEXITCODE
     }
     finally {
