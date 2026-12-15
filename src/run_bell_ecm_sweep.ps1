@@ -19,7 +19,8 @@ param(
     [switch]$DryRun,
     [switch]$StopAfterFactor,
     [switch]$ResetState,
-    [switch]$RepeatExisting
+    [switch]$RepeatExisting,
+    [switch]$SubmitToFactorDB
 )
 
 $ErrorActionPreference = 'Stop'
@@ -263,6 +264,7 @@ if (-not $RepeatExisting) {
             foreach ($file in (Get-ChildItem -LiteralPath $root -Filter 'result.json' -File -Recurse | Sort-Object LastWriteTime -Descending)) {
                 $old = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 50
                 if ([int]$old.b1 -ne $B1 -or [int]$old.curves -ne $Curves) { continue }
+                if ($SubmitToFactorDB -and $old.factor_found -eq $true -and $old.submitted_to_factordb -ne $true) { continue }
                 $inputFile = Join-Path $file.DirectoryName 'cofactor.txt'
                 if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) { continue }
                 $oldNumber = (Get-Content -LiteralPath $inputFile -Raw).Trim()
@@ -374,7 +376,7 @@ foreach ($task in $tasks) {
     $runStarted = Get-Date
 
     try {
-        & $ecmScript -QueuePath $singleQueuePath -BellExpression $bellExpression -B1 $B1 -Curves $Curves
+        & $ecmScript -QueuePath $singleQueuePath -BellExpression $bellExpression -B1 $B1 -Curves $Curves -SubmitToFactorDB:$SubmitToFactorDB
 
         $newResultFiles = @(Get-ChildItem -LiteralPath $ecmRoot -Filter 'result.json' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { -not $beforeResults.Contains($_.FullName) } | Sort-Object LastWriteTime -Descending)
         if ($newResultFiles.Count -eq 0) {
@@ -412,6 +414,9 @@ foreach ($task in $tasks) {
             cofactor_after_split = $ecmResult.cofactor
             divisor_verified = [bool]$ecmResult.divisor_verified
             factor_primality = [string]$ecmResult.factor_primality
+            submitted_to_factordb = [bool]$ecmResult.submitted_to_factordb
+            factordb_submission = $ecmResult.factordb_submission
+            factordb_submission_error = $ecmResult.factordb_submission_error
             elapsed_seconds = [math]::Round(((Get-Date) - $runStarted).TotalSeconds, 3)
             ecm_result = $ecmResultPath
             completed_at = (Get-Date).ToString('o')
@@ -457,4 +462,9 @@ Write-Host "New divisors found this run: $factorsThisRun"
 Write-Host "Eligible tasks remaining: $remaining"
 Write-Host "Persistent state: $StatePath"
 Write-Host "ECM result files are stored under: $resultsDir"
-Write-Host 'All FactorDB operations were read-only. No factor was submitted.'
+if ($SubmitToFactorDB) {
+    Write-Host 'FactorDB factor submission was enabled; only locally verified divisors were submitted.'
+}
+else {
+    Write-Host 'FactorDB submission was disabled. Use -SubmitToFactorDB to enable it.'
+}
