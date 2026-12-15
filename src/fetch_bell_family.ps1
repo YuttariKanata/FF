@@ -28,7 +28,10 @@ $outputDir = if ([string]::IsNullOrWhiteSpace($OutputDir)) { $dataDir } else { [
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
 $script:LastFdbCall = $null
-$script:FdbUri = 'https://factordb.com/rpc'
+$script:FdbUris = @(
+    'https://factordb.com/rpc',
+    'https://factordb.com:4059/rpc'
+)
 $script:FdbHeaders = @{}
 $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
 if (-not [string]::IsNullOrWhiteSpace($token)) {
@@ -74,8 +77,9 @@ function Invoke-FdbRpc {
         $script:LastFdbCall = Get-Date
 
         try {
+            $requestUri = $script:FdbUris[($attempt - 1) % $script:FdbUris.Count]
             $response = Invoke-RestMethod `
-                -Uri $script:FdbUri `
+                -Uri $requestUri `
                 -Method Post `
                 -UserAgent 'FF-BellFactor/0.3 (+https://github.com/YuttariKanata/FF)' `
                 -ContentType 'application/json' `
@@ -103,7 +107,7 @@ function Invoke-FdbRpc {
             }
 
             $delaySeconds = [int](2 * [math]::Pow(2, $attempt - 1))
-            Write-Warning "Temporary FactorDB transport failure during '$Method' (attempt $attempt/$maxAttempts). Retrying in $delaySeconds seconds."
+            Write-Warning "Temporary FactorDB transport failure during '$Method' at '$requestUri' (attempt $attempt/$maxAttempts). Retrying in $delaySeconds seconds."
             Start-Sleep -Seconds $delaySeconds
         }
     }
