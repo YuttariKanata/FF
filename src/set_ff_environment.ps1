@@ -79,24 +79,25 @@ Write-Host '[5/5] Notifying Windows (maximum wait: 2 seconds)...' -ForegroundCol
 # Broadcast once, with a hard timeout. New processes also read the updated
 # HKCU\Environment values even if this notification times out.
 if (-not ('FFEnvironmentNative' -as [type])) {
-    Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
+    # Build the C# source from ordinary PowerShell strings. This avoids
+    # here-string parsing differences when the script is parsed as a whole.
+    $nativeSource = @(
+        'public static class FFEnvironmentNative'
+        '{'
+        '    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]'
+        '    public static extern System.IntPtr SendMessageTimeout('
+        '        System.IntPtr hWnd,'
+        '        System.UInt32 Msg,'
+        '        System.IntPtr wParam,'
+        '        string lParam,'
+        '        System.UInt32 fuFlags,'
+        '        System.UInt32 uTimeout,'
+        '        out System.IntPtr lpdwResult'
+        '    );'
+        '}'
+    ) -join [Environment]::NewLine
 
-public static class FFEnvironmentNative
-{
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    public static extern IntPtr SendMessageTimeout(
-        IntPtr hWnd,
-        UInt32 Msg,
-        IntPtr wParam,
-        string lParam,
-        UInt32 fuFlags,
-        UInt32 uTimeout,
-        out IntPtr lpdwResult
-    );
-}
-'@
+    Add-Type -TypeDefinition $nativeSource
 }
 
 $broadcastResult = [IntPtr]::Zero
