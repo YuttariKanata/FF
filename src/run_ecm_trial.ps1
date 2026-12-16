@@ -33,6 +33,42 @@ if (-not [string]::IsNullOrWhiteSpace($token)) {
     $fdbHeaders['X-Fdb-User-Token'] = $token
 }
 
+function Invoke-FactorDbRpc {
+    param(
+        [Parameter(Mandatory)][hashtable]$Request,
+        [Parameter(Mandatory)][hashtable]$Headers,
+        [Parameter(Mandatory)][string]$Operation
+    )
+
+    $body = $Request | ConvertTo-Json -Depth 30 -Compress
+    $uris = @('https://factordb.com/rpc', 'https://factordb.com:4059/rpc')
+    $lastError = $null
+
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        foreach ($uri in $uris) {
+            try {
+                $response = Invoke-RestMethod -Uri $uri -Method Post -UserAgent 'FF-BellFactor/0.9 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60 -Headers $Headers -HttpVersion ([Version]'1.1') -DisableKeepAlive
+                if ($null -ne $response.error) {
+                    throw "FactorDB $Operation error ($($response.error.code)): $($response.error.message)"
+                }
+                if ($null -eq $response.result) {
+                    throw "FactorDB $Operation returned no result."
+                }
+                return $response.result
+            }
+            catch {
+                $lastError = [string]$_
+            }
+        }
+
+        if ($attempt -lt 3) {
+            Start-Sleep -Seconds ([math]::Min(2 * $attempt, 6))
+        }
+    }
+
+    throw "FactorDB $Operation failed after retries on both endpoints: $lastError"
+}
+
 $dataDir = if ($env:FF_DATA_DIR) { $env:FF_DATA_DIR } else { Join-Path $repoRoot 'data' }
 $resultsDir = if ($env:FF_RESULTS_DIR) { $env:FF_RESULTS_DIR } else { Join-Path $repoRoot 'results' }
 $ecmExe = if ($env:FF_ECM_EXE) { $env:FF_ECM_EXE } else { Join-Path $repoRoot 'tools\gmpecm\ecm-zen3.exe' }
@@ -82,15 +118,7 @@ $request = @{
         detail = 1
     }
 }
-$body = $request | ConvertTo-Json -Depth 30 -Compress
-$recordResponse = Invoke-RestMethod -Uri $script:FdbUri -Method Post -UserAgent 'FF-BellFactor/0.6 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60 -Headers $fdbHeaders -HttpVersion ([Version]'1.1') -DisableKeepAlive
-if ($null -ne $recordResponse.error) {
-    throw "FactorDB error ($($recordResponse.error.code)): $($recordResponse.error.message)"
-}
-$record = $recordResponse.result
-if ($null -eq $record) {
-    throw 'FactorDB returned no number record.'
-}
+$record = Invoke-FactorDbRpc -Request $request -Headers $fdbHeaders -Operation 'get_number'
 if ([string]$record.status -ne 'C') {
     throw "The cofactor status changed to '$($record.status)'. Refresh the queue before factoring."
 }
@@ -221,19 +249,8 @@ if ($SubmitToFactorDB -and $null -ne $foundFactor) {
         method = 'report_factors'
         params = $submissionParams
     }
-    $submissionBody = $submissionRequest | ConvertTo-Json -Depth 30 -Compress
-
     try {
-        $response = Invoke-RestMethod -Uri $script:FdbUri -Method Post -UserAgent 'FF-BellFactor/0.8 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Headers $headers -Body $submissionBody -TimeoutSec 60 -HttpVersion ([Version]'1.1') -DisableKeepAlive
-
-        if ($null -ne $response.error) {
-            throw "FactorDB report_factors error ($($response.error.code)): $($response.error.message)"
-        }
-        if ($null -eq $response.result) {
-            throw 'FactorDB report_factors returned no result.'
-        }
-
-        $submissionResponse = $response.result
+        $submissionResponse = Invoke-FactorDbRpc -Request $submissionRequest -Headers $headers -Operation 'report_factors'
         $submittedToFactorDB = $true
         Write-Host 'FactorDB accepted the report_factors request.' -ForegroundColor Green
         if ($null -ne $submissionResponse.status) {
