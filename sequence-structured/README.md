@@ -59,7 +59,7 @@ To inspect the target and command line without starting YAFU:
 pwsh -NoProfile -File .\sequence-structured\Invoke-KyneaSNFS.ps1 -PrepareOnly
 ~~~
 
-The runner uses the latest local file matching:
+Each run is isolated under a workspace label (default: `default`). For a separate trial, use `-RunLabel degree-auto` or another label containing only ASCII letters, digits, `_`, and `-`. The runner uses the latest local file matching:
 
 results/sequence-frontier/family-2_n_1_2-2-244-*.json
 
@@ -71,11 +71,13 @@ You can pass -FamilyJson with a path to select a specific snapshot.
 pwsh -NoProfile -File .\sequence-structured\Invoke-KyneaSNFS.ps1 -Mode SNFS -Threads 8 -NfsRuntimeSeconds 3600 -MaxRuntimeSeconds 3900
 ~~~
 
-The command sent to YAFU is of the form:
+The command sent to YAFU uses the expanded power sum:
 
 ~~~text
-snfs((2^244+1)^2-2, <114-digit cofactor>)
+snfs(2^488+2^245-1, <114-digit cofactor>)
 ~~~
+
+This makes the common root explicit: with m=2^122, the input is m^4+2*m^2-1. Here b=2 and p=122, within YAFU's documented common-root search range.
 
 The runner forces degree 4 by default and asks YAFU to test-sieve its best SNFS polynomial candidates above 100 digits. The current YAFU documentation describes SNFS input as snfs(expression, cofactor), and documents polynomial detection for sums in a common root m=b^p. Here m=2^122, and the coefficients of m^4+2m^2-1 are all small. YAFU's -degree 4 option is used to focus the first experiment on this natural quartic.
 
@@ -89,7 +91,7 @@ The comparison target must be exactly the same 114-digit cofactor. The GNFS mode
 pwsh -NoProfile -File .\sequence-structured\Invoke-KyneaSNFS.ps1 -Mode GNFS -Threads 8 -NfsRuntimeSeconds 3600 -MaxRuntimeSeconds 3900
 ~~~
 
-This is an NFS-vs-SNFS comparison, not a comparison against a different number. Both modes use separate workspaces:
+The GNFS run passes `-gnfs` to suppress automatic SNFS selection, so this is a GNFS-vs-SNFS comparison on exactly the same 114-digit cofactor. Both modes use separate workspaces:
 
 - results/sequence-structured/Kynea-244/SNFS
 - results/sequence-structured/Kynea-244/GNFS
