@@ -1,0 +1,2101 @@
+GMP-ECM 7.0.6 [configured with GMP 6.3.0, --enable-asm-redc] [ECM]
+Input number is 4389300180...5714261437 (1717 digits)
+[Sat Dec 19 09:39:50 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3887784910652744624
+Step 1 took 17500ms
+Step 2 took 4110ms
+Run 2 out of 420:
+[Sat Dec 19 09:40:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14182610629045538061
+Step 1 took 17875ms
+Step 2 took 4171ms
+Run 3 out of 420:
+[Sat Dec 19 09:40:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17215949565254145988
+Step 1 took 17641ms
+Step 2 took 4219ms
+Run 4 out of 420:
+[Sat Dec 19 09:40:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16021655564199311268
+Step 1 took 17797ms
+Step 2 took 4218ms
+Run 5 out of 420:
+[Sat Dec 19 09:41:19 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1546742626351620199
+Step 1 took 17922ms
+Step 2 took 4141ms
+Run 6 out of 420:
+[Sat Dec 19 09:41:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3826115757818402905
+Step 1 took 18047ms
+Step 2 took 4328ms
+Run 7 out of 420:
+[Sat Dec 19 09:42:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8292078555265916218
+Step 1 took 17812ms
+Step 2 took 4234ms
+Run 8 out of 420:
+[Sat Dec 19 09:42:26 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14021518345185062032
+Step 1 took 17954ms
+Step 2 took 4218ms
+Run 9 out of 420:
+[Sat Dec 19 09:42:48 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3188053553177669360
+Step 1 took 17891ms
+Step 2 took 4187ms
+Run 10 out of 420:
+[Sat Dec 19 09:43:10 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9592213776719812680
+Step 1 took 17907ms
+Step 2 took 4187ms
+Run 11 out of 420:
+[Sat Dec 19 09:43:32 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16412473328852633010
+Step 1 took 17969ms
+Step 2 took 4203ms
+Run 12 out of 420:
+[Sat Dec 19 09:43:55 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12163118759074291696
+Step 1 took 17844ms
+Step 2 took 4265ms
+Run 13 out of 420:
+[Sat Dec 19 09:44:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10227716234352846318
+Step 1 took 18000ms
+Step 2 took 4219ms
+Run 14 out of 420:
+[Sat Dec 19 09:44:39 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7314706324522068340
+Step 1 took 17938ms
+Step 2 took 4218ms
+Run 15 out of 420:
+[Sat Dec 19 09:45:02 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10240594448621401059
+Step 1 took 17969ms
+Step 2 took 4172ms
+Run 16 out of 420:
+[Sat Dec 19 09:45:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17345229203955716270
+Step 1 took 17844ms
+Step 2 took 4250ms
+Run 17 out of 420:
+[Sat Dec 19 09:45:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1084466869259779811
+Step 1 took 17937ms
+Step 2 took 4203ms
+Run 18 out of 420:
+[Sat Dec 19 09:46:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14356369517336437494
+Step 1 took 18000ms
+Step 2 took 4235ms
+Run 19 out of 420:
+[Sat Dec 19 09:46:31 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12285644486957766373
+Step 1 took 17984ms
+Step 2 took 4203ms
+Run 20 out of 420:
+[Sat Dec 19 09:46:54 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2900127276839178917
+Step 1 took 17875ms
+Step 2 took 4203ms
+Run 21 out of 420:
+[Sat Dec 19 09:47:16 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16240196434160626381
+Step 1 took 17922ms
+Step 2 took 4297ms
+Run 22 out of 420:
+[Sat Dec 19 09:47:38 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1421741188388253288
+Step 1 took 18094ms
+Step 2 took 4203ms
+Run 23 out of 420:
+[Sat Dec 19 09:48:00 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6776930270970146151
+Step 1 took 18516ms
+Step 2 took 4265ms
+Run 24 out of 420:
+[Sat Dec 19 09:48:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5120781806085007143
+Step 1 took 18078ms
+Step 2 took 4266ms
+Run 25 out of 420:
+[Sat Dec 19 09:48:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3311880557824196391
+Step 1 took 17922ms
+Step 2 took 4266ms
+Run 26 out of 420:
+[Sat Dec 19 09:49:08 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9787788852153482298
+Step 1 took 17984ms
+Step 2 took 4219ms
+Run 27 out of 420:
+[Sat Dec 19 09:49:31 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16946670061452341220
+Step 1 took 17984ms
+Step 2 took 4094ms
+Run 28 out of 420:
+[Sat Dec 19 09:49:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11633576733941115657
+Step 1 took 17969ms
+Step 2 took 4125ms
+Run 29 out of 420:
+[Sat Dec 19 09:50:15 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1357708870803337007
+Step 1 took 17859ms
+Step 2 took 4047ms
+Run 30 out of 420:
+[Sat Dec 19 09:50:38 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13956388775513098657
+Step 1 took 18015ms
+Step 2 took 4188ms
+Run 31 out of 420:
+[Sat Dec 19 09:51:00 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5800653431252857988
+Step 1 took 17828ms
+Step 2 took 4188ms
+Run 32 out of 420:
+[Sat Dec 19 09:51:22 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15108197110678955240
+Step 1 took 18015ms
+Step 2 took 4203ms
+Run 33 out of 420:
+[Sat Dec 19 09:51:44 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8078434985346799261
+Step 1 took 17985ms
+Step 2 took 4250ms
+Run 34 out of 420:
+[Sat Dec 19 09:52:07 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8453666285437846869
+Step 1 took 17968ms
+Step 2 took 4204ms
+Run 35 out of 420:
+[Sat Dec 19 09:52:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1234406128806204747
+Step 1 took 17968ms
+Step 2 took 4141ms
+Run 36 out of 420:
+[Sat Dec 19 09:52:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7015275743477205605
+Step 1 took 17719ms
+Step 2 took 4172ms
+Run 37 out of 420:
+[Sat Dec 19 09:53:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16707397787703895312
+Step 1 took 17968ms
+Step 2 took 4250ms
+Run 38 out of 420:
+[Sat Dec 19 09:53:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4777653965568800729
+Step 1 took 17860ms
+Step 2 took 4250ms
+Run 39 out of 420:
+[Sat Dec 19 09:53:58 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1394511693259895953
+Step 1 took 17953ms
+Step 2 took 4094ms
+Run 40 out of 420:
+[Sat Dec 19 09:54:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13366231859371563508
+Step 1 took 17906ms
+Step 2 took 4172ms
+Run 41 out of 420:
+[Sat Dec 19 09:54:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9533953051942089760
+Step 1 took 17843ms
+Step 2 took 4250ms
+Run 42 out of 420:
+[Sat Dec 19 09:55:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13568632538561044135
+Step 1 took 17563ms
+Step 2 took 4156ms
+Run 43 out of 420:
+[Sat Dec 19 09:55:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13036866336220870566
+Step 1 took 17938ms
+Step 2 took 4172ms
+Run 44 out of 420:
+[Sat Dec 19 09:55:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4732621509015124383
+Step 1 took 17640ms
+Step 2 took 4172ms
+Run 45 out of 420:
+[Sat Dec 19 09:56:11 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12017521490057263238
+Step 1 took 17797ms
+Step 2 took 4109ms
+Run 46 out of 420:
+[Sat Dec 19 09:56:33 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7224694225381000833
+Step 1 took 17766ms
+Step 2 took 4203ms
+Run 47 out of 420:
+[Sat Dec 19 09:56:55 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:293098966740677565
+Step 1 took 17813ms
+Step 2 took 4171ms
+Run 48 out of 420:
+[Sat Dec 19 09:57:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10838032617394231609
+Step 1 took 17828ms
+Step 2 took 4219ms
+Run 49 out of 420:
+[Sat Dec 19 09:57:40 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16915338677399297404
+Step 1 took 18031ms
+Step 2 took 4219ms
+Run 50 out of 420:
+[Sat Dec 19 09:58:02 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:925367021353015419
+Step 1 took 17875ms
+Step 2 took 4187ms
+Run 51 out of 420:
+[Sat Dec 19 09:58:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15338310142162130507
+Step 1 took 17516ms
+Step 2 took 4188ms
+Run 52 out of 420:
+[Sat Dec 19 09:58:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18112976976718145280
+Step 1 took 17656ms
+Step 2 took 4140ms
+Run 53 out of 420:
+[Sat Dec 19 09:59:08 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9878785009708593670
+Step 1 took 17672ms
+Step 2 took 4141ms
+Run 54 out of 420:
+[Sat Dec 19 09:59:30 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12225890362544584007
+Step 1 took 17781ms
+Step 2 took 4250ms
+Run 55 out of 420:
+[Sat Dec 19 09:59:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8549238880920858807
+Step 1 took 17688ms
+Step 2 took 4265ms
+Run 56 out of 420:
+[Sat Dec 19 10:00:15 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13622155513734480587
+Step 1 took 17922ms
+Step 2 took 4125ms
+Run 57 out of 420:
+[Sat Dec 19 10:00:37 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1675670450108134655
+Step 1 took 17875ms
+Step 2 took 4188ms
+Run 58 out of 420:
+[Sat Dec 19 10:00:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11542867713115157805
+Step 1 took 17781ms
+Step 2 took 4187ms
+Run 59 out of 420:
+[Sat Dec 19 10:01:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10344627163764523088
+Step 1 took 17688ms
+Step 2 took 4250ms
+Run 60 out of 420:
+[Sat Dec 19 10:01:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15084264244743971451
+Step 1 took 17953ms
+Step 2 took 4125ms
+Run 61 out of 420:
+[Sat Dec 19 10:02:06 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3213121749001534568
+Step 1 took 17844ms
+Step 2 took 4234ms
+Run 62 out of 420:
+[Sat Dec 19 10:02:28 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:621146043303006105
+Step 1 took 17703ms
+Step 2 took 4141ms
+Run 63 out of 420:
+[Sat Dec 19 10:02:50 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13817246197081465140
+Step 1 took 17953ms
+Step 2 took 4219ms
+Run 64 out of 420:
+[Sat Dec 19 10:03:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16587110716027718460
+Step 1 took 17984ms
+Step 2 took 4094ms
+Run 65 out of 420:
+[Sat Dec 19 10:03:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11456578291934698860
+Step 1 took 17766ms
+Step 2 took 4203ms
+Run 66 out of 420:
+[Sat Dec 19 10:03:57 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6938851204865981365
+Step 1 took 17875ms
+Step 2 took 4187ms
+Run 67 out of 420:
+[Sat Dec 19 10:04:19 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1311200310634494330
+Step 1 took 17844ms
+Step 2 took 4156ms
+Run 68 out of 420:
+[Sat Dec 19 10:04:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8553908885046577432
+Step 1 took 17844ms
+Step 2 took 4125ms
+Run 69 out of 420:
+[Sat Dec 19 10:05:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5347157451481195705
+Step 1 took 17687ms
+Step 2 took 4204ms
+Run 70 out of 420:
+[Sat Dec 19 10:05:25 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13102546818427391101
+Step 1 took 17937ms
+Step 2 took 4141ms
+Run 71 out of 420:
+[Sat Dec 19 10:05:47 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8119740663421001288
+Step 1 took 17765ms
+Step 2 took 4141ms
+Run 72 out of 420:
+[Sat Dec 19 10:06:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12673762985723984096
+Step 1 took 17875ms
+Step 2 took 4109ms
+Run 73 out of 420:
+[Sat Dec 19 10:06:32 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6821631472094990407
+Step 1 took 17953ms
+Step 2 took 4250ms
+Run 74 out of 420:
+[Sat Dec 19 10:06:54 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7629884253656600482
+Step 1 took 17954ms
+Step 2 took 4203ms
+Run 75 out of 420:
+[Sat Dec 19 10:07:16 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14916882420815103990
+Step 1 took 17984ms
+Step 2 took 4250ms
+Run 76 out of 420:
+[Sat Dec 19 10:07:39 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7093773872020891224
+Step 1 took 17813ms
+Step 2 took 4203ms
+Run 77 out of 420:
+[Sat Dec 19 10:08:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6406754829161012891
+Step 1 took 17812ms
+Step 2 took 4203ms
+Run 78 out of 420:
+[Sat Dec 19 10:08:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13198620800941911203
+Step 1 took 17797ms
+Step 2 took 4141ms
+Run 79 out of 420:
+[Sat Dec 19 10:08:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9776174056113605035
+Step 1 took 17797ms
+Step 2 took 4156ms
+Run 80 out of 420:
+[Sat Dec 19 10:09:07 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6240774999149714084
+Step 1 took 17891ms
+Step 2 took 4110ms
+Run 81 out of 420:
+[Sat Dec 19 10:09:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14618998332162838396
+Step 1 took 17703ms
+Step 2 took 4234ms
+Run 82 out of 420:
+[Sat Dec 19 10:09:51 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:490108621681394781
+Step 1 took 17828ms
+Step 2 took 4360ms
+Run 83 out of 420:
+[Sat Dec 19 10:10:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10620873277915419542
+Step 1 took 18718ms
+Step 2 took 4407ms
+Run 84 out of 420:
+[Sat Dec 19 10:10:37 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5082356169858307043
+Step 1 took 18734ms
+Step 2 took 4469ms
+Run 85 out of 420:
+[Sat Dec 19 10:11:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16368840922401062154
+Step 1 took 18656ms
+Step 2 took 4391ms
+Run 86 out of 420:
+[Sat Dec 19 10:11:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10159667154668118715
+Step 1 took 18765ms
+Step 2 took 4500ms
+Run 87 out of 420:
+[Sat Dec 19 10:11:47 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10401473282770733605
+Step 1 took 18547ms
+Step 2 took 4422ms
+Run 88 out of 420:
+[Sat Dec 19 10:12:11 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10288152123278664354
+Step 1 took 18703ms
+Step 2 took 4438ms
+Run 89 out of 420:
+[Sat Dec 19 10:12:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12478466375598615108
+Step 1 took 18812ms
+Step 2 took 4500ms
+Run 90 out of 420:
+[Sat Dec 19 10:12:57 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16276379362144558215
+Step 1 took 18703ms
+Step 2 took 4391ms
+Run 91 out of 420:
+[Sat Dec 19 10:13:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7114246557074712000
+Step 1 took 19328ms
+Step 2 took 4391ms
+Run 92 out of 420:
+[Sat Dec 19 10:13:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16106300300513923748
+Step 1 took 18781ms
+Step 2 took 4437ms
+Run 93 out of 420:
+[Sat Dec 19 10:14:08 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:283466279471071807
+Step 1 took 18766ms
+Step 2 took 4469ms
+Run 94 out of 420:
+[Sat Dec 19 10:14:32 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15666985083780218480
+Step 1 took 18703ms
+Step 2 took 4562ms
+Run 95 out of 420:
+[Sat Dec 19 10:14:55 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15872605221538438328
+Step 1 took 18969ms
+Step 2 took 4484ms
+Run 96 out of 420:
+[Sat Dec 19 10:15:19 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5525059331850776975
+Step 1 took 18969ms
+Step 2 took 4422ms
+Run 97 out of 420:
+[Sat Dec 19 10:15:42 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4493513124470814174
+Step 1 took 18781ms
+Step 2 took 4469ms
+Run 98 out of 420:
+[Sat Dec 19 10:16:06 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:825309866636837687
+Step 1 took 18906ms
+Step 2 took 4422ms
+Run 99 out of 420:
+[Sat Dec 19 10:16:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6158380786853698076
+Step 1 took 18703ms
+Step 2 took 4484ms
+Run 100 out of 420:
+[Sat Dec 19 10:16:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16685336497538430443
+Step 1 took 19547ms
+Step 2 took 4672ms
+Run 101 out of 420:
+[Sat Dec 19 10:17:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7018023194683026398
+Step 1 took 18703ms
+Step 2 took 4469ms
+Run 102 out of 420:
+[Sat Dec 19 10:17:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16418760091223396997
+Step 1 took 18687ms
+Step 2 took 4500ms
+Run 103 out of 420:
+[Sat Dec 19 10:18:04 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6745712920059341673
+Step 1 took 18797ms
+Step 2 took 4328ms
+Run 104 out of 420:
+[Sat Dec 19 10:18:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17160080623662544287
+Step 1 took 18750ms
+Step 2 took 4485ms
+Run 105 out of 420:
+[Sat Dec 19 10:18:51 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14250160035725501762
+Step 1 took 18875ms
+Step 2 took 4375ms
+Run 106 out of 420:
+[Sat Dec 19 10:19:15 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7953270002625479735
+Step 1 took 18672ms
+Step 2 took 4500ms
+Run 107 out of 420:
+[Sat Dec 19 10:19:38 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11438438537011916901
+Step 1 took 18765ms
+Step 2 took 4407ms
+Run 108 out of 420:
+[Sat Dec 19 10:20:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15985936227539091583
+Step 1 took 18046ms
+Step 2 took 4235ms
+Run 109 out of 420:
+[Sat Dec 19 10:20:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8122723132611804941
+Step 1 took 17922ms
+Step 2 took 4234ms
+Run 110 out of 420:
+[Sat Dec 19 10:20:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10851149892575525582
+Step 1 took 17781ms
+Step 2 took 4125ms
+Run 111 out of 420:
+[Sat Dec 19 10:21:08 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9904696479650477552
+Step 1 took 18000ms
+Step 2 took 4328ms
+Run 112 out of 420:
+[Sat Dec 19 10:21:31 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15438723082979351037
+Step 1 took 17907ms
+Step 2 took 4203ms
+Run 113 out of 420:
+[Sat Dec 19 10:21:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9570515239132189738
+Step 1 took 17875ms
+Step 2 took 4109ms
+Run 114 out of 420:
+[Sat Dec 19 10:22:15 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4484373383409859018
+Step 1 took 18000ms
+Step 2 took 4125ms
+Run 115 out of 420:
+[Sat Dec 19 10:22:37 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6396651286948708350
+Step 1 took 17766ms
+Step 2 took 4156ms
+Run 116 out of 420:
+[Sat Dec 19 10:23:00 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1430415248059092160
+Step 1 took 18375ms
+Step 2 took 4484ms
+Run 117 out of 420:
+[Sat Dec 19 10:23:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13901896261226248519
+Step 1 took 19079ms
+Step 2 took 4344ms
+Run 118 out of 420:
+[Sat Dec 19 10:23:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12170231956690706058
+Step 1 took 18750ms
+Step 2 took 4297ms
+Run 119 out of 420:
+[Sat Dec 19 10:24:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1220337927168200559
+Step 1 took 18578ms
+Step 2 took 4234ms
+Run 120 out of 420:
+[Sat Dec 19 10:24:33 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18200205634205298443
+Step 1 took 18672ms
+Step 2 took 4328ms
+Run 121 out of 420:
+[Sat Dec 19 10:24:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1264302957862820229
+Step 1 took 17828ms
+Step 2 took 4125ms
+Run 122 out of 420:
+[Sat Dec 19 10:25:18 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18333088771461000701
+Step 1 took 17860ms
+Step 2 took 4250ms
+Run 123 out of 420:
+[Sat Dec 19 10:25:40 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6290822500250145273
+Step 1 took 18078ms
+Step 2 took 4156ms
+Run 124 out of 420:
+[Sat Dec 19 10:26:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16375726641444170344
+Step 1 took 17953ms
+Step 2 took 4141ms
+Run 125 out of 420:
+[Sat Dec 19 10:26:25 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18423692575785225595
+Step 1 took 17594ms
+Step 2 took 4062ms
+Run 126 out of 420:
+[Sat Dec 19 10:26:47 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17154506427126035668
+Step 1 took 17906ms
+Step 2 took 4360ms
+Run 127 out of 420:
+[Sat Dec 19 10:27:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8414648545041251862
+Step 1 took 17781ms
+Step 2 took 4281ms
+Run 128 out of 420:
+[Sat Dec 19 10:27:31 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2052712731588067758
+Step 1 took 17797ms
+Step 2 took 4125ms
+Run 129 out of 420:
+[Sat Dec 19 10:27:54 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17618880286087682487
+Step 1 took 17938ms
+Step 2 took 4140ms
+Run 130 out of 420:
+[Sat Dec 19 10:28:16 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7909821111640774376
+Step 1 took 17907ms
+Step 2 took 4265ms
+Run 131 out of 420:
+[Sat Dec 19 10:28:38 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:157163747365590790
+Step 1 took 18110ms
+Step 2 took 4203ms
+Run 132 out of 420:
+[Sat Dec 19 10:29:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4131931818348576737
+Step 1 took 17703ms
+Step 2 took 4078ms
+Run 133 out of 420:
+[Sat Dec 19 10:29:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7004520266310537743
+Step 1 took 17859ms
+Step 2 took 4235ms
+Run 134 out of 420:
+[Sat Dec 19 10:29:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11553579023308450079
+Step 1 took 17859ms
+Step 2 took 4172ms
+Run 135 out of 420:
+[Sat Dec 19 10:30:07 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15045081692904575150
+Step 1 took 17969ms
+Step 2 took 4218ms
+Run 136 out of 420:
+[Sat Dec 19 10:30:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:224024257845838785
+Step 1 took 17891ms
+Step 2 took 4234ms
+Run 137 out of 420:
+[Sat Dec 19 10:30:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11413624162495735391
+Step 1 took 18016ms
+Step 2 took 4172ms
+Run 138 out of 420:
+[Sat Dec 19 10:31:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7019365073054506462
+Step 1 took 17969ms
+Step 2 took 4125ms
+Run 139 out of 420:
+[Sat Dec 19 10:31:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13784463281415254575
+Step 1 took 17828ms
+Step 2 took 4219ms
+Run 140 out of 420:
+[Sat Dec 19 10:31:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1021079235516321558
+Step 1 took 17796ms
+Step 2 took 4219ms
+Run 141 out of 420:
+[Sat Dec 19 10:32:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14666498351688855128
+Step 1 took 17891ms
+Step 2 took 4234ms
+Run 142 out of 420:
+[Sat Dec 19 10:32:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10326186263844041357
+Step 1 took 18078ms
+Step 2 took 4125ms
+Run 143 out of 420:
+[Sat Dec 19 10:33:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13241944110610178547
+Step 1 took 17828ms
+Step 2 took 4219ms
+Run 144 out of 420:
+[Sat Dec 19 10:33:28 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12969974768427635487
+Step 1 took 18031ms
+Step 2 took 4094ms
+Run 145 out of 420:
+[Sat Dec 19 10:33:50 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13234225972191623272
+Step 1 took 17781ms
+Step 2 took 4219ms
+Run 146 out of 420:
+[Sat Dec 19 10:34:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12683172319917421188
+Step 1 took 17969ms
+Step 2 took 4219ms
+Run 147 out of 420:
+[Sat Dec 19 10:34:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3277446080423588243
+Step 1 took 18062ms
+Step 2 took 4250ms
+Run 148 out of 420:
+[Sat Dec 19 10:34:57 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12723642866080016362
+Step 1 took 17781ms
+Step 2 took 4235ms
+Run 149 out of 420:
+[Sat Dec 19 10:35:19 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6154367841923469638
+Step 1 took 17875ms
+Step 2 took 4234ms
+Run 150 out of 420:
+[Sat Dec 19 10:35:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2915654573036565986
+Step 1 took 17891ms
+Step 2 took 4156ms
+Run 151 out of 420:
+[Sat Dec 19 10:36:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14464582433248070132
+Step 1 took 17922ms
+Step 2 took 4219ms
+Run 152 out of 420:
+[Sat Dec 19 10:36:26 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11862437065064546487
+Step 1 took 17765ms
+Step 2 took 4110ms
+Run 153 out of 420:
+[Sat Dec 19 10:36:48 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8006361461656151540
+Step 1 took 17875ms
+Step 2 took 4140ms
+Run 154 out of 420:
+[Sat Dec 19 10:37:10 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13129277039962562653
+Step 1 took 17859ms
+Step 2 took 4141ms
+Run 155 out of 420:
+[Sat Dec 19 10:37:32 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14389107828805239064
+Step 1 took 17953ms
+Step 2 took 4234ms
+Run 156 out of 420:
+[Sat Dec 19 10:37:54 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4608229161113644105
+Step 1 took 17922ms
+Step 2 took 4141ms
+Run 157 out of 420:
+[Sat Dec 19 10:38:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10381408471053410639
+Step 1 took 17953ms
+Step 2 took 4125ms
+Run 158 out of 420:
+[Sat Dec 19 10:38:39 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12722718580725178558
+Step 1 took 17688ms
+Step 2 took 4093ms
+Run 159 out of 420:
+[Sat Dec 19 10:39:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7245919166950362517
+Step 1 took 18016ms
+Step 2 took 4250ms
+Run 160 out of 420:
+[Sat Dec 19 10:39:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8116053997006324020
+Step 1 took 17750ms
+Step 2 took 4187ms
+Run 161 out of 420:
+[Sat Dec 19 10:39:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3278621908713677218
+Step 1 took 17860ms
+Step 2 took 4187ms
+Run 162 out of 420:
+[Sat Dec 19 10:40:08 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3010055471268323960
+Step 1 took 17844ms
+Step 2 took 4266ms
+Run 163 out of 420:
+[Sat Dec 19 10:40:30 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2912716860780977872
+Step 1 took 18062ms
+Step 2 took 4203ms
+Run 164 out of 420:
+[Sat Dec 19 10:40:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2558079792473169194
+Step 1 took 17594ms
+Step 2 took 4156ms
+Run 165 out of 420:
+[Sat Dec 19 10:41:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13075352436812917124
+Step 1 took 17922ms
+Step 2 took 4203ms
+Run 166 out of 420:
+[Sat Dec 19 10:41:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5517971185608653808
+Step 1 took 18032ms
+Step 2 took 4218ms
+Run 167 out of 420:
+[Sat Dec 19 10:41:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12782594030630258416
+Step 1 took 17953ms
+Step 2 took 4204ms
+Run 168 out of 420:
+[Sat Dec 19 10:42:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2005417182665910374
+Step 1 took 17640ms
+Step 2 took 4219ms
+Run 169 out of 420:
+[Sat Dec 19 10:42:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2499144001357948476
+Step 1 took 17641ms
+Step 2 took 4203ms
+Run 170 out of 420:
+[Sat Dec 19 10:43:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10419583668796347230
+Step 1 took 17781ms
+Step 2 took 4187ms
+Run 171 out of 420:
+[Sat Dec 19 10:43:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9235172508266607770
+Step 1 took 17922ms
+Step 2 took 4094ms
+Run 172 out of 420:
+[Sat Dec 19 10:43:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11705508552632112686
+Step 1 took 17844ms
+Step 2 took 4281ms
+Run 173 out of 420:
+[Sat Dec 19 10:44:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9483167882739244581
+Step 1 took 17875ms
+Step 2 took 4156ms
+Run 174 out of 420:
+[Sat Dec 19 10:44:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16518027443620625983
+Step 1 took 18078ms
+Step 2 took 4125ms
+Run 175 out of 420:
+[Sat Dec 19 10:44:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16457078559611965587
+Step 1 took 17579ms
+Step 2 took 4218ms
+Run 176 out of 420:
+[Sat Dec 19 10:45:18 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11570933924540332190
+Step 1 took 17985ms
+Step 2 took 4172ms
+Run 177 out of 420:
+[Sat Dec 19 10:45:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9406825246128352525
+Step 1 took 17687ms
+Step 2 took 4109ms
+Run 178 out of 420:
+[Sat Dec 19 10:46:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14002677712938711788
+Step 1 took 17907ms
+Step 2 took 4140ms
+Run 179 out of 420:
+[Sat Dec 19 10:46:25 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13160847682695714820
+Step 1 took 18032ms
+Step 2 took 4062ms
+Run 180 out of 420:
+[Sat Dec 19 10:46:47 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9657382172549005448
+Step 1 took 17703ms
+Step 2 took 4219ms
+Run 181 out of 420:
+[Sat Dec 19 10:47:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17697241815227401450
+Step 1 took 17609ms
+Step 2 took 4281ms
+Run 182 out of 420:
+[Sat Dec 19 10:47:31 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16317211696143684988
+Step 1 took 17938ms
+Step 2 took 4218ms
+Run 183 out of 420:
+[Sat Dec 19 10:47:54 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11869806045439895264
+Step 1 took 17860ms
+Step 2 took 4203ms
+Run 184 out of 420:
+[Sat Dec 19 10:48:16 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15677354334118364875
+Step 1 took 17891ms
+Step 2 took 4109ms
+Run 185 out of 420:
+[Sat Dec 19 10:48:38 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8511099506790153968
+Step 1 took 17953ms
+Step 2 took 4234ms
+Run 186 out of 420:
+[Sat Dec 19 10:49:00 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16428399085565869231
+Step 1 took 17688ms
+Step 2 took 4266ms
+Run 187 out of 420:
+[Sat Dec 19 10:49:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4801593648857164527
+Step 1 took 17968ms
+Step 2 took 4172ms
+Run 188 out of 420:
+[Sat Dec 19 10:49:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16107008066938320461
+Step 1 took 17641ms
+Step 2 took 4172ms
+Run 189 out of 420:
+[Sat Dec 19 10:50:07 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7632731566926727566
+Step 1 took 17984ms
+Step 2 took 4234ms
+Run 190 out of 420:
+[Sat Dec 19 10:50:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:638166552948588288
+Step 1 took 17954ms
+Step 2 took 4234ms
+Run 191 out of 420:
+[Sat Dec 19 10:50:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1141115802333311924
+Step 1 took 17594ms
+Step 2 took 4109ms
+Run 192 out of 420:
+[Sat Dec 19 10:51:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13321338638503620673
+Step 1 took 17859ms
+Step 2 took 4141ms
+Run 193 out of 420:
+[Sat Dec 19 10:51:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17670780275288475867
+Step 1 took 18031ms
+Step 2 took 4141ms
+Run 194 out of 420:
+[Sat Dec 19 10:51:58 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1451151765440545561
+Step 1 took 17906ms
+Step 2 took 4235ms
+Run 195 out of 420:
+[Sat Dec 19 10:52:20 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13263288918952372742
+Step 1 took 17656ms
+Step 2 took 4078ms
+Run 196 out of 420:
+[Sat Dec 19 10:52:42 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1556355689092591701
+Step 1 took 17891ms
+Step 2 took 4156ms
+Run 197 out of 420:
+[Sat Dec 19 10:53:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6412821666063591007
+Step 1 took 17906ms
+Step 2 took 4188ms
+Run 198 out of 420:
+[Sat Dec 19 10:53:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8260805191448274096
+Step 1 took 18140ms
+Step 2 took 4203ms
+Run 199 out of 420:
+[Sat Dec 19 10:53:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1503002090776900280
+Step 1 took 17875ms
+Step 2 took 4266ms
+Run 200 out of 420:
+[Sat Dec 19 10:54:11 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11154686102364083727
+Step 1 took 17953ms
+Step 2 took 4156ms
+Run 201 out of 420:
+[Sat Dec 19 10:54:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4859605397771314104
+Step 1 took 17844ms
+Step 2 took 4234ms
+Run 202 out of 420:
+[Sat Dec 19 10:54:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7032740323957317826
+Step 1 took 17860ms
+Step 2 took 4234ms
+Run 203 out of 420:
+[Sat Dec 19 10:55:18 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4787795494587734058
+Step 1 took 18672ms
+Step 2 took 4453ms
+Run 204 out of 420:
+[Sat Dec 19 10:55:42 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13272376484327010034
+Step 1 took 19000ms
+Step 2 took 4391ms
+Run 205 out of 420:
+[Sat Dec 19 10:56:06 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17713884164734797542
+Step 1 took 19172ms
+Step 2 took 4437ms
+Run 206 out of 420:
+[Sat Dec 19 10:56:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13181244842117745607
+Step 1 took 18891ms
+Step 2 took 4281ms
+Run 207 out of 420:
+[Sat Dec 19 10:56:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13115746267228747935
+Step 1 took 18891ms
+Step 2 took 4515ms
+Run 208 out of 420:
+[Sat Dec 19 10:57:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:197332641484242844
+Step 1 took 19000ms
+Step 2 took 4453ms
+Run 209 out of 420:
+[Sat Dec 19 10:57:40 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4574294101751062141
+Step 1 took 18829ms
+Step 2 took 4593ms
+Run 210 out of 420:
+[Sat Dec 19 10:58:04 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13556325684703583965
+Step 1 took 18750ms
+Step 2 took 4407ms
+Run 211 out of 420:
+[Sat Dec 19 10:58:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5820052148997655133
+Step 1 took 18890ms
+Step 2 took 4453ms
+Run 212 out of 420:
+[Sat Dec 19 10:58:51 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16444672134602398286
+Step 1 took 18875ms
+Step 2 took 4391ms
+Run 213 out of 420:
+[Sat Dec 19 10:59:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3837329233631586061
+Step 1 took 18922ms
+Step 2 took 4406ms
+Run 214 out of 420:
+[Sat Dec 19 10:59:38 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3983989446564676157
+Step 1 took 18984ms
+Step 2 took 4610ms
+Run 215 out of 420:
+[Sat Dec 19 11:00:02 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1170440269754323920
+Step 1 took 18750ms
+Step 2 took 4469ms
+Run 216 out of 420:
+[Sat Dec 19 11:00:25 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11568236477839847536
+Step 1 took 18671ms
+Step 2 took 4375ms
+Run 217 out of 420:
+[Sat Dec 19 11:00:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8197976553468858947
+Step 1 took 18641ms
+Step 2 took 4469ms
+Run 218 out of 420:
+[Sat Dec 19 11:01:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2297444179370222881
+Step 1 took 18781ms
+Step 2 took 4438ms
+Run 219 out of 420:
+[Sat Dec 19 11:01:35 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12656912621048007319
+Step 1 took 18828ms
+Step 2 took 4437ms
+Run 220 out of 420:
+[Sat Dec 19 11:01:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11234464713873517625
+Step 1 took 19141ms
+Step 2 took 4531ms
+Run 221 out of 420:
+[Sat Dec 19 11:02:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3567195411159037317
+Step 1 took 18922ms
+Step 2 took 4797ms
+Run 222 out of 420:
+[Sat Dec 19 11:02:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16603915074514778707
+Step 1 took 18969ms
+Step 2 took 4500ms
+Run 223 out of 420:
+[Sat Dec 19 11:03:10 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5813051235298949724
+Step 1 took 19250ms
+Step 2 took 4718ms
+Run 224 out of 420:
+[Sat Dec 19 11:03:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5555530303209791496
+Step 1 took 18797ms
+Step 2 took 4328ms
+Run 225 out of 420:
+[Sat Dec 19 11:03:58 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4832992579646664084
+Step 1 took 18985ms
+Step 2 took 4406ms
+Run 226 out of 420:
+[Sat Dec 19 11:04:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13750918679959638413
+Step 1 took 19219ms
+Step 2 took 4359ms
+Run 227 out of 420:
+[Sat Dec 19 11:04:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4763490017427262618
+Step 1 took 18891ms
+Step 2 took 4390ms
+Run 228 out of 420:
+[Sat Dec 19 11:05:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13216176297485807669
+Step 1 took 18735ms
+Step 2 took 4438ms
+Run 229 out of 420:
+[Sat Dec 19 11:05:32 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4568288472141659120
+Step 1 took 18750ms
+Step 2 took 4422ms
+Run 230 out of 420:
+[Sat Dec 19 11:05:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:925393591977237991
+Step 1 took 18625ms
+Step 2 took 4562ms
+Run 231 out of 420:
+[Sat Dec 19 11:06:19 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7462894883571466159
+Step 1 took 18781ms
+Step 2 took 4422ms
+Run 232 out of 420:
+[Sat Dec 19 11:06:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2277638778837722012
+Step 1 took 18750ms
+Step 2 took 4438ms
+Run 233 out of 420:
+[Sat Dec 19 11:07:06 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8665957838070331803
+Step 1 took 18625ms
+Step 2 took 4484ms
+Run 234 out of 420:
+[Sat Dec 19 11:07:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4381444089485315855
+Step 1 took 18703ms
+Step 2 took 4516ms
+Run 235 out of 420:
+[Sat Dec 19 11:07:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3399715210453864739
+Step 1 took 18687ms
+Step 2 took 4485ms
+Run 236 out of 420:
+[Sat Dec 19 11:08:16 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11430915026764669923
+Step 1 took 18812ms
+Step 2 took 4422ms
+Run 237 out of 420:
+[Sat Dec 19 11:08:39 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13321579924912583448
+Step 1 took 18672ms
+Step 2 took 4406ms
+Run 238 out of 420:
+[Sat Dec 19 11:09:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13087197705705802879
+Step 1 took 18735ms
+Step 2 took 4390ms
+Run 239 out of 420:
+[Sat Dec 19 11:09:26 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4141166633709842276
+Step 1 took 18782ms
+Step 2 took 4468ms
+Run 240 out of 420:
+[Sat Dec 19 11:09:50 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8640133235017853646
+Step 1 took 18719ms
+Step 2 took 4438ms
+Run 241 out of 420:
+[Sat Dec 19 11:10:13 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14661728948350825517
+Step 1 took 18281ms
+Step 2 took 4219ms
+Run 242 out of 420:
+[Sat Dec 19 11:10:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2003484678449766596
+Step 1 took 18062ms
+Step 2 took 4234ms
+Run 243 out of 420:
+[Sat Dec 19 11:10:58 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14731109747891577245
+Step 1 took 17985ms
+Step 2 took 4140ms
+Run 244 out of 420:
+[Sat Dec 19 11:11:20 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14241003585892033112
+Step 1 took 17844ms
+Step 2 took 4156ms
+Run 245 out of 420:
+[Sat Dec 19 11:11:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:680324420786520013
+Step 1 took 18157ms
+Step 2 took 4203ms
+Run 246 out of 420:
+[Sat Dec 19 11:12:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12124911737288897373
+Step 1 took 17766ms
+Step 2 took 4125ms
+Run 247 out of 420:
+[Sat Dec 19 11:12:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10893647863664467723
+Step 1 took 17828ms
+Step 2 took 4266ms
+Run 248 out of 420:
+[Sat Dec 19 11:12:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1798030205041932303
+Step 1 took 17890ms
+Step 2 took 4235ms
+Run 249 out of 420:
+[Sat Dec 19 11:13:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15293340594797363612
+Step 1 took 17781ms
+Step 2 took 4141ms
+Run 250 out of 420:
+[Sat Dec 19 11:13:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:350795387304166463
+Step 1 took 18109ms
+Step 2 took 4219ms
+Run 251 out of 420:
+[Sat Dec 19 11:13:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2284288844380351892
+Step 1 took 17750ms
+Step 2 took 4125ms
+Run 252 out of 420:
+[Sat Dec 19 11:14:18 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15923881560838631688
+Step 1 took 17890ms
+Step 2 took 4204ms
+Run 253 out of 420:
+[Sat Dec 19 11:14:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11884929990751479746
+Step 1 took 18140ms
+Step 2 took 4406ms
+Run 254 out of 420:
+[Sat Dec 19 11:15:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4739271572188649438
+Step 1 took 18422ms
+Step 2 took 4203ms
+Run 255 out of 420:
+[Sat Dec 19 11:15:26 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15668478899421905910
+Step 1 took 17938ms
+Step 2 took 4109ms
+Run 256 out of 420:
+[Sat Dec 19 11:15:48 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17391797282852181762
+Step 1 took 17782ms
+Step 2 took 4171ms
+Run 257 out of 420:
+[Sat Dec 19 11:16:10 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8199411504630666348
+Step 1 took 17907ms
+Step 2 took 4234ms
+Run 258 out of 420:
+[Sat Dec 19 11:16:33 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17042865181233388861
+Step 1 took 17766ms
+Step 2 took 4203ms
+Run 259 out of 420:
+[Sat Dec 19 11:16:55 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15472493260026139066
+Step 1 took 18109ms
+Step 2 took 4156ms
+Run 260 out of 420:
+[Sat Dec 19 11:17:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2212712978737024852
+Step 1 took 18188ms
+Step 2 took 4234ms
+Run 261 out of 420:
+[Sat Dec 19 11:17:40 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12923289081553017663
+Step 1 took 17813ms
+Step 2 took 4187ms
+Run 262 out of 420:
+[Sat Dec 19 11:18:02 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18251973667022121429
+Step 1 took 17828ms
+Step 2 took 4204ms
+Run 263 out of 420:
+[Sat Dec 19 11:18:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7669893101789087251
+Step 1 took 17984ms
+Step 2 took 4266ms
+Run 264 out of 420:
+[Sat Dec 19 11:18:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1834589141826326200
+Step 1 took 17812ms
+Step 2 took 4203ms
+Run 265 out of 420:
+[Sat Dec 19 11:19:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1557957982533921944
+Step 1 took 17828ms
+Step 2 took 4125ms
+Run 266 out of 420:
+[Sat Dec 19 11:19:31 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15906630561867188672
+Step 1 took 17953ms
+Step 2 took 4235ms
+Run 267 out of 420:
+[Sat Dec 19 11:19:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10581168784898142404
+Step 1 took 17875ms
+Step 2 took 4234ms
+Run 268 out of 420:
+[Sat Dec 19 11:20:15 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6943141031808357618
+Step 1 took 17953ms
+Step 2 took 4188ms
+Run 269 out of 420:
+[Sat Dec 19 11:20:37 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1024337320258858346
+Step 1 took 18047ms
+Step 2 took 4265ms
+Run 270 out of 420:
+[Sat Dec 19 11:21:00 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8348724272525394402
+Step 1 took 17953ms
+Step 2 took 4297ms
+Run 271 out of 420:
+[Sat Dec 19 11:21:22 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18237287348323547630
+Step 1 took 17953ms
+Step 2 took 4219ms
+Run 272 out of 420:
+[Sat Dec 19 11:21:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7110283155442068938
+Step 1 took 17985ms
+Step 2 took 4250ms
+Run 273 out of 420:
+[Sat Dec 19 11:22:07 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13344041480657367699
+Step 1 took 17703ms
+Step 2 took 4156ms
+Run 274 out of 420:
+[Sat Dec 19 11:22:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7302153037175821856
+Step 1 took 18172ms
+Step 2 took 4250ms
+Run 275 out of 420:
+[Sat Dec 19 11:22:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5458347471470563887
+Step 1 took 17640ms
+Step 2 took 4235ms
+Run 276 out of 420:
+[Sat Dec 19 11:23:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7267546039110872440
+Step 1 took 17922ms
+Step 2 took 4125ms
+Run 277 out of 420:
+[Sat Dec 19 11:23:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8824064677184229607
+Step 1 took 17891ms
+Step 2 took 4156ms
+Run 278 out of 420:
+[Sat Dec 19 11:23:58 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6888174068868181066
+Step 1 took 17953ms
+Step 2 took 4266ms
+Run 279 out of 420:
+[Sat Dec 19 11:24:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13043303907753014644
+Step 1 took 18000ms
+Step 2 took 4187ms
+Run 280 out of 420:
+[Sat Dec 19 11:24:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8666381225060430650
+Step 1 took 17969ms
+Step 2 took 4219ms
+Run 281 out of 420:
+[Sat Dec 19 11:25:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1718590692577698603
+Step 1 took 17687ms
+Step 2 took 4313ms
+Run 282 out of 420:
+[Sat Dec 19 11:25:28 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8896583148481050052
+Step 1 took 18172ms
+Step 2 took 4203ms
+Run 283 out of 420:
+[Sat Dec 19 11:25:50 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10756148030343239641
+Step 1 took 17906ms
+Step 2 took 4125ms
+Run 284 out of 420:
+[Sat Dec 19 11:26:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12437525305538463985
+Step 1 took 17985ms
+Step 2 took 4218ms
+Run 285 out of 420:
+[Sat Dec 19 11:26:35 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4399000971935142478
+Step 1 took 18016ms
+Step 2 took 4203ms
+Run 286 out of 420:
+[Sat Dec 19 11:26:57 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10179153271653671570
+Step 1 took 18016ms
+Step 2 took 4109ms
+Run 287 out of 420:
+[Sat Dec 19 11:27:19 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2500615649974043167
+Step 1 took 17766ms
+Step 2 took 4062ms
+Run 288 out of 420:
+[Sat Dec 19 11:27:42 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3836252346120241711
+Step 1 took 17938ms
+Step 2 took 4250ms
+Run 289 out of 420:
+[Sat Dec 19 11:28:04 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17221393533008030528
+Step 1 took 17828ms
+Step 2 took 4281ms
+Run 290 out of 420:
+[Sat Dec 19 11:28:26 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14315013195385584969
+Step 1 took 17875ms
+Step 2 took 4219ms
+Run 291 out of 420:
+[Sat Dec 19 11:28:48 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13466687036845977051
+Step 1 took 17938ms
+Step 2 took 4125ms
+Run 292 out of 420:
+[Sat Dec 19 11:29:11 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8832146618023685734
+Step 1 took 17890ms
+Step 2 took 4266ms
+Run 293 out of 420:
+[Sat Dec 19 11:29:33 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18316311364406546673
+Step 1 took 17781ms
+Step 2 took 4234ms
+Run 294 out of 420:
+[Sat Dec 19 11:29:55 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12758520520602769815
+Step 1 took 17985ms
+Step 2 took 4187ms
+Run 295 out of 420:
+[Sat Dec 19 11:30:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5824916296456422836
+Step 1 took 17860ms
+Step 2 took 4203ms
+Run 296 out of 420:
+[Sat Dec 19 11:30:40 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10994092357291468855
+Step 1 took 17859ms
+Step 2 took 4219ms
+Run 297 out of 420:
+[Sat Dec 19 11:31:02 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6096625036571975099
+Step 1 took 17797ms
+Step 2 took 4187ms
+Run 298 out of 420:
+[Sat Dec 19 11:31:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17512507782507062560
+Step 1 took 17813ms
+Step 2 took 4219ms
+Run 299 out of 420:
+[Sat Dec 19 11:31:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11616483656224112720
+Step 1 took 17671ms
+Step 2 took 4157ms
+Run 300 out of 420:
+[Sat Dec 19 11:32:08 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3259964874223663276
+Step 1 took 17672ms
+Step 2 took 4219ms
+Run 301 out of 420:
+[Sat Dec 19 11:32:30 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9392556430962251535
+Step 1 took 17844ms
+Step 2 took 4156ms
+Run 302 out of 420:
+[Sat Dec 19 11:32:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13409817914956188569
+Step 1 took 17734ms
+Step 2 took 4078ms
+Run 303 out of 420:
+[Sat Dec 19 11:33:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7587617501241142092
+Step 1 took 17922ms
+Step 2 took 4125ms
+Run 304 out of 420:
+[Sat Dec 19 11:33:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17410638775544457433
+Step 1 took 17735ms
+Step 2 took 4297ms
+Run 305 out of 420:
+[Sat Dec 19 11:33:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7015549874538420406
+Step 1 took 17609ms
+Step 2 took 4266ms
+Run 306 out of 420:
+[Sat Dec 19 11:34:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17694469787935411708
+Step 1 took 17921ms
+Step 2 took 4266ms
+Run 307 out of 420:
+[Sat Dec 19 11:34:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12315359982552822123
+Step 1 took 18313ms
+Step 2 took 4328ms
+Run 308 out of 420:
+[Sat Dec 19 11:35:06 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9008907773366678589
+Step 1 took 18406ms
+Step 2 took 4219ms
+Run 309 out of 420:
+[Sat Dec 19 11:35:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2016773233168445521
+Step 1 took 18047ms
+Step 2 took 4171ms
+Run 310 out of 420:
+[Sat Dec 19 11:35:51 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2118678335341932047
+Step 1 took 18016ms
+Step 2 took 4203ms
+Run 311 out of 420:
+[Sat Dec 19 11:36:13 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15550810481609583093
+Step 1 took 17656ms
+Step 2 took 4188ms
+Run 312 out of 420:
+[Sat Dec 19 11:36:35 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11361291450351590634
+Step 1 took 17953ms
+Step 2 took 4234ms
+Run 313 out of 420:
+[Sat Dec 19 11:36:58 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17027772768591003243
+Step 1 took 17875ms
+Step 2 took 4157ms
+Run 314 out of 420:
+[Sat Dec 19 11:37:20 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4597157757076349164
+Step 1 took 17984ms
+Step 2 took 4188ms
+Run 315 out of 420:
+[Sat Dec 19 11:37:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13815637353481915479
+Step 1 took 18000ms
+Step 2 took 4250ms
+Run 316 out of 420:
+[Sat Dec 19 11:38:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4321144763694495293
+Step 1 took 17813ms
+Step 2 took 4140ms
+Run 317 out of 420:
+[Sat Dec 19 11:38:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2335978614140624841
+Step 1 took 17703ms
+Step 2 took 4204ms
+Run 318 out of 420:
+[Sat Dec 19 11:38:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9252789579822385840
+Step 1 took 17843ms
+Step 2 took 4203ms
+Run 319 out of 420:
+[Sat Dec 19 11:39:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15100522554551576334
+Step 1 took 17954ms
+Step 2 took 4250ms
+Run 320 out of 420:
+[Sat Dec 19 11:39:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10150718225542169576
+Step 1 took 18046ms
+Step 2 took 4188ms
+Run 321 out of 420:
+[Sat Dec 19 11:39:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:957526233409493733
+Step 1 took 17984ms
+Step 2 took 4094ms
+Run 322 out of 420:
+[Sat Dec 19 11:40:19 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5580595970987112196
+Step 1 took 17875ms
+Step 2 took 4234ms
+Run 323 out of 420:
+[Sat Dec 19 11:40:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5937132345774793438
+Step 1 took 18141ms
+Step 2 took 4094ms
+Run 324 out of 420:
+[Sat Dec 19 11:41:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17615436624287568091
+Step 1 took 17687ms
+Step 2 took 4141ms
+Run 325 out of 420:
+[Sat Dec 19 11:41:25 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10167545290132246102
+Step 1 took 17812ms
+Step 2 took 4266ms
+Run 326 out of 420:
+[Sat Dec 19 11:41:47 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6946908171916663205
+Step 1 took 17828ms
+Step 2 took 4172ms
+Run 327 out of 420:
+[Sat Dec 19 11:42:10 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7409827171672317812
+Step 1 took 17922ms
+Step 2 took 4266ms
+Run 328 out of 420:
+[Sat Dec 19 11:42:32 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5346868850846345496
+Step 1 took 17843ms
+Step 2 took 4188ms
+Run 329 out of 420:
+[Sat Dec 19 11:42:54 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9078602117060900367
+Step 1 took 18000ms
+Step 2 took 4219ms
+Run 330 out of 420:
+[Sat Dec 19 11:43:16 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6134622187948604286
+Step 1 took 17922ms
+Step 2 took 4188ms
+Run 331 out of 420:
+[Sat Dec 19 11:43:39 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18245179280034869513
+Step 1 took 17640ms
+Step 2 took 4266ms
+Run 332 out of 420:
+[Sat Dec 19 11:44:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8646812254816522961
+Step 1 took 18015ms
+Step 2 took 4157ms
+Run 333 out of 420:
+[Sat Dec 19 11:44:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5464487426554554217
+Step 1 took 17843ms
+Step 2 took 4188ms
+Run 334 out of 420:
+[Sat Dec 19 11:44:45 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5312778807999635412
+Step 1 took 17828ms
+Step 2 took 4234ms
+Run 335 out of 420:
+[Sat Dec 19 11:45:07 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8573254052089156847
+Step 1 took 17782ms
+Step 2 took 4203ms
+Run 336 out of 420:
+[Sat Dec 19 11:45:30 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:789882293209522704
+Step 1 took 17812ms
+Step 2 took 4235ms
+Run 337 out of 420:
+[Sat Dec 19 11:45:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14202640425146008787
+Step 1 took 18000ms
+Step 2 took 4109ms
+Run 338 out of 420:
+[Sat Dec 19 11:46:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6848678986374448856
+Step 1 took 18000ms
+Step 2 took 4047ms
+Run 339 out of 420:
+[Sat Dec 19 11:46:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2439193414806694338
+Step 1 took 17984ms
+Step 2 took 4203ms
+Run 340 out of 420:
+[Sat Dec 19 11:46:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3715367980801889198
+Step 1 took 17766ms
+Step 2 took 4172ms
+Run 341 out of 420:
+[Sat Dec 19 11:47:21 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11923515663471748457
+Step 1 took 17891ms
+Step 2 took 4140ms
+Run 342 out of 420:
+[Sat Dec 19 11:47:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12697499841556238070
+Step 1 took 17875ms
+Step 2 took 4156ms
+Run 343 out of 420:
+[Sat Dec 19 11:48:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8172078223866488609
+Step 1 took 17782ms
+Step 2 took 4234ms
+Run 344 out of 420:
+[Sat Dec 19 11:48:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14022208119923727082
+Step 1 took 17984ms
+Step 2 took 4094ms
+Run 345 out of 420:
+[Sat Dec 19 11:48:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16516676527558901882
+Step 1 took 17735ms
+Step 2 took 4234ms
+Run 346 out of 420:
+[Sat Dec 19 11:49:11 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9385702314144338154
+Step 1 took 17859ms
+Step 2 took 4219ms
+Run 347 out of 420:
+[Sat Dec 19 11:49:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13402471193676137539
+Step 1 took 17531ms
+Step 2 took 4094ms
+Run 348 out of 420:
+[Sat Dec 19 11:49:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10241580932372884983
+Step 1 took 18047ms
+Step 2 took 4171ms
+Run 349 out of 420:
+[Sat Dec 19 11:50:18 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13265177841942755812
+Step 1 took 17704ms
+Step 2 took 4187ms
+Run 350 out of 420:
+[Sat Dec 19 11:50:40 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13675179670959290038
+Step 1 took 17984ms
+Step 2 took 4157ms
+Run 351 out of 420:
+[Sat Dec 19 11:51:02 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11554676311410702376
+Step 1 took 17765ms
+Step 2 took 4188ms
+Run 352 out of 420:
+[Sat Dec 19 11:51:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11152886881896587884
+Step 1 took 17765ms
+Step 2 took 4219ms
+Run 353 out of 420:
+[Sat Dec 19 11:51:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8648552166581011087
+Step 1 took 17938ms
+Step 2 took 4187ms
+Run 354 out of 420:
+[Sat Dec 19 11:52:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16666460265181835675
+Step 1 took 17672ms
+Step 2 took 4266ms
+Run 355 out of 420:
+[Sat Dec 19 11:52:31 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11617233530620259518
+Step 1 took 17859ms
+Step 2 took 4125ms
+Run 356 out of 420:
+[Sat Dec 19 11:52:53 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3093940991418197746
+Step 1 took 17719ms
+Step 2 took 4234ms
+Run 357 out of 420:
+[Sat Dec 19 11:53:15 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3495153645648523247
+Step 1 took 17953ms
+Step 2 took 4235ms
+Run 358 out of 420:
+[Sat Dec 19 11:53:37 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6799994641501605846
+Step 1 took 17890ms
+Step 2 took 4219ms
+Run 359 out of 420:
+[Sat Dec 19 11:54:00 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18158906887258801755
+Step 1 took 17766ms
+Step 2 took 4078ms
+Run 360 out of 420:
+[Sat Dec 19 11:54:22 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1781960186530581658
+Step 1 took 17906ms
+Step 2 took 4234ms
+Run 361 out of 420:
+[Sat Dec 19 11:54:44 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9776680899948584036
+Step 1 took 17844ms
+Step 2 took 4281ms
+Run 362 out of 420:
+[Sat Dec 19 11:55:06 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2686980472467841635
+Step 1 took 18032ms
+Step 2 took 4093ms
+Run 363 out of 420:
+[Sat Dec 19 11:55:29 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16171277625136771801
+Step 1 took 17875ms
+Step 2 took 4188ms
+Run 364 out of 420:
+[Sat Dec 19 11:55:51 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15943750559282224138
+Step 1 took 18172ms
+Step 2 took 4265ms
+Run 365 out of 420:
+[Sat Dec 19 11:56:13 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18014118279655499332
+Step 1 took 17844ms
+Step 2 took 4235ms
+Run 366 out of 420:
+[Sat Dec 19 11:56:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5389175337583911327
+Step 1 took 17953ms
+Step 2 took 4203ms
+Run 367 out of 420:
+[Sat Dec 19 11:56:58 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17153257011656154480
+Step 1 took 17828ms
+Step 2 took 4281ms
+Run 368 out of 420:
+[Sat Dec 19 11:57:20 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7357585202770435579
+Step 1 took 17875ms
+Step 2 took 4094ms
+Run 369 out of 420:
+[Sat Dec 19 11:57:42 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13071069537159910175
+Step 1 took 17969ms
+Step 2 took 4203ms
+Run 370 out of 420:
+[Sat Dec 19 11:58:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18028751077654854149
+Step 1 took 17984ms
+Step 2 took 4203ms
+Run 371 out of 420:
+[Sat Dec 19 11:58:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13694747099876997092
+Step 1 took 17969ms
+Step 2 took 4219ms
+Run 372 out of 420:
+[Sat Dec 19 11:58:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:18166253450544307431
+Step 1 took 18078ms
+Step 2 took 4172ms
+Run 373 out of 420:
+[Sat Dec 19 11:59:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2256561657332765191
+Step 1 took 17953ms
+Step 2 took 4172ms
+Run 374 out of 420:
+[Sat Dec 19 11:59:34 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13807836804000749591
+Step 1 took 18062ms
+Step 2 took 4125ms
+Run 375 out of 420:
+[Sat Dec 19 11:59:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:2699011676770843439
+Step 1 took 17813ms
+Step 2 took 4172ms
+Run 376 out of 420:
+[Sat Dec 19 12:00:18 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13609737835727058105
+Step 1 took 18234ms
+Step 2 took 4469ms
+Run 377 out of 420:
+[Sat Dec 19 12:00:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11221701650000359759
+Step 1 took 18859ms
+Step 2 took 4391ms
+Run 378 out of 420:
+[Sat Dec 19 12:01:05 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14837310854373208000
+Step 1 took 18531ms
+Step 2 took 4609ms
+Run 379 out of 420:
+[Sat Dec 19 12:01:28 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4874554589643335272
+Step 1 took 18829ms
+Step 2 took 4437ms
+Run 380 out of 420:
+[Sat Dec 19 12:01:52 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15160891551264400639
+Step 1 took 19078ms
+Step 2 took 4516ms
+Run 381 out of 420:
+[Sat Dec 19 12:02:15 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5825578534336824849
+Step 1 took 18812ms
+Step 2 took 4360ms
+Run 382 out of 420:
+[Sat Dec 19 12:02:39 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15060075693943449689
+Step 1 took 19015ms
+Step 2 took 4516ms
+Run 383 out of 420:
+[Sat Dec 19 12:03:03 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:4240114106752470139
+Step 1 took 18844ms
+Step 2 took 4515ms
+Run 384 out of 420:
+[Sat Dec 19 12:03:26 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16325307194106980337
+Step 1 took 18563ms
+Step 2 took 4359ms
+Run 385 out of 420:
+[Sat Dec 19 12:03:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:7730994047883132102
+Step 1 took 18781ms
+Step 2 took 4735ms
+Run 386 out of 420:
+[Sat Dec 19 12:04:13 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3128294919170676657
+Step 1 took 19109ms
+Step 2 took 4406ms
+Run 387 out of 420:
+[Sat Dec 19 12:04:37 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16028700593981189253
+Step 1 took 19047ms
+Step 2 took 4516ms
+Run 388 out of 420:
+[Sat Dec 19 12:05:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13962129383616675528
+Step 1 took 18844ms
+Step 2 took 4359ms
+Run 389 out of 420:
+[Sat Dec 19 12:05:24 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6417952168523276421
+Step 1 took 18875ms
+Step 2 took 4422ms
+Run 390 out of 420:
+[Sat Dec 19 12:05:48 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15286560966187645122
+Step 1 took 18891ms
+Step 2 took 4453ms
+Run 391 out of 420:
+[Sat Dec 19 12:06:11 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:15591056854043990267
+Step 1 took 18891ms
+Step 2 took 4719ms
+Run 392 out of 420:
+[Sat Dec 19 12:06:35 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:14540410608255684795
+Step 1 took 18687ms
+Step 2 took 4485ms
+Run 393 out of 420:
+[Sat Dec 19 12:06:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:9593662078748133635
+Step 1 took 18781ms
+Step 2 took 4453ms
+Run 394 out of 420:
+[Sat Dec 19 12:07:22 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8016356374089588671
+Step 1 took 18984ms
+Step 2 took 4562ms
+Run 395 out of 420:
+[Sat Dec 19 12:07:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:13038587148928754782
+Step 1 took 18797ms
+Step 2 took 4547ms
+Run 396 out of 420:
+[Sat Dec 19 12:08:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11239725497174844466
+Step 1 took 18719ms
+Step 2 took 4453ms
+Run 397 out of 420:
+[Sat Dec 19 12:08:33 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:3314480137972898927
+Step 1 took 18938ms
+Step 2 took 4484ms
+Run 398 out of 420:
+[Sat Dec 19 12:08:56 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:5907338646518464479
+Step 1 took 18406ms
+Step 2 took 4422ms
+Run 399 out of 420:
+[Sat Dec 19 12:09:20 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16150326415913373795
+Step 1 took 18938ms
+Step 2 took 4484ms
+Run 400 out of 420:
+[Sat Dec 19 12:09:43 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12224763255845976675
+Step 1 took 18703ms
+Step 2 took 4359ms
+Run 401 out of 420:
+[Sat Dec 19 12:10:06 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12404746300071076104
+Step 1 took 18969ms
+Step 2 took 4344ms
+Run 402 out of 420:
+[Sat Dec 19 12:10:30 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17118909553794115025
+Step 1 took 18844ms
+Step 2 took 4515ms
+Run 403 out of 420:
+[Sat Dec 19 12:10:54 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1554404760631022141
+Step 1 took 18844ms
+Step 2 took 4484ms
+Run 404 out of 420:
+[Sat Dec 19 12:11:17 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16278897037508862893
+Step 1 took 18704ms
+Step 2 took 4453ms
+Run 405 out of 420:
+[Sat Dec 19 12:11:41 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17186824059162354447
+Step 1 took 18687ms
+Step 2 took 4438ms
+Run 406 out of 420:
+[Sat Dec 19 12:12:04 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8565110076284170716
+Step 1 took 18687ms
+Step 2 took 4438ms
+Run 407 out of 420:
+[Sat Dec 19 12:12:27 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:11906760579691422991
+Step 1 took 18843ms
+Step 2 took 4485ms
+Run 408 out of 420:
+[Sat Dec 19 12:12:51 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16057492550067344210
+Step 1 took 18781ms
+Step 2 took 4438ms
+Run 409 out of 420:
+[Sat Dec 19 12:13:14 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6389257328547114030
+Step 1 took 18765ms
+Step 2 took 4563ms
+Run 410 out of 420:
+[Sat Dec 19 12:13:38 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10998629635409673599
+Step 1 took 19156ms
+Step 2 took 4594ms
+Run 411 out of 420:
+[Sat Dec 19 12:14:01 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8430458917980201481
+Step 1 took 18953ms
+Step 2 took 4500ms
+Run 412 out of 420:
+[Sat Dec 19 12:14:25 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:6279757568284879755
+Step 1 took 19032ms
+Step 2 took 4484ms
+Run 413 out of 420:
+[Sat Dec 19 12:14:49 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:12259365723654731078
+Step 1 took 18797ms
+Step 2 took 4422ms
+Run 414 out of 420:
+[Sat Dec 19 12:15:12 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17178562356144817958
+Step 1 took 18828ms
+Step 2 took 4500ms
+Run 415 out of 420:
+[Sat Dec 19 12:15:36 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:1985720492887451954
+Step 1 took 18672ms
+Step 2 took 4437ms
+Run 416 out of 420:
+[Sat Dec 19 12:15:59 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:17576902565979469232
+Step 1 took 18938ms
+Step 2 took 4375ms
+Run 417 out of 420:
+[Sat Dec 19 12:16:23 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:16838792099100725559
+Step 1 took 18437ms
+Step 2 took 4438ms
+Run 418 out of 420:
+[Sat Dec 19 12:16:46 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:10080090206629463374
+Step 1 took 18750ms
+Step 2 took 4437ms
+Run 419 out of 420:
+[Sat Dec 19 12:17:09 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:688265859637459743
+Step 1 took 18891ms
+Step 2 took 4375ms
+Run 420 out of 420:
+[Sat Dec 19 12:17:33 2026]
+Using B1=250000, B2=183032866, polynomial Dickson(3), sigma=0:8569092413950961062
+Step 1 took 18812ms
+Step 2 took 4469ms

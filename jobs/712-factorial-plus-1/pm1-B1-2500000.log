@@ -1,0 +1,5 @@
+GMP-ECM 7.0.6 [configured with GMP 6.3.0, --enable-asm-redc] [P-1]
+Input number is 4389300180...5714261437 (1717 digits)
+Using B1=2500000, B2=11184576106, polynomial x^1, x0=2533940318
+Step 1 took 17156ms
+Step 2 took 8313ms
