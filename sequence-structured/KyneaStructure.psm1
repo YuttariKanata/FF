@@ -78,7 +78,7 @@ function Get-KyneaFamilyRecord {
     $resolvedPath = (Resolve-Path -LiteralPath $Path).Path
     $document = Get-Content -LiteralPath $resolvedPath -Raw | ConvertFrom-Json -Depth 100
 
-    if ([string]$document.expression -replace '\s', '' -ne '(2^n+1)^2-2') {
+    if (([string]$document.expression -replace '\s', '') -ne '(2^n+1)^2-2') {
         throw "Unexpected family expression in '$resolvedPath'. Expected (2^n+1)^2-2."
     }
 
