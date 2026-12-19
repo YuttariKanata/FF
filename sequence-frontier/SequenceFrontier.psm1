@@ -1,0 +1,236 @@
+Set-StrictMode -Version Latest
+
+$script:FactorDbEndpoint = 'https://factordb.com/rpc'
+$script:LastFactorDbCall = $null
+
+function Get-FactorDbProperty {
+    [CmdletBinding()]
+    param(
+        [AllowNull()]
+        [object]$InputObject,
+
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Name
+    )
+
+    if ($null -eq $InputObject) {
+        return $null
+    }
+
+    if ($InputObject -is [System.Collections.IDictionary]) {
+        foreach ($key in $InputObject.Keys) {
+            if ([string]$key -ieq $Name) {
+                return $InputObject[$key]
+            }
+        }
+        return $null
+    }
+
+    $property = $InputObject.PSObject.Properties[$Name]
+    if ($null -eq $property) {
+        return $null
+    }
+    return $property.Value
+}
+
+function Invoke-FactorDbRpc {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Method,
+
+        [hashtable]$Params = @{},
+
+        [ValidateRange(1, 5)]
+        [int]$MaxAttempts = 3
+    )
+
+    $headers = @{}
+    $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
+    if (-not [string]::IsNullOrWhiteSpace($token)) {
+        $headers['X-Fdb-User-Token'] = $token
+    }
+
+    $request = [ordered]@{
+        jsonrpc = '2.0'
+        id      = 1
+        method  = $Method
+        params  = $Params
+    }
+    $body = $request | ConvertTo-Json -Depth 50 -Compress
+
+    $response = $null
+    for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        if ($null -ne $script:LastFactorDbCall) {
+            $elapsed = ((Get-Date) - $script:LastFactorDbCall).TotalMilliseconds
+            $waitMs = [math]::Ceiling(650 - $elapsed)
+            if ($waitMs -gt 0) {
+                Start-Sleep -Milliseconds ([int]$waitMs)
+            }
+        }
+
+        # Count failed requests too, so retries respect the same request pacing.
+        $script:LastFactorDbCall = Get-Date
+
+        try {
+            $response = Invoke-RestMethod -Uri $script:FactorDbEndpoint -Method Post -UserAgent 'FF-SequenceFrontier/0.1 (+https://github.com/YuttariKanata/FF)' -ContentType 'application/json' -Body $body -TimeoutSec 60 -Headers $headers -HttpVersion ([Version]'1.1') -DisableKeepAlive
+            break
+        }
+        catch {
+            $statusCode = $null
+            try {
+                $statusCode = [int]$_.Exception.Response.StatusCode
+            }
+            catch {}
+
+            if ($statusCode -eq 429) {
+                throw 'FactorDB returned HTTP 429. Requests were stopped; wait before trying again.'
+            }
+
+            $exceptionText = $_.Exception.ToString()
+            $transient = ($statusCode -ge 500 -and $statusCode -le 599) -or
+                ($exceptionText -match '(?i)response ended prematurely|ResponseEnded|underlying connection was closed|connection.*(reset|aborted)|temporarily unavailable|timed out')
+
+            if (-not $transient -or $attempt -ge $MaxAttempts) {
+                throw
+            }
+
+            $delaySeconds = [int](2 * [math]::Pow(2, $attempt - 1))
+            Write-Warning "Temporary FactorDB transport failure during '$Method' (attempt $attempt/$MaxAttempts). Retrying in $delaySeconds seconds."
+            Start-Sleep -Seconds $delaySeconds
+        }
+    }
+
+    if ($null -eq $response) {
+        throw "FactorDB returned no response for '$Method'."
+    }
+
+    $rpcError = Get-FactorDbProperty -InputObject $response -Name 'error'
+    if ($null -ne $rpcError) {
+        throw "FactorDB RPC error ($($rpcError.code)): $($rpcError.message)"
+    }
+
+    $result = Get-FactorDbProperty -InputObject $response -Name 'result'
+    if ($null -eq $result) {
+        throw "FactorDB returned no result for '$Method'."
+    }
+
+    return $result
+}
+
+function Get-FactorTables {
+    [CmdletBinding()]
+    param()
+
+    return Invoke-FactorDbRpc -Method 'factor_tables' -Params @{}
+}
+
+function Get-FactorFamily {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Expression,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('^-?\d+$')]
+        [string]$Start,
+
+        [ValidateRange(1, 100)]
+        [int]$Count = 20,
+
+        [switch]$IncludeFactors
+    )
+
+    # The API accepts a JSON integer within Int64 and a decimal string beyond it.
+    $startValue = $Start
+    [long]$parsedStart = 0
+    if ([long]::TryParse($Start, [Globalization.NumberStyles]::Integer, [Globalization.CultureInfo]::InvariantCulture, [ref]$parsedStart)) {
+        $startValue = $parsedStart
+    }
+
+    $params = @{
+        expr  = $Expression
+        start = $startValue
+        limit = $Count
+    }
+    if ($IncludeFactors) {
+        $params['factors'] = $true
+    }
+
+    return Invoke-FactorDbRpc -Method 'get_family' -Params $params
+}
+
+function Select-FactorTableFrontiers {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Response,
+
+        [ValidateSet('C', 'CF', 'U', 'new')]
+        [string[]]$Kinds = @('C', 'CF'),
+
+        [ValidateRange(1, 10000)]
+        [int]$MinOpenDigits = 1,
+
+        [ValidateRange(0, 10000)]
+        [int]$MaxOpenDigits = 0
+    )
+
+    if ($Kinds.Count -eq 0) {
+        throw 'At least one frontier kind must be selected.'
+    }
+    if ($MaxOpenDigits -gt 0 -and $MaxOpenDigits -lt $MinOpenDigits) {
+        throw 'MaxOpenDigits must be zero (unbounded) or greater than or equal to MinOpenDigits.'
+    }
+
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $categories = @(Get-FactorDbProperty -InputObject $Response -Name 'categories')
+
+    foreach ($category in $categories) {
+        $entries = @(Get-FactorDbProperty -InputObject $category -Name 'entries')
+        foreach ($entry in $entries) {
+            # FactorDB omits frontier entirely until it has computed one for a table.
+            $frontier = Get-FactorDbProperty -InputObject $entry -Name 'frontier'
+            if ($null -eq $frontier) {
+                continue
+            }
+
+            $kind = [string](Get-FactorDbProperty -InputObject $frontier -Name 'kind')
+            if ($Kinds -notcontains $kind) {
+                continue
+            }
+
+            $openDigitsValue = Get-FactorDbProperty -InputObject $frontier -Name 'open_digits'
+            $openDigits = if ($null -eq $openDigitsValue) { 0 } else { [int]$openDigitsValue }
+            if ($openDigits -lt $MinOpenDigits) {
+                continue
+            }
+            if ($MaxOpenDigits -gt 0 -and $openDigits -gt $MaxOpenDigits) {
+                continue
+            }
+
+            $openCountValue = Get-FactorDbProperty -InputObject $frontier -Name 'open_count'
+            $openCount = if ($null -eq $openCountValue) { 0 } else { [int]$openCountValue }
+
+            $rows.Add([PSCustomObject][ordered]@{
+                category_id = [string](Get-FactorDbProperty -InputObject $category -Name 'id')
+                category    = [string](Get-FactorDbProperty -InputObject $category -Name 'name')
+                family      = [string](Get-FactorDbProperty -InputObject $entry -Name 'name')
+                formula     = [string](Get-FactorDbProperty -InputObject $entry -Name 'formula')
+                parm        = [string](Get-FactorDbProperty -InputObject $entry -Name 'parm')
+                oeis        = [string](Get-FactorDbProperty -InputObject $entry -Name 'oeis')
+                frontier_n  = [string](Get-FactorDbProperty -InputObject $frontier -Name 'n')
+                open_digits = $openDigits
+                open_count  = $openCount
+                kind        = $kind
+            })
+        }
+    }
+
+    return @($rows.ToArray() | Sort-Object -Property @{ Expression = 'open_digits'; Ascending = $true }, @{ Expression = 'open_count'; Ascending = $true }, @{ Expression = 'category'; Ascending = $true }, @{ Expression = 'family'; Ascending = $true })
+}
+
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Select-FactorTableFrontiers
