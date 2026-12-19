@@ -91,10 +91,10 @@ The comparison target must be exactly the same 114-digit cofactor. The GNFS mode
 pwsh -NoProfile -File .\sequence-structured\Invoke-KyneaSNFS.ps1 -Mode GNFS -Threads 8 -NfsRuntimeSeconds 3600 -MaxRuntimeSeconds 3900
 ~~~
 
-The GNFS run passes `-gnfs` to suppress automatic SNFS selection, so this is a GNFS-vs-SNFS comparison on exactly the same 114-digit cofactor. Both modes use separate workspaces:
+The GNFS run passes `-gnfs` to suppress automatic SNFS selection, so this is a GNFS-vs-SNFS comparison on exactly the same 114-digit cofactor. Both modes use separate workspaces, each with its own run label (default `default`):
 
-- results/sequence-structured/Kynea-244/SNFS
-- results/sequence-structured/Kynea-244/GNFS
+- results/sequence-structured/Kynea-244/SNFS/default
+- results/sequence-structured/Kynea-244/GNFS/default
 
 Compare wall time, polynomial-selection output, relation yield, filtering, matrix dimensions, and whether a nontrivial factor is found. A shorter polynomial-selection phase alone is not enough; the full relation collection and post-processing costs matter.
 
