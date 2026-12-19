@@ -14,7 +14,6 @@ param(
     [ValidateRange(4, 8)]
     [int]$Degree = 4,
     [switch]$AutoDegree,
-    [switch]$SkipEcm,
     [switch]$SkipFactorDbCheck,
     [switch]$PrepareOnly,
     [switch]$Resume
@@ -232,7 +231,7 @@ if ($Resume -and $stateFiles.Count -eq 0) {
 }
 
 if ($Mode -eq 'SNFS') {
-    $command = "snfs($($target.expression), $($target.cofactor_decimal))"
+    $command = "snfs(2^488+2^245-1, $($target.cofactor_decimal))"
 }
 else {
     $command = "nfs($($target.cofactor_decimal))"
@@ -242,8 +241,6 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $stdoutPath = Join-Path $workDir "stdout-$stamp.log"
 $stderrPath = Join-Path $workDir "stderr-$stamp.log"
 $yafuLogPath = Join-Path $workDir "yafu-$stamp.log"
-$factorPath = Join-Path $workDir "factors-$stamp.txt"
-$unfactoredPath = Join-Path $workDir "unfactored-$stamp.txt"
 $resultPath = Join-Path $workDir "result-$stamp.json"
 
 $arguments = [System.Collections.Generic.List[string]]::new()
@@ -256,13 +253,6 @@ $arguments.Add('-ggnfsT')
 $arguments.Add([string]$NfsRuntimeSeconds)
 $arguments.Add('-logfile')
 $arguments.Add($yafuLogPath)
-$arguments.Add('-session')
-$arguments.Add('session.log')
-$arguments.Add('-of')
-$arguments.Add($factorPath)
-$arguments.Add('-ou')
-$arguments.Add($unfactoredPath)
-$arguments.Add('-no_expr')
 $arguments.Add('-v')
 
 if ($Mode -eq 'SNFS') {
@@ -273,7 +263,7 @@ if ($Mode -eq 'SNFS') {
         $arguments.Add([string]$Degree)
     }
 }
-if ($SkipEcm) { $arguments.Add('-noecm') }
+if ($Mode -eq 'GNFS') { $arguments.Add('-gnfs') }
 if ($Resume) { $arguments.Add('-R') }
 
 $manifest = [PSCustomObject][ordered]@{
@@ -379,8 +369,6 @@ $result = [PSCustomObject][ordered]@{
     stdout                = $stdoutPath
     stderr                = $stderrPath
     yafu_log              = $yafuLogPath
-    factor_output         = $factorPath
-    unfactored_output     = $unfactoredPath
     manifest              = $manifestPath
     working_directory     = $workDir
     completed_at          = (Get-Date).ToString('o')
@@ -397,7 +385,5 @@ else {
 }
 Write-Host "Elapsed:       $($result.elapsed_seconds) seconds"
 Write-Host "YAFU log:      $yafuLogPath"
-Write-Host "Factors:       $factorPath"
-Write-Host "Unfactored:    $unfactoredPath"
 Write-Host "Result:        $resultPath"
 Write-Host 'No factors were submitted to FactorDB.' -ForegroundColor Cyan
