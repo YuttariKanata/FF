@@ -98,7 +98,7 @@ class FactorizationTests(unittest.TestCase):
             work = root / "factorization" / f"{len(str(n))}d-{str(n)[:16]}" / "old-run"
             work.mkdir(parents=True)
             (work / "factors.txt").write_text(
-                f"{n}/1000003/1000033\\n", encoding="utf-8"
+                f"{n}/1000003/1000033\n", encoding="utf-8"
             )
             with patch.object(aliquot, "run_yafu", side_effect=AssertionError("must reuse output")), \
                  patch.object(aliquot, "save_attempt"):
