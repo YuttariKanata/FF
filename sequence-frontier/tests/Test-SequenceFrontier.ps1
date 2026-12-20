@@ -43,6 +43,10 @@ function Assert-Equal {
 
 $contributionsCommand = Get-Command Get-FactorDbContributions -ErrorAction SilentlyContinue
 Assert-Equal -Actual ($null -ne $contributionsCommand) -Expected $true -Message 'Contributions wrapper is exported by the module'
+$sequencesCommand = Get-Command Get-FactorDbSequences -ErrorAction SilentlyContinue
+Assert-Equal -Actual ($null -ne $sequencesCommand) -Expected $true -Message 'Sequence listing wrapper is exported by the module'
+$sequenceParserCommand = Get-Command ConvertFrom-FactorDbSequenceListing -ErrorAction SilentlyContinue
+Assert-Equal -Actual ($null -ne $sequenceParserCommand) -Expected $true -Message 'Sequence listing parser is exported by the module'
 
 $response = [PSCustomObject]@{
     categories = @(
