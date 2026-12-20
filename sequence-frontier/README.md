@@ -57,6 +57,22 @@ To include other FactorDB states, pass a comma-delimited table list such as C,CF
 
 The API response contains values, not FactorDB IDs. This downloader deliberately does not resolve or create IDs; inspect chosen candidates separately before starting computation.
 
+## Inspect candidate details before factoring
+
+Use \`get_number\` with detail 2 and \`snfs=true\` to inspect the stored term, sequence/family metadata, project reservations, and available SNFS polynomials for each downloaded candidate.
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-CandidateDetails.ps1
+~~~
+
+By default this reads the newest \`number-candidates-*.csv\` and inspects every row. To inspect a specific file or a small prefix:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-CandidateDetails.ps1 -InputCsv .\results\sequence-frontier\number-candidates-20261220-140139.csv -MaxCandidates 10
+~~~
+
+The output JSON retains the complete read-only API responses. The CSV is a compact summary for sorting by family membership, project metadata, and SNFS polynomial availability. Each lookup is paced by the same 650 ms request limiter. If FactorDB returns HTTP 429, the script stops and saves the completed prefix.
+
 ## Inspect neighboring members of a family
 
 Use the generic get_family wrapper after choosing a family expression:
@@ -86,7 +102,7 @@ $env:FF_FACTORDB_API_TOKEN = 'your-token'
 
 ## Safety and scope
 
-This tool is read-only. It calls factor_tables, get_family, and download only. It does not call get_id with create=true, report_factors, or any other write method.
+This tool is read-only. It calls factor_tables, get_family, download, and get_number only. It does not call get_id with create=true, report_factors, or any other write method.
 
 FactorDB says that stored IDs are permanent and that clients should not bulk-create arbitrary generated numbers. This tool therefore starts from FactorDB's existing table catalog instead of generating broad batches such as b^n-k.
 
@@ -99,5 +115,5 @@ No network access is needed for the selection tests:
 ~~~powershell
 pwsh -NoProfile -File .\sequence-frontier\tests\Test-SequenceFrontier.ps1
 
-The offline tests cover frontier selection, decimal-string preservation, exact digit validation, and download-option validation.
+The offline tests cover frontier selection, decimal-string preservation, exact digit validation, and download/detail-option validation.
 ~~~
