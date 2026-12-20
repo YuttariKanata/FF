@@ -189,7 +189,7 @@ while ($termsAdvanced -lt $MaxTerms -and $factorAttempts -lt $MaxFactorAttempts)
         $remainingSummary = @($remainingFactors | ForEach-Object {
             $s = [string](Get-FactorDbProperty -InputObject $_ -Name 'status')
             $b = [string](Get-FactorDbProperty -InputObject $_ -Name 'base')
-            "$s:$($b.Length)d"
+            "${s}:$($b.Length)d"
         }) -join ', '
         Write-Warning "No eligible decimal C remains, but the sequence still cannot extend. Remaining frontier factors: $remainingSummary"
         break
