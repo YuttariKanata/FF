@@ -591,7 +591,7 @@ foreach ($item in $selected) {
 
         $current = Get-FactorNumberDetails -Number $number -Detail 0
         $currentStatus = [string](Get-FactorDbProperty -InputObject $current -Name 'status')
-        $acceptableStartStatuses = if ($item.table -eq 'U') { @('C', 'CF', 'U') } else { @('C', 'CF') }
+        $acceptableStartStatuses = if ($Source -eq 'RareSequences') { @('C') } elseif ($item.table -eq 'U') { @('C', 'CF', 'U') } else { @('C', 'CF') }
         if ($acceptableStartStatuses -notcontains $currentStatus -and $null -eq $yafuResultFile) {
             $record.state = 'skipped-current-status'
             $record.current_status = $currentStatus
