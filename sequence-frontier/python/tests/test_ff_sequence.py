@@ -1,4 +1,5 @@
 from __future__ import annotations
+import json
 import sys
 import tempfile
 import unittest
@@ -73,8 +74,47 @@ class SequenceFrontierTests(unittest.TestCase):
         self.assertFalse(hasattr(args, "max_attempts_per_sequence_per_cycle"))
         self.assertEqual(args.skip_sequence, [])
         self.assertEqual(args.min_factor_digits, 80)
+        self.assertIsNone(args.reuse_discovery)
+        self.assertFalse(args.no_refresh)
         self.assertFalse(hasattr(args, "max_terms"))
 
+
+    def test_hunt_cli_accepts_saved_discovery_options(self):
+        args = ff.build_parser().parse_args([
+            "hunt", "--submit", "--credit",
+            "--reuse-discovery", "snapshot.json", "--no-refresh",
+        ])
+        self.assertEqual(args.reuse_discovery, "snapshot.json")
+        self.assertTrue(args.no_refresh)
+
+    def test_load_discovery_validates_scan_and_filters(self):
+        expected = {
+            "type_min": 1, "type_max": 144, "min_C_digits": 80,
+            "max_C_digits": 110, "page_size": 500, "max_pages_per_type": 2,
+        }
+        metadata = {
+            "filters": dict(expected),
+            "scan": {"scan_complete": True, "rate_limited": False},
+            "candidates": [{
+                "sequence_type": 1, "sequence_start_arg": "123",
+                "min_c_digits": 80, "blockers": [],
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.json"
+            path.write_text(json.dumps(metadata), encoding="utf-8")
+            candidates, loaded = ff.load_discovery(path, expected)
+            self.assertEqual(len(candidates), 1)
+            self.assertEqual(loaded["filters"], expected)
+
+            wrong_filters = dict(expected, max_C_digits=120)
+            with self.assertRaisesRegex(ValueError, "filter mismatch"):
+                ff.load_discovery(path, wrong_filters)
+
+            metadata["scan"]["scan_complete"] = False
+            path.write_text(json.dumps(metadata), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                ff.load_discovery(path, expected)
 
     def test_hunt_continues_after_first_verified_factor_output(self):
         class FakeClient:
