@@ -277,10 +277,9 @@ def parse_walk_listing(
             continue
         sizes = [item["digits"] for item in blockers]
         sequence_length = int(sequence["length"]) if sequence.get("length") is not None else None
-        sequence_start_digits = (
-            int(sequence["digits"]) if sequence.get("digits") is not None
-            else start_value_digits(start)
-        )
+        sequence_start_digits = start_value_digits(start)
+        if sequence_start_digits is None and sequence.get("digits") is not None:
+            sequence_start_digits = int(sequence["digits"])
         terminal_digits = factor_product_digits(sequence_factors)
         growth_delta = (
             terminal_digits - sequence_start_digits
