@@ -150,11 +150,11 @@ $env:FF_FACTORDB_API_TOKEN = 'your-token'
 
 ## Safety and scope
 
-This tool is read-only. It calls factor_tables, get_family, download, and get_number only. It does not call get_id with create=true, report_factors, or any other write method.
+The discovery and download scripts are read-only. The automatic sweep is the explicit write path: it calls report_factors only after checking the proposed factors by exact integer division, and calls report_ecm only for a matching probable-prime ECM factor with the recorded curve metadata. FactorDB independently verifies all reports. The scripts do not generate arbitrary new candidate IDs; they start from FactorDB's existing C table.
 
-FactorDB says that stored IDs are permanent and that clients should not bulk-create arbitrary generated numbers. This tool therefore starts from FactorDB's existing table catalog instead of generating broad batches such as b^n-k.
+FactorDB says that stored IDs are permanent and that clients should not bulk-create arbitrary generated numbers. The sweep therefore uses existing database candidates rather than generating broad batches such as b^n-k.
 
-A frontier is a candidate lead, not an ownership claim. Before spending substantial compute, inspect the number's current record with get_number (detail 2), check project reservations, and inspect any available SNFS polynomial.
+A frontier is a candidate lead, not an ownership claim. Before spending substantial compute on sequence-frontier items, inspect the number's current record, check project reservations, and inspect any available SNFS polynomial.
 
 ## Local tests
 
