@@ -51,6 +51,10 @@ Assert-Equal -Actual ($null -ne $sequencesCommand) -Expected $true -Message 'Seq
 $sequenceParserCommand = Get-Command ConvertFrom-FactorDbSequenceListing -ErrorAction SilentlyContinue
 Assert-Equal -Actual ($null -ne $sequenceParserCommand) -Expected $true -Message 'Sequence listing parser is exported by the module'
 
+$sequenceListCommand = Get-Command Get-FactorDbSequences -ErrorAction SilentlyContinue
+Assert-Equal -Actual ($null -ne $sequenceListCommand.Parameters['All']) -Expected $true -Message 'All-start-range sequence paging is supported'
+Assert-Equal -Actual ($null -ne $sequenceListCommand.Parameters['After']) -Expected $true -Message 'Sequence cursor paging is supported'
+
 $sequenceEndsCommand = Get-Command Get-FactorDbSequenceEnds -ErrorAction SilentlyContinue
 Assert-Equal -Actual ($null -ne $sequenceEndsCommand) -Expected $true -Message 'Sequence-end download wrapper is exported by the module'
 $sequenceEndsParserCommand = Get-Command ConvertFrom-FactorDbSequenceEnds -ErrorAction SilentlyContinue
@@ -121,6 +125,26 @@ Assert-Equal -Actual $sequenceEndRows[0].table -Expected 'C' -Message 'Sequence-
 Assert-Equal -Actual $sequenceEndRows[0].sequence_type -Expected 144 -Message 'Sequence-end type provenance'
 Assert-Equal -Actual $sequenceEndRows[0].digits -Expected 30 -Message 'Sequence-end decimal digit count'
 Assert-Equal -Actual $sequenceEndRows[1].sequence_type_count -Expected 3 -Message 'Sequence-end type rarity count'
+
+$walkView = [PSCustomObject]@{
+    get = [PSCustomObject]@{
+        length = 181
+        terms = @(
+            [PSCustomObject]@{
+                index = 180
+                factors = @(
+                    [PSCustomObject]@{ base = '3'; digits = 1; exponent = 1; status = 'P' },
+                    [PSCustomObject]@{ base = ('7' * 79); digits = 79; exponent = 1; status = 'C'; fid = '1100000016544336007' }
+                )
+            }
+        )
+    }
+}
+$viewBlockers = @(ConvertFrom-FactorDbSequenceViewFrontier -View $walkView -Type 144 -Start '692')
+Assert-Equal -Actual $viewBlockers.Count -Expected 1 -Message 'Sequence view parser extracts C blockers'
+Assert-Equal -Actual $viewBlockers[0].sequence_position -Expected '180' -Message 'Sequence view parser retains term index'
+Assert-Equal -Actual $viewBlockers[0].digits -Expected 79 -Message 'Sequence view parser retains blocker digits'
+Assert-Equal -Actual $viewBlockers[0].factor_id -Expected '1100000016544336007' -Message 'Sequence view parser retains FactorDB ID'
 
 $invalidSequenceEndsRangeRejected = $false
 try {
