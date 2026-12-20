@@ -47,6 +47,43 @@ uv run --no-project python .\sequence-frontier\python\ff_sequence.py rank --inpu
 Snapshots created before the easy-growth fields were added must be refreshed with
 `discover --priority easy-growth` before using this ranking.
 
+## Aliquot-only local hunt
+
+For an aliquot sequence, the next term is computed locally from the complete prime
+factorization:
+\[
+s(n)=\sigma(n)-n,\qquad
+\sigma(n)=\prod_{p^e\parallel n}\frac{p^{e+1}-1}{p-1}.
+\]
+The dedicated runner below does not call FactorDB list_sequences, get_sequence,
+sequence_view, sequence_status, or get_number. It uses the existing local
+YAFU runner to factor each term, computes the next term with Python integers,
+and sends only one report_factors request for each completely factored composite
+term. Prime terms have no nontrivial factor to report, so they cause no API request.
+
+~~~powershell
+uv run --no-project python .\sequence-frontier\python\ff_aliquot.py --start 31398804 --threads 8 --nfs-runtime-seconds 900 --max-factor-runtime-seconds 1800 --submit --credit
+~~~
+
+Omit --submit --credit for a local dry run. The factorization is checked by exact
+product multiplication and probable-prime tests (Baillie-PSW plus Miller-Rabin);
+the primality checks are probable-prime tests, not formal certificates. Terms up
+to 10^12 are trial-factored locally without starting YAFU.
+
+The runner stores a state JSON and an append-only terms JSONL under
+results/aliquot-hunt/. It resumes from the checkpoint automatically when run
+again with the same --start. The --fresh option discards that start's local checkpoint
+and history. --max-terms N limits terms in the current run; --max-digits N stops
+before factoring a larger term. A failed/incomplete factorization never advances
+the local sequence. Completed local factorizations are checkpointed before a
+FactorDB write, so a failed report can be retried without refactoring the term.
+
+The only FactorDB write made by this runner is report_factors, which accepts
+one or more factors and creates/promotes number records as needed. This is why
+the normal cost is one FactorDB API request per composite term, not a scan or a
+sequence read per step. It does not ask FactorDB to extend or return the sequence;
+the locally computed chain is authoritative for this run.
+
 ## Continuous walk: hunt
 
 For a long-running job that continually moves to promising sequences, use `hunt`.
