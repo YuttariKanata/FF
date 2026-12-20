@@ -218,6 +218,73 @@ function ConvertTo-FactorDbWireTarget {
     return @{ expr = $value }
 }
 
+function ConvertFrom-FactorDbSequenceViewFrontier {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object]$View,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(1, 100000)]
+        [int]$Type,
+
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Start
+    )
+
+    $get = Get-FactorDbProperty -InputObject $View -Name 'get'
+    $terms = @(Get-FactorDbProperty -InputObject $get -Name 'terms')
+    if ($terms.Count -eq 0) {
+        return @()
+    }
+
+    $term = $terms[-1]
+    $termIndex = Get-FactorDbProperty -InputObject $term -Name 'index'
+    $factors = @(Get-FactorDbProperty -InputObject $term -Name 'factors')
+    $rows = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($factor in $factors) {
+        $status = [string](Get-FactorDbProperty -InputObject $factor -Name 'status')
+        if ($status -ne 'C') {
+            continue
+        }
+
+        $number = [string](Get-FactorDbProperty -InputObject $factor -Name 'base')
+        if ($number -notmatch '\A[0-9]+\z') {
+            continue
+        }
+
+        $digitsValue = Get-FactorDbProperty -InputObject $factor -Name 'digits'
+        $digits = if ($null -eq $digitsValue) { $number.Length } else { [int]$digitsValue }
+        if ($digits -ne $number.Length) {
+            throw "Sequence frontier factor digit count mismatch for type $Type, start $Start."
+        }
+
+        $exponentValue = Get-FactorDbProperty -InputObject $factor -Name 'exponent'
+        $factorId = Get-FactorDbProperty -InputObject $factor -Name 'fid'
+        $rows.Add([PSCustomObject][ordered]@{
+            table = 'C'
+            digits = $digits
+            number = $number
+            sequence_type = $Type
+            sequence_types = [string]$Type
+            sequence_type_count = 1
+            sequence_type_limited = $false
+            sequence_category = ''
+            sequence_position = if ($null -eq $termIndex) { '' } else { [string]$termIndex }
+            sequence_start = $Start
+            sequence_start_id = $Start
+            sequence_length = Get-FactorDbProperty -InputObject $get -Name 'length'
+            sequence_end = 'open'
+            factor_exponent = if ($null -eq $exponentValue) { 1 } else { [int]$exponentValue }
+            factor_id = if ($null -eq $factorId) { '' } else { [string]$factorId }
+        })
+    }
+
+    return @($rows.ToArray())
+}
+
 function Get-FactorDbSequenceStatus {
     [CmdletBinding()]
     param(
@@ -907,4 +974,4 @@ function Submit-FactorDbEcmFind {
     }
 }
 
-Export-ModuleMember -Function ConvertTo-FactorDbWireTarget, Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceStatus, Get-FactorDbSequenceView, Get-FactorDbSequenceTerms, Invoke-FactorDbSequenceExtension, Set-FactorDbSequenceTracking, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
+Export-ModuleMember -Function ConvertFrom-FactorDbSequenceViewFrontier, ConvertTo-FactorDbWireTarget, Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceStatus, Get-FactorDbSequenceView, Get-FactorDbSequenceTerms, Invoke-FactorDbSequenceExtension, Set-FactorDbSequenceTracking, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
