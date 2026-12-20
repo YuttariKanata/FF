@@ -92,7 +92,15 @@ FactorDB discovery resumes in later cycles. Add `--no-refresh` to reuse the
 same candidate list in every cycle and skip all full discovery scans:
 
 ~~~powershell
-    --reuse-discovery $snapshot.FullName --no-refresh
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
+    --reuse-discovery $snapshot.FullName `
+    --no-refresh `
+    --max-sequence-type 144 `
+    --min-factor-digits 80 `
+    --max-factor-digits 110 `
+    --page-size 500 `
+    --max-pages-per-type 2 `
+    --submit --credit
 ~~~
 
 The snapshot must have been created with the same `--max-sequence-type`,
