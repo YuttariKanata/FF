@@ -1,6 +1,6 @@
 # Sequence Frontier
 
-FactorDB が管理している数列・数表の未分解フロンティアを収集し、調査対象を選ぶための読み取り専用ツールです。
+FactorDB の未分解候補を収集し、通常の ECM / GNFS で分解し、検証済みの因数と発見記録を FactorDB に登録する PowerShell ツール群です。
 
 このフォルダは既存の Bell 数パイプラインとは独立しています。PowerShell 7 を使用します。
 
@@ -140,7 +140,7 @@ The complete API response is retained in the JSON output. The CSV provides a com
 - Waits at least 650 ms between requests from one process.
 - Stops immediately on HTTP 429. Do not retry rapidly; wait before making another request.
 - Retries only transient transport/server errors, with bounded delays.
-- Optionally reads FF_FACTORDB_API_TOKEN from the current PowerShell process environment.
+- Reads FF_FACTORDB_API_TOKEN from the current PowerShell process environment, or the Windows DPAPI token saved by Set-FactorDbToken.ps1.
 
 For example, an API token can be provided for the current PowerShell session without putting it in a source file:
 
@@ -162,6 +162,6 @@ No network access is needed for the selection tests:
 
 ~~~powershell
 pwsh -NoProfile -File .\sequence-frontier\tests\Test-SequenceFrontier.ps1
-
-The offline tests cover frontier selection, decimal-string preservation, exact digit validation, and download/detail-option validation.
 ~~~
+
+The offline tests cover frontier selection, decimal-string preservation, exact digit validation, download/detail-option validation, and local factor-report validation.
