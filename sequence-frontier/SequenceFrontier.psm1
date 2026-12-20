@@ -203,6 +203,128 @@ function Get-FactorDbSequences {
 }
 
 
+function Get-FactorDbSequenceStatus {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Start,
+
+        [ValidateRange(1, 100000)]
+        [int]$Type = 1
+    )
+
+    return Invoke-FactorDbRpc -Method 'sequence_status' -Params @{
+        start = $Start
+        type = $Type
+    }
+}
+
+function Get-FactorDbSequenceView {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Start,
+
+        [ValidateRange(1, 100000)]
+        [int]$Type = 1,
+
+        [ValidateSet('all', 'last', 'range')]
+        [string]$Part = 'last',
+
+        [ValidateRange(0, 2147483647)]
+        [int]$From = 0,
+
+        [ValidateRange(0, 2147483647)]
+        [int]$To = 0,
+
+        [switch]$Extend
+    )
+
+    $params = @{
+        start = $Start
+        type = $Type
+        part = $Part
+        extend = [bool]$Extend
+    }
+    if ($Part -eq 'range') {
+        $params['fr'] = $From
+        if ($To -gt 0) {
+            $params['to'] = $To
+        }
+    }
+
+    return Invoke-FactorDbRpc -Method 'sequence_view' -Params $params
+}
+
+function Get-FactorDbSequenceTerms {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Start,
+
+        [ValidateRange(0, 2147483647)]
+        [int]$From = 0,
+
+        [ValidateRange(1, 100000)]
+        [int]$Type = 1
+    )
+
+    return Invoke-FactorDbRpc -Method 'get_sequence' -Params @{
+        start = $Start
+        from = $From
+        type = $Type
+    }
+}
+
+function Extend-FactorDbSequence {
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Start,
+
+        [ValidateRange(1, 1000)]
+        [int]$Steps = 1,
+
+        [ValidateRange(1, 100000)]
+        [int]$Type = 1
+    )
+
+    if ($PSCmdlet.ShouldProcess("type $Type sequence starting at $Start", "Extend by $Steps term(s)")) {
+        return Invoke-FactorDbRpc -Method 'extend_sequence' -Params @{
+            start = $Start
+            steps = $Steps
+            type = $Type
+        }
+    }
+}
+
+function Set-FactorDbSequenceTracking {
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Start,
+
+        [Parameter(Mandatory)]
+        [bool]$Track,
+
+        [ValidateRange(1, 100000)]
+        [int]$Type = 1
+    )
+
+    if ($PSCmdlet.ShouldProcess("type $Type sequence starting at $Start", "Set tracking to $Track")) {
+        return Invoke-FactorDbRpc -Method 'sequence_track' -Params @{
+            start = $Start
+            type = $Type
+            track = $Track
+        }
+    }
+}
+
 function Get-FactorDbSequenceEnds {
     [CmdletBinding()]
     param(
@@ -770,4 +892,4 @@ function Submit-FactorDbEcmFind {
     }
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceStatus, Get-FactorDbSequenceView, Get-FactorDbSequenceTerms, Extend-FactorDbSequence, Set-FactorDbSequenceTracking, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
