@@ -7,6 +7,7 @@ $parseTargets = @(
     (Join-Path $PSScriptRoot '..\Get-CandidateDetails.ps1')
     (Join-Path $PSScriptRoot '..\Invoke-CandidateFactor.ps1')
     (Join-Path $PSScriptRoot '..\Invoke-FactorDbSweep.ps1')
+    (Join-Path $PSScriptRoot '..\Show-FactorDbSequence.ps1')
     (Join-Path $PSScriptRoot '..\Get-FactorDbSweepSummary.ps1')
     (Join-Path $PSScriptRoot '..\Set-FactorDbToken.ps1')
 )
@@ -52,6 +53,14 @@ $sequenceEndsCommand = Get-Command Get-FactorDbSequenceEnds -ErrorAction Silentl
 Assert-Equal -Actual ($null -ne $sequenceEndsCommand) -Expected $true -Message 'Sequence-end download wrapper is exported by the module'
 $sequenceEndsParserCommand = Get-Command ConvertFrom-FactorDbSequenceEnds -ErrorAction SilentlyContinue
 Assert-Equal -Actual ($null -ne $sequenceEndsParserCommand) -Expected $true -Message 'Sequence-end parser is exported by the module'
+
+Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceStatus -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence status reader is exported'
+Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceView -ErrorAction SilentlyContinue)) -Expected $true -Message 'Read-only sequence view is exported'
+Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceTerms -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence term reader is exported'
+Assert-Equal -Actual ($null -ne (Get-Command Extend-FactorDbSequence -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence extension command is exported'
+Assert-Equal -Actual ($null -ne (Get-Command Set-FactorDbSequenceTracking -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence tracking command is exported'
+[void](Extend-FactorDbSequence -Start '692' -Type 144 -Steps 1 -WhatIf)
+[void](Set-FactorDbSequenceTracking -Start '692' -Type 144 -Track $true -WhatIf)
 
 $sequenceEndsResponse = [PSCustomObject]@{
     count = 3
