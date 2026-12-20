@@ -39,6 +39,24 @@ pwsh -NoProfile -File .\sequence-frontier\Get-TableFrontiers.ps1 -Kinds C,CF,U -
 
 The JSON file contains the filter settings and normalized frontier rows. The CSV is intended for sorting and reviewing candidates in a spreadsheet.
 
+## Download C/U candidates by exact digit count
+
+Use FactorDB's bounded download API method to sample stored entries directly, rather than walking number IDs or table pages. The default searches C (composite, no known factor) and U (not tested) entries from 90 through 110 digits.
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-NumberCandidates.ps1
+~~~
+
+The default takes 3 random examples for each exact digit count and table: 42 small API requests, paced by the same 650 ms limiter as the other scripts. The sample count can be increased or reduced:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-NumberCandidates.ps1 -MinDigits 100 -MaxDigits 100 -CountPerDigit 50
+~~~
+
+To include other FactorDB states, pass a comma-delimited table list such as C,CF,U. The API's random option means the requested digit count is exact. Each request asks for decimal values, and the JSON output stores them as strings so integers are not rounded. The CSV is convenient for filtering, but do not open and resave its integer column as spreadsheet numbers (spreadsheets may round integers beyond 15 significant digits).
+
+The API response contains values, not FactorDB IDs. This downloader deliberately does not resolve or create IDs; inspect chosen candidates separately before starting computation.
+
 ## Inspect neighboring members of a family
 
 Use the generic get_family wrapper after choosing a family expression:
@@ -68,7 +86,7 @@ $env:FF_FACTORDB_API_TOKEN = 'your-token'
 
 ## Safety and scope
 
-This tool is read-only. It calls factor_tables and get_family only. It does not call get_id with create=true, report_factors, or any other write method.
+This tool is read-only. It calls factor_tables, get_family, and download only. It does not call get_id with create=true, report_factors, or any other write method. It does not call get_id with create=true, report_factors, or any other write method.
 
 FactorDB says that stored IDs are permanent and that clients should not bulk-create arbitrary generated numbers. This tool therefore starts from FactorDB's existing table catalog instead of generating broad batches such as b^n-k.
 
