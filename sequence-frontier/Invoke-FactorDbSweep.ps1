@@ -68,6 +68,12 @@ if ($MaxDigits -lt $MinDigits) {
     throw 'MaxDigits must be greater than or equal to MinDigits.'
 }
 
+if (-not $PSBoundParameters.ContainsKey('Source') -and
+    -not [string]::IsNullOrWhiteSpace($InputCsv) -and
+    [IO.Path]::GetFileName($InputCsv) -like 'number-candidates-*.csv') {
+    $Source = 'RandomC'
+}
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $modulePath = Join-Path $PSScriptRoot 'SequenceFrontier.psm1'
 Import-Module -Name $modulePath -Force
