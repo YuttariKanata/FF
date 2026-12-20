@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Sequences', 'RandomC')]
-    [string]$Source = 'Sequences',
+    [ValidateSet('RareSequences', 'Sequences', 'RandomC')]
+    [string]$Source = 'RareSequences',
 
     [string]$InputCsv = '',
 
@@ -10,6 +10,12 @@ param(
 
     [ValidateRange(1, 100000)]
     [int]$SequenceType = 1,
+
+    [ValidateRange(1, 100000)]
+    [int]$MaxSequenceType = 144,
+
+    [ValidateRange(1, 50000)]
+    [int]$SequencePerTypeCount = 500,
 
     [ValidateRange(1, 500)]
     [int]$SequencePageSize = 500,
@@ -30,10 +36,10 @@ param(
     [int]$CandidateIndex = 0,
 
     [ValidateRange(1, 10000)]
-    [int]$MinDigits = 90,
+    [int]$MinDigits = 30,
 
     [ValidateRange(1, 10000)]
-    [int]$MaxDigits = 110,
+    [int]$MaxDigits = 89,
 
     [ValidateRange(1, 50000)]
     [int]$CountPerDigit = 3,
@@ -122,6 +128,155 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
 
         $InputCsv = $candidateFile.FullName
     }
+    elseif ($Source -eq 'RareSequences') {
+        if ($PSBoundParameters.ContainsKey('CountPerDigit')) {
+            Write-Warning 'CountPerDigit is used only by -Source RandomC; RareSequences uses SequencePerTypeCount.'
+        }
+
+        $rawSequenceCandidates = [System.Collections.Generic.List[object]]::new()
+        $typeSummaries = [System.Collections.Generic.List[object]]::new()
+        $unsupportedTypes = [System.Collections.Generic.List[int]]::new()
+        $nonDecimalCount = 0
+
+        Write-Host 'Scanning FactorDB sequence types...' -ForegroundColor Cyan
+        Write-Host "Type IDs=1..$MaxSequenceType; blocker digits=$MinDigits..$MaxDigits; per-type cap=$SequencePerTypeCount"
+        Write-Host 'Priority: exact rarer types first, then shorter blockers.'
+
+        for ($type = 1; $type -le $MaxSequenceType; $type++) {
+            try {
+                $sequenceEndResponse = Get-FactorDbSequenceEnds -Type $type -MinDigits $MinDigits -MaxDigits $MaxDigits -Count $SequencePerTypeCount
+            }
+            catch {
+                $message = $_.Exception.Message
+                if ($message -match '(?i)(unknown|invalid|unsupported|not found).{0,40}sequence type|sequence type.{0,40}(unknown|invalid|unsupported|not found)') {
+                    $unsupportedTypes.Add($type)
+                    continue
+                }
+                throw
+            }
+
+            $numbers = @(Get-FactorDbProperty -InputObject $sequenceEndResponse -Name 'numbers')
+            $reportedCount = Get-FactorDbProperty -InputObject $sequenceEndResponse -Name 'count'
+            if ($null -eq $reportedCount) {
+                $reportedCount = $numbers.Count
+            }
+            $limited = [bool](Get-FactorDbProperty -InputObject $sequenceEndResponse -Name 'limited') -or
+                ($numbers.Count -ge $SequencePerTypeCount)
+            $decimalCount = @($numbers | Where-Object { ([string]$_) -match '\A[0-9]+\z' }).Count
+            $nonDecimalCount += $numbers.Count - $decimalCount
+
+            $typeRows = @(ConvertFrom-FactorDbSequenceEnds -Response $sequenceEndResponse -Type $type -MinDigits $MinDigits -MaxDigits $MaxDigits -Count $SequencePerTypeCount)
+
+            if ($numbers.Count -gt 0) {
+                $typeSummaries.Add([PSCustomObject][ordered]@{
+                    type = $type
+                    returned_count = [int]$reportedCount
+                    decimal_candidates = $typeRows.Count
+                    count_is_lower_bound = $limited
+                })
+            }
+
+            foreach ($candidate in $typeRows) {
+                $rawSequenceCandidates.Add($candidate)
+            }
+
+            if (($type % 10) -eq 0 -or $type -eq $MaxSequenceType) {
+                Write-Host ("Scanned type IDs through {0}/{1}; types with blockers={2}; decimal rows={3}" -f $type, $MaxSequenceType, $typeSummaries.Count, $rawSequenceCandidates.Count)
+            }
+        }
+
+        if ($rawSequenceCandidates.Count -eq 0) {
+            throw "No decimal C blockers in the $MinDigits-$MaxDigits digit range were found in type IDs 1..$MaxSequenceType."
+        }
+
+        # Merge duplicate integers across types, retaining every type as provenance.
+        $candidateByNumber = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+        foreach ($candidate in $rawSequenceCandidates) {
+            $number = [string]$candidate.number
+            if (-not $candidateByNumber.ContainsKey($number)) {
+                $candidateByNumber.Add($number, [PSCustomObject][ordered]@{
+                    table = 'C'
+                    digits = [int]$candidate.digits
+                    number = $number
+                    sequence_type = [int]$candidate.sequence_type
+                    sequence_types = [System.Collections.Generic.List[string]]::new()
+                    sequence_type_count = [int]$candidate.sequence_type_count
+                    sequence_type_limited = [bool]$candidate.sequence_type_limited
+                    sequence_category = ''
+                    sequence_position = ''
+                    sequence_start = ''
+                    sequence_start_id = ''
+                    sequence_length = ''
+                    sequence_end = 'open'
+                    factor_exponent = 1
+                    factor_id = ''
+                })
+            }
+
+            $entry = $candidateByNumber[$number]
+            $typeText = [string]$candidate.sequence_type
+            if (-not $entry.sequence_types.Contains($typeText)) {
+                $entry.sequence_types.Add($typeText)
+            }
+        }
+
+        $rankedCandidates = @($candidateByNumber.Values | Sort-Object @{ Expression = { if ($_.sequence_type_limited) { 1 } else { 0 } } }, @{ Expression = { [int]$_.sequence_type_count } }, @{ Expression = { [int]$_.digits } }, @{ Expression = { [int]$_.sequence_type } })
+        $sequenceCandidates = [System.Collections.Generic.List[object]]::new()
+        foreach ($candidate in $rankedCandidates) {
+            if ($CandidateIndex -eq 0 -and $seen.Contains([string]$candidate.number)) {
+                continue
+            }
+            $candidate.sequence_types = @($candidate.sequence_types.ToArray() | Sort-Object { [int]$_ }) -join ','
+            $sequenceCandidates.Add($candidate)
+            if ($sequenceCandidates.Count -ge $SequencePoolSize) {
+                break
+            }
+        }
+
+        if ($sequenceCandidates.Count -eq 0) {
+            throw "All discovered RareSequences candidates in the $MinDigits-$MaxDigits digit range have already been attempted. Use -RetryPreviouslyAttempted to include them again."
+        }
+
+        $sequenceDir = Join-Path $resultsRoot 'sequence-frontier'
+        New-Item -ItemType Directory -Force -Path $sequenceDir | Out-Null
+        $sequenceStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $candidateFile = Join-Path $sequenceDir "rare-sequence-candidates-$sequenceStamp.csv"
+        $metadataPath = Join-Path $sequenceDir "rare-sequence-candidates-$sequenceStamp.json"
+        $sequenceCandidates.ToArray() | Export-Csv -LiteralPath $candidateFile -NoTypeInformation -Encoding utf8
+
+        $sequenceMetadata = [PSCustomObject][ordered]@{
+            schema_version = 1
+            source = 'FactorDB download_seq_ends'
+            fetched_at = (Get-Date).ToUniversalTime().ToString('o')
+            filters = [PSCustomObject][ordered]@{
+                type_min = 1
+                type_max = $MaxSequenceType
+                min_blocker_digits = $MinDigits
+                max_blocker_digits = $MaxDigits
+                per_type_count_cap = $SequencePerTypeCount
+                sequence_pool_size = $SequencePoolSize
+                priority = 'uncapped rarest type first, then shorter blocker'
+            }
+            scan = [PSCustomObject][ordered]@{
+                types_with_blockers = $typeSummaries.Count
+                unsupported_type_ids = @($unsupportedTypes.ToArray())
+                raw_decimal_candidate_rows = $rawSequenceCandidates.Count
+                unique_candidates_before_history = $candidateByNumber.Count
+                non_decimal_expressions_skipped = $nonDecimalCount
+                selected_candidate_count = $sequenceCandidates.Count
+                type_summaries = @($typeSummaries.ToArray() | Sort-Object returned_count, type)
+            }
+            candidate_count = $sequenceCandidates.Count
+            candidates = @($sequenceCandidates.ToArray())
+        }
+        [IO.File]::WriteAllText($metadataPath, ($sequenceMetadata | ConvertTo-Json -Depth 30), [Text.UTF8Encoding]::new($false))
+
+        Write-Host ("Found {0} unique decimal blockers; selected {1} after history exclusion." -f $candidateByNumber.Count, $sequenceCandidates.Count)
+        Write-Host "Skipped compact expressions: $nonDecimalCount; unsupported type IDs: $($unsupportedTypes.Count)"
+        Write-Host "Rare-sequence candidates saved: $candidateFile"
+        Write-Host "Sequence metadata saved: $metadataPath"
+        $InputCsv = $candidateFile
+    }
     else {
         if ($PSBoundParameters.ContainsKey('CountPerDigit')) {
             Write-Warning 'CountPerDigit is used only by -Source RandomC; sequence mode uses SequencePoolSize.'
@@ -185,8 +340,8 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
                 type = $SequenceType
                 category = $SequenceCategory
                 end_kind = 'open'
-                sort = $SequenceSort
-                direction = $SequenceDirection
+                sort = if ($Source -eq 'RareSequences') { 'rarest type then digits' } else { $SequenceSort }
+                direction = if ($Source -eq 'RareSequences') { 'asc' } else { $SequenceDirection }
                 min_blocker_digits = $MinDigits
                 max_blocker_digits = $MaxDigits
                 max_sequences_scanned = $MaxSequences
@@ -264,10 +419,15 @@ if ($CandidateIndex -gt 0) {
     $selected = @($pool[0])
     Write-Host "Explicit candidate selection: CSV row $CandidateIndex (history exclusion bypassed)."
 }
-elseif ($Source -eq 'Sequences') {
+elseif ($Source -in @('Sequences', 'RareSequences')) {
     $take = [math]::Min($MaxCandidates, $pool.Count)
     $selected = @($pool.ToArray() | Select-Object -First $take)
-    Write-Host "Sequence order preserved: first $take eligible blockers from the sorted sequence list."
+    if ($Source -eq 'RareSequences') {
+        Write-Host "Rare-sequence priority preserved: rarest exact type first, then shortest blocker; selected $take."
+    }
+    else {
+        Write-Host "Sequence order preserved: first $take eligible blockers from the sorted sequence list."
+    }
 }
 else {
     $take = [math]::Min($MaxCandidates, $pool.Count)
@@ -378,9 +538,12 @@ foreach ($item in $selected) {
         digits = $digits
         number = $number
         source = $Source
-        sequence_context = if ($Source -eq 'Sequences') {
+        sequence_context = if ($Source -in @('Sequences', 'RareSequences')) {
             [PSCustomObject][ordered]@{
                 type = $item.sequence_type
+                types = $item.sequence_types
+                type_open_composite_count = $item.sequence_type_count
+                type_count_is_lower_bound = $item.sequence_type_limited
                 category = $item.sequence_category
                 position = $item.sequence_position
                 start = $item.sequence_start
