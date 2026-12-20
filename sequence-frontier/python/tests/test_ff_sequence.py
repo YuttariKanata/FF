@@ -72,11 +72,11 @@ class SequenceFrontierTests(unittest.TestCase):
         self.assertEqual(args.max_candidates_per_cycle, 100)
         self.assertFalse(hasattr(args, "max_attempts_per_sequence_per_cycle"))
         self.assertEqual(args.skip_sequence, [])
-        self.assertEqual(args.min_factor_digits, 1)
+        self.assertEqual(args.min_factor_digits, 80)
         self.assertFalse(hasattr(args, "max_terms"))
 
 
-    def test_hunt_yields_sequence_after_first_verified_factor_output(self):
+    def test_hunt_continues_after_first_verified_factor_output(self):
         class FakeClient:
             def __init__(self):
                 self.status_calls = 0
@@ -109,12 +109,12 @@ class SequenceFrontierTests(unittest.TestCase):
                     attempted = ff.walk_sequence(
                         client, 1, "10", Path(tmp), Path(tmp) / "results",
                         1, 200, 1, 89, 10, 30, 0, 0, True, True, False,
-                        0.0, 0, yield_after_factor_output=True,
+                        0.0, 0, yield_on_stalled_factorization=True,
                     )
 
         self.assertEqual(attempted, {"105"})
         run_yafu.assert_called_once()
-        self.assertEqual(client.status_calls, 2)
+        self.assertEqual(client.status_calls, 3)
 
     def test_hunt_cli_accepts_repeated_sequence_skips(self):
         args = ff.build_parser().parse_args([
