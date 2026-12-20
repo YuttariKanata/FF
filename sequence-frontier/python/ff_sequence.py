@@ -234,6 +234,25 @@ def factor_product_digits(factors: list[dict[str, Any]]) -> int | None:
     return max(1, math.floor(log10_value + 1e-10) + 1)
 
 
+def factor_leaderboard_points(digits: int) -> float:
+    """Points for one factor that has been counted by FactorDB."""
+    if digits < 30:
+        return 0.0
+    if digits <= 60:
+        return 2.0 ** ((digits - 30) / 5)
+    if digits < 200:
+        return 64.0 * 2.0 ** ((digits - 60) / 20)
+    return 8192.0
+
+
+def factor_leaderboard_point_ceiling(parent_digits: int) -> float:
+    """Upper bound if a split gives the largest possible smaller prime factor."""
+    if parent_digits < 59:
+        return 0.0
+    smaller_digits = (parent_digits + 1) // 2
+    return factor_leaderboard_points(smaller_digits)
+
+
 def parse_walk_listing(
     response: dict[str, Any], sequence_type: int, min_digits: int, max_digits: int
 ) -> list[dict[str, Any]]:
@@ -307,6 +326,8 @@ def parse_walk_listing(
             "c_factor_count": len(blockers),
             "min_c_digits": min(sizes),
             "max_c_digits": max(sizes),
+            "creditable_blocker_count": sum(item["digits"] >= 59 for item in blockers),
+            "credit_point_ceiling": factor_leaderboard_point_ceiling(max(sizes)),
             "blockers": blockers,
         })
     return rows
@@ -535,6 +556,8 @@ def extract_frontier_blockers(view: dict[str, Any], min_digits: int, max_digits:
             "number": base, "digits": digits, "exponent": int(factor.get("exponent", 1)),
             "factor_id": str(factor.get("fid") or ""),
         })
+    # Smallest first is intentional: the primary goal is to clear the frontier
+    # and advance the sequence; larger C targets still earn credit when eligible.
     return sorted(blockers, key=lambda row: (row["digits"], row["number"]))
 
 
@@ -661,10 +684,16 @@ def walk_sequence(
     while max_attempts <= 0 or attempts < max_attempts:
         status = client.sequence_status(sequence_type, start)
         view = client.sequence_view(sequence_type, start)
+        current_length = get_length(status, view)
+        if max_terms > 0 and current_length - initial_length >= max_terms:
+            break
         blockers = extract_frontier_blockers(view, min_digits, max_digits)
-        eligible_blockers = [item for item in blockers if item["number"] not in skip_numbers]
+        eligible_blockers = [
+            item for item in blockers
+            if item["number"] not in skip_numbers and item["number"] not in seen
+        ]
         if blockers and not eligible_blockers:
-            print("All current blockers were attempted recently; yielding this sequence.")
+            print("All current blockers were already attempted or are in cooldown; yielding this sequence.")
             break
         if not blockers and frontier_has_c(view):
             factors = (latest_terms(view)[-1].get("factors") or [])
@@ -679,8 +708,7 @@ def walk_sequence(
             blocker = eligible_blockers[0]
             number = blocker["number"]
             if number in seen:
-                print("The same C blocker remains after an attempt; stopping to avoid a retry loop.")
-                break
+                continue
             current = client.number_details(number)
             if current.get("status") != "C":
                 seen.add(number)
@@ -696,6 +724,8 @@ def walk_sequence(
             record = {
                 "sequence_type": sequence_type, "sequence_start": start,
                 "digits": len(number), "number_preview": preview(number),
+                "credit_point_ceiling": factor_leaderboard_point_ceiling(len(number)),
+                "max_smaller_prime_digits": (len(number) + 1) // 2,
                 "yafu": yafu, "submitted": False,
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
@@ -703,8 +733,8 @@ def walk_sequence(
             if not factors:
                 record["state"] = "no-factor-output" if yafu["completed_normally"] else "runtime-limit"
                 save_attempt(results_root, record)
-                print("No verified factor output; stopping.")
-                break
+                print("No verified factor output; trying another C blocker on this frontier.")
+                continue
             record["factors"] = factors
             record["remaining_cofactor"] = yafu["remaining_cofactor"]
             print(f"Locally verified {len(factors)} factor(s); residual={len(yafu['remaining_cofactor'])} digits.")
@@ -724,6 +754,7 @@ def walk_sequence(
             else:
                 record["state"] = "skipped-status-changed"
                 record["current_status"] = latest.get("status")
+                print(f"Submission skipped: FactorDB status changed to {latest.get('status')!r}.")
             save_attempt(results_root, record)
             time.sleep(1.0)
             continue
