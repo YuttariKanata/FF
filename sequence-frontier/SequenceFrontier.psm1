@@ -282,7 +282,10 @@ function Get-FactorDownload {
         [switch]$RandomLast,
         [switch]$Regular,
         [switch]$Terms,
-        [switch]$Decimal
+        [switch]$Decimal,
+
+        [ValidateRange(1, 5)]
+        [int]$MaxAttempts = 5
     )
 
     if ($Random -and $RandomLast) {
@@ -304,7 +307,7 @@ function Get-FactorDownload {
     if ($Terms) { $params['terms'] = $true }
     if ($Decimal) { $params['decimal'] = $true }
 
-    return Invoke-FactorDbRpc -Method 'download' -Params $params
+    return Invoke-FactorDbRpc -Method 'download' -Params $params -MaxAttempts $MaxAttempts
 }
 
 function Get-FactorNumberDetails {
