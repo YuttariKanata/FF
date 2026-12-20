@@ -520,6 +520,46 @@ def save_discovery(
     return csv_path, json_path
 
 
+def load_discovery(
+    path: Path, expected_filters: dict[str, Any]
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Load a complete discovery snapshot and verify its scan filters."""
+    path = path.expanduser().resolve()
+    try:
+        metadata = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Cannot read discovery snapshot {path}: {exc}") from exc
+    if not isinstance(metadata, dict):
+        raise ValueError(f"Invalid discovery snapshot (expected an object): {path}")
+    scan = metadata.get("scan")
+    if not isinstance(scan, dict) or scan.get("scan_complete") is not True:
+        raise ValueError(
+            f"Discovery snapshot is incomplete or lacks scan metadata: {path}"
+        )
+    filters = metadata.get("filters")
+    if not isinstance(filters, dict):
+        raise ValueError(f"Discovery snapshot has no filters metadata: {path}")
+    for key, expected in expected_filters.items():
+        actual = filters.get(key)
+        if actual != expected:
+            raise ValueError(
+                f"Discovery snapshot filter mismatch for {key}: "
+                f"snapshot={actual!r}, hunt={expected!r}. "
+                "Use a snapshot created with the same hunt scan settings."
+            )
+    candidates = metadata.get("candidates")
+    if not isinstance(candidates, list):
+        raise ValueError(f"Discovery snapshot has no candidates array: {path}")
+    for index, row in enumerate(candidates, 1):
+        if not isinstance(row, dict) or not {
+            "sequence_type", "sequence_start_arg", "blockers", "min_c_digits"
+        }.issubset(row):
+            raise ValueError(f"Invalid candidate #{index} in discovery snapshot: {path}")
+        if not isinstance(row["blockers"], list):
+            raise ValueError(f"Invalid blockers for candidate #{index}: {path}")
+    return candidates, metadata
+
+
 def print_candidates(candidates: list[dict[str, Any]], limit: int) -> None:
     print("\n #   Type    EndN  Growth/term  Start              Len Track  MinC  MaxPts  C sizes")
     for i, row in enumerate(candidates[:limit], 1):
@@ -896,6 +936,34 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     client = FactorDbClient()
     if not client.token:
         raise FactorDbError("No FactorDB token is loaded. Run the login command first.")
+
+    snapshot_path = (
+        Path(args.reuse_discovery).expanduser().resolve()
+        if args.reuse_discovery else None
+    )
+    if args.no_refresh and snapshot_path is None:
+        raise ValueError("--no-refresh requires --reuse-discovery PATH.")
+    snapshot_candidates = None
+    snapshot_metadata = None
+    if snapshot_path is not None:
+        expected_filters = {
+            "type_min": 1,
+            "type_max": args.max_sequence_type,
+            "min_C_digits": args.min_factor_digits,
+            "max_C_digits": args.max_factor_digits,
+            "page_size": args.page_size,
+            "max_pages_per_type": args.max_pages_per_type,
+        }
+        snapshot_candidates, snapshot_metadata = load_discovery(
+            snapshot_path, expected_filters
+        )
+        print(
+            f"Loaded {len(snapshot_candidates)} candidates from saved discovery: "
+            f"{snapshot_path}"
+        )
+        if args.no_refresh:
+            print("Periodic discovery refresh is disabled; live sequence checks remain enabled.")
+
     print_account_leaderboard(client, 1000)
 
     root = Path(__file__).resolve().parents[2]
@@ -908,23 +976,36 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     try:
         while True:
             cycle += 1
-            print(f"\n=== HUNT CYCLE {cycle}: refreshing FactorDB sequences ===", flush=True)
-            try:
-                candidates, metadata = discover_candidates(
-                    client, args.max_sequence_type, args.min_factor_digits,
-                    args.max_factor_digits, args.page_size, args.max_pages_per_type,
+            use_snapshot = (
+                snapshot_candidates is not None
+                and (cycle == 1 or args.no_refresh)
+            )
+            if use_snapshot:
+                candidates = [dict(row) for row in snapshot_candidates]
+                metadata = dict(snapshot_metadata)
+                print(
+                    f"\n=== HUNT CYCLE {cycle}: reusing saved discovery "
+                    f"({len(candidates)} candidates) ===",
+                    flush=True,
                 )
-            except (FactorDbError, OSError) as exc:
-                print(f"Discovery transport/API error: {exc}", flush=True)
-                print(f"Retrying discovery in {args.rate_limit_wait_seconds}s.", flush=True)
-                time.sleep(args.rate_limit_wait_seconds)
-                continue
+            else:
+                print(f"\n=== HUNT CYCLE {cycle}: refreshing FactorDB sequences ===", flush=True)
+                try:
+                    candidates, metadata = discover_candidates(
+                        client, args.max_sequence_type, args.min_factor_digits,
+                        args.max_factor_digits, args.page_size, args.max_pages_per_type,
+                    )
+                except (FactorDbError, OSError) as exc:
+                    print(f"Discovery transport/API error: {exc}", flush=True)
+                    print(f"Retrying discovery in {args.rate_limit_wait_seconds}s.", flush=True)
+                    time.sleep(args.rate_limit_wait_seconds)
+                    continue
 
-            if metadata["scan"]["rate_limited"]:
-                print("FactorDB rate limit reached; no candidates from this partial scan will be walked.")
-                print(f"Waiting {args.rate_limit_wait_seconds}s before a fresh scan.", flush=True)
-                time.sleep(args.rate_limit_wait_seconds)
-                continue
+                if metadata["scan"]["rate_limited"]:
+                    print("FactorDB rate limit reached; no candidates from this partial scan will be walked.")
+                    print(f"Waiting {args.rate_limit_wait_seconds}s before a fresh scan.", flush=True)
+                    time.sleep(args.rate_limit_wait_seconds)
+                    continue
 
             if not args.extend_untracked:
                 before = len(candidates)
@@ -946,8 +1027,11 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             ranked = rank_candidates_by_growth(candidates)
             metadata["ranking"] = "sequence-first: terminal-digits, average-growth-per-term; yield after a verified factor output or stalled factorization"
 
-            csv_path, json_path = save_discovery(ranked, metadata, output)
-            print(f"Candidates: {len(ranked)}; saved {csv_path.name} and {json_path.name}")
+            if use_snapshot:
+                print(f"Candidates: {len(ranked)}; source={snapshot_path.name}")
+            else:
+                csv_path, json_path = save_discovery(ranked, metadata, output)
+                print(f"Candidates: {len(ranked)}; saved {csv_path.name} and {json_path.name}")
             print_candidates(ranked, args.max_shown_candidates)
 
             processed = 0
@@ -1086,6 +1170,14 @@ def build_parser() -> argparse.ArgumentParser:
     hunt.add_argument(
         "--skip-sequence", action="append", default=[], metavar="TYPE:START",
         help="exclude this exact sequence for every hunt cycle; may be repeated",
+    )
+    hunt.add_argument(
+        "--reuse-discovery", metavar="JSON",
+        help="use a saved walk-candidates JSON for the first cycle instead of scanning FactorDB",
+    )
+    hunt.add_argument(
+        "--no-refresh", action="store_true",
+        help="reuse --reuse-discovery for every cycle; live per-sequence checks still run",
     )
     hunt.add_argument("--refresh-seconds", type=int, default=600)
     hunt.add_argument("--failed-cooldown-seconds", type=int, default=21600)
