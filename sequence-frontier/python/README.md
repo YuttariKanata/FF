@@ -70,6 +70,39 @@ uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
     --submit --credit
 ~~~
 
+To avoid the initial full FactorDB sequence scan, reuse a JSON snapshot from an earlier hunt.
+The default snapshot directory is `results/sequence-frontier-python/walk-discovery/`:
+
+~~~powershell
+$snapshot = Get-ChildItem .\results\sequence-frontier-python\walk-discovery\walk-candidates-*.json |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
+    --reuse-discovery $snapshot.FullName `
+    --max-sequence-type 144 `
+    --min-factor-digits 80 `
+    --max-factor-digits 110 `
+    --page-size 500 `
+    --max-pages-per-type 2 `
+    --submit --credit
+~~~
+
+`--reuse-discovery PATH` uses that snapshot for the first cycle, then normal
+FactorDB discovery resumes in later cycles. Add `--no-refresh` to reuse the
+same candidate list in every cycle and skip all full discovery scans:
+
+~~~powershell
+    --reuse-discovery $snapshot.FullName --no-refresh
+~~~
+
+The snapshot must have been created with the same `--max-sequence-type`,
+`--min-factor-digits`, `--max-factor-digits`, `--page-size`, and
+`--max-pages-per-type` settings. Incomplete scans and mismatched snapshots are rejected.
+Even with `--no-refresh`, the walker still queries FactorDB for the current sequence
+status and frontier before working on a number; only the global candidate-discovery scan
+is disabled. Newly appearing sequences will not be added until a normal discovery scan
+is run again.
+
 The hunter does the following continuously until Ctrl+C:
 
 - Defaults to `--min-factor-digits 80`, focusing on large blockers with meaningful factor-leaderboard potential.
