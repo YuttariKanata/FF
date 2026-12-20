@@ -69,6 +69,7 @@ class SequenceFrontierTests(unittest.TestCase):
 
     def test_factor_list_validation(self):
         self.assertEqual(ff.validate_factor_list("105", ["3", "5"]), "7")
+        self.assertEqual(ff.validate_factor_list("15", ["3", "5"]), "1")
         with self.assertRaisesRegex(ValueError, "does not divide"):
             ff.validate_factor_list("105", ["4"])
         with self.assertRaisesRegex(ValueError, "not nontrivial"):
