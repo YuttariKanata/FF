@@ -48,11 +48,33 @@ class SequenceFrontierTests(unittest.TestCase):
         ranked = ff.rank_candidates_by_growth(candidates)
         self.assertEqual([row["sequence_type"] for row in ranked], [3, 2, 1])
 
+    def test_factor_leaderboard_points(self):
+        self.assertEqual(ff.factor_leaderboard_points(29), 0.0)
+        self.assertEqual(ff.factor_leaderboard_points(30), 1.0)
+        self.assertEqual(ff.factor_leaderboard_points(40), 4.0)
+        self.assertEqual(ff.factor_leaderboard_points(50), 16.0)
+        self.assertEqual(ff.factor_leaderboard_points(60), 64.0)
+        self.assertEqual(ff.factor_leaderboard_points(80), 128.0)
+        self.assertEqual(ff.factor_leaderboard_points(100), 256.0)
+        self.assertEqual(ff.factor_leaderboard_points(200), 8192.0)
+        self.assertEqual(ff.factor_leaderboard_points(240), 8192.0)
+
+    def test_factor_leaderboard_point_ceiling(self):
+        self.assertEqual(ff.factor_leaderboard_point_ceiling(58), 0.0)
+        self.assertEqual(ff.factor_leaderboard_point_ceiling(59), 1.0)
+        self.assertEqual(ff.factor_leaderboard_point_ceiling(100), 16.0)
+        self.assertEqual(ff.factor_leaderboard_point_ceiling(200), 256.0)
+
     def test_hunt_cli_is_unbounded_by_default(self):
         args = ff.build_parser().parse_args(["hunt", "--submit", "--credit"])
         self.assertEqual(args.max_cycles, 0)
         self.assertEqual(args.max_candidates_per_cycle, 100)
+        self.assertEqual(args.min_factor_digits, 1)
         self.assertFalse(hasattr(args, "max_terms"))
+
+    def test_leaderboard_cli(self):
+        args = ff.build_parser().parse_args(["leaderboard"])
+        self.assertEqual(args.contribution_limit, 1000)
 
     def test_wire_target(self):
         self.assertEqual(ff.wire_target("692"), {"expr": "692"})
