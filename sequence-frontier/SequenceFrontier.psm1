@@ -397,6 +397,22 @@ function Get-FactorDbId {
     }
 }
 
+function Get-FactorDbContributions {
+    [CmdletBinding()]
+    param(
+        [ValidateRange(0, 100000)]
+        [int]$Skip = 0,
+
+        [ValidateRange(1, 1000)]
+        [int]$Limit = 100
+    )
+
+    return Invoke-FactorDbRpc -Method 'contributions' -Params @{
+        skip = $Skip
+        limit = $Limit
+    }
+}
+
 function Test-FactorDbFactorList {
     [CmdletBinding()]
     param(
@@ -537,4 +553,4 @@ function Submit-FactorDbEcmFind {
     }
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
