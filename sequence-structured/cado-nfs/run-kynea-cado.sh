@@ -46,9 +46,9 @@ if [[ ! -f "$FAMILY_JSON" ]]; then
     exit 1
 fi
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PREPARE_SCRIPT="$SCRIPT_DIR/prepare_kynea_cado.py"
-CADO_HOME="\${CADO_NFS_HOME:-$HOME/src/cado-nfs}"
+CADO_HOME="${CADO_NFS_HOME:-$HOME/src/cado-nfs}"
 CADO_SCRIPT="$CADO_HOME/cado-nfs.py"
 
 if [[ ! -f "$CADO_SCRIPT" ]]; then
@@ -105,7 +105,7 @@ echo
 echo "CADO-NFS source: $CADO_HOME"
 echo "Mode:            $MODE"
 echo "FactorDB ID:     $COFACTOR_ID"
-echo "Cofactor digits: \${#TARGET_N}"
+echo "Cofactor digits: ${#TARGET_N}"
 echo "Threads:         $THREADS"
 echo "Work directory:  $WORK_DIR"
 if [[ "$MODE" == "SNFS" ]]; then
@@ -123,12 +123,12 @@ else
 fi
 echo
 printf 'Command: python3 %q' "$CADO_SCRIPT"
-printf ' %q' "\${ARGS[@]}"
+printf ' %q' "${ARGS[@]}"
 printf '\n\n'
 
 set +e
-python3 "$CADO_SCRIPT" "\${ARGS[@]}" 2>&1 | tee -a "$CONSOLE_LOG"
-status=\${PIPESTATUS[0]}
+python3 "$CADO_SCRIPT" "${ARGS[@]}" 2>&1 | tee -a "$CONSOLE_LOG"
+status=${PIPESTATUS[0]}
 set -e
 
 echo
