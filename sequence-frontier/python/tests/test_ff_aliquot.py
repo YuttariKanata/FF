@@ -91,6 +91,25 @@ class FactorizationTests(unittest.TestCase):
                     max_factor_runs=0,
                 )
 
+    def test_recovers_previous_yafu_output_without_rerunning(self):
+        n = 1_000_036_000_099
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            work = root / "factorization" / f"{len(str(n))}d-{str(n)[:16]}" / "old-run"
+            work.mkdir(parents=True)
+            (work / "factors.txt").write_text(
+                f"{n}/1000003/1000033\\n", encoding="utf-8"
+            )
+            with patch.object(aliquot, "run_yafu", side_effect=AssertionError("must reuse output")), \
+                 patch.object(aliquot, "save_attempt"):
+                factors, runs = aliquot.factor_completely(
+                    n, index=0, repo_root=root, results_root=root,
+                    threads=1, xover_digits=89, nfs_seconds=1, max_seconds=1,
+                    max_factor_runs=0,
+                )
+        self.assertEqual(factors, [1_000_003, 1_000_033])
+        self.assertEqual(runs, 1)
+
 
 class StateTests(unittest.TestCase):
     def test_state_round_trip(self):
