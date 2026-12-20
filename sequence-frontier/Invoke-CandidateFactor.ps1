@@ -309,7 +309,25 @@ Write-Host "Working directory: $workDir"
 $process = Start-Process -FilePath $yafuExe -ArgumentList $argumentLine -WorkingDirectory $workDir -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -PassThru
 $completedNormally = $false
 $lastProgressMessage = ''
-while (-not $process.WaitForExit(1000)) {
+while (-not $process.HasExited) {
+    if ($timer.Elapsed.TotalSeconds -ge $MaxRuntimeSeconds) {
+        Write-Warning 'Overall YAFU time limit reached; terminating the process tree.'
+        try {
+            $process.Kill($true)
+            $process.WaitForExit()
+        }
+        catch {
+            Write-Warning "Could not terminate the complete YAFU process tree: $_"
+        }
+        break
+    }
+
+    [void]$process.WaitForExit(1000)
+    if ($process.HasExited) {
+        $completedNormally = $true
+        break
+    }
+
     $elapsedSeconds = [int]$timer.Elapsed.TotalSeconds
     $percent = [math]::Min(99, [math]::Floor(100 * $elapsedSeconds / $MaxRuntimeSeconds))
     $latestOutput = ''
@@ -333,7 +351,6 @@ while (-not $process.WaitForExit(1000)) {
         $lastProgressMessage = [string]$elapsedSeconds
     }
 }
-$completedNormally = $true
 Write-Progress -Id 1 -Activity 'YAFU general GNFS factorization' -Completed
 $exitCode = $null
 try { $exitCode = $process.ExitCode } catch {}
