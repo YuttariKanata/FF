@@ -636,9 +636,29 @@ def parse_yafu_output(path: Path, number: str) -> tuple[list[str], str] | None:
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         parts = [part.strip() for part in line.strip().split("/")]
         if len(parts) >= 2 and parts[0] == number:
-            if any(not part.isdecimal() for part in parts[1:]):
-                raise ValueError("Malformed YAFU factor-output row.")
-            return parts[1:], validate_factor_list(number, parts[1:])
+            factors: list[str] = []
+            for token in parts[1:]:
+                base, separator, exponent_text = token.partition("^")
+                if not base.isdecimal():
+                    raise ValueError(
+                        f"Malformed YAFU factor-output row for {preview(number)}: {line.strip()!r}"
+                    )
+                if separator:
+                    if not exponent_text.isdecimal() or "^" in exponent_text:
+                        raise ValueError(
+                            f"Malformed YAFU factor exponent for {preview(number)}: {line.strip()!r}"
+                        )
+                    exponent = int(exponent_text)
+                    # Since every factor is >= 2, its multiplicity cannot exceed
+                    # the bit length of the input. This also prevents pathological expansion.
+                    if exponent < 1 or exponent > int(number).bit_length():
+                        raise ValueError(
+                            f"Invalid YAFU factor multiplicity in row: {line.strip()!r}"
+                        )
+                else:
+                    exponent = 1
+                factors.extend([base] * exponent)
+            return factors, validate_factor_list(number, factors)
     return None
 
 
