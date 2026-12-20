@@ -46,6 +46,11 @@ by start-value digit count, then by the numeric start value, then by blocking C 
 Rows with a non-decimal start expression are placed last because their start-value
 digit count cannot be inferred from the displayed expression.
 
+To choose a candidate from this re-ranked list and start walking it without another
+FactorDB discovery scan, add --walk. It prompts for candidate_index. Use
+--candidate-index N together with --walk to select a row directly. FactorDB writes
+remain disabled unless --submit is also specified.
+
 For future discovery runs, add --priority start-digits to sort the live scan by
 original start-value digit count from the outset.
 
