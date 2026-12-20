@@ -605,6 +605,7 @@ function ConvertFrom-FactorDbWalkListing {
         $startExpValue = Get-FactorDbProperty -InputObject $sequence -Name 'start_exp'
         $startExp = if ($null -eq $startExpValue) { 1 } else { [int]$startExpValue }
 
+        $displayStart = if (-not [string]::IsNullOrWhiteSpace($start)) { $start } else { $startId }
         if (-not [string]::IsNullOrWhiteSpace($start)) {
             $startArg = $start
         }
@@ -629,7 +630,7 @@ function ConvertFrom-FactorDbWalkListing {
         $rows.Add([PSCustomObject][ordered]@{
             table = 'C'
             sequence_type = $Type
-            sequence_start = $start
+            sequence_start = $displayStart
             sequence_start_arg = $startArg
             sequence_start_id = $startId
             sequence_start_exponent = $startExp
