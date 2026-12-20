@@ -27,14 +27,14 @@ class SequenceFrontierTests(unittest.TestCase):
             "factors": [
                 {"base": "100000000000000000000000000001", "digits": 30,
                  "status": "C", "exponent": 1},
-                {"base": "2", "digits": 1, "status": "P", "exponent": 3},
+                {"base": "100003", "digits": 6, "status": "P", "exponent": 1},
             ],
         }]}
         row = ff.parse_walk_listing(response, 1, 30, 200)[0]
         self.assertEqual(row["sequence_start_digits"], 2)
-        self.assertEqual(row["terminal_digits"], 33)
-        self.assertEqual(row["growth_delta_digits"], 31)
-        self.assertEqual(row["growth_per_term"], 31 / 5)
+        self.assertEqual(row["terminal_digits"], 35)
+        self.assertEqual(row["growth_delta_digits"], 33)
+        self.assertEqual(row["growth_per_term"], 33 / 5)
 
     def test_growth_ranking_prioritizes_terminal_size_then_growth(self):
         candidates = [
