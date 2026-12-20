@@ -69,10 +69,51 @@ class SequenceFrontierTests(unittest.TestCase):
         args = ff.build_parser().parse_args(["hunt", "--submit", "--credit"])
         self.assertEqual(args.max_cycles, 0)
         self.assertEqual(args.max_candidates_per_cycle, 100)
-        self.assertEqual(args.max_attempts_per_sequence_per_cycle, 10)
+        self.assertFalse(hasattr(args, "max_attempts_per_sequence_per_cycle"))
         self.assertEqual(args.skip_sequence, [])
         self.assertEqual(args.min_factor_digits, 1)
         self.assertFalse(hasattr(args, "max_terms"))
+
+
+    def test_hunt_yields_sequence_after_first_verified_factor_output(self):
+        class FakeClient:
+            def __init__(self):
+                self.status_calls = 0
+
+            def sequence_status(self, sequence_type, start):
+                self.status_calls += 1
+                return {"length": 1, "tracked": True}
+
+            def sequence_view(self, sequence_type, start):
+                return {"get": {"length": 1, "tracked": True, "terms": [{
+                    "factors": [{"base": "105", "digits": 3, "status": "C", "exponent": 1}]
+                }]}}
+
+            def number_details(self, number):
+                return {"status": "C"}
+
+            def report_factors(self, number, factors, credit):
+                return {"status": "FF", "credited": True}
+
+        client = FakeClient()
+        yafu_result = {
+            "factors": ["3", "5"], "remaining_cofactor": "7",
+            "completed_normally": True, "elapsed_seconds": 0.1,
+            "work_directory": "test", "stdout": "test", "stderr": "test",
+            "factor_output": "test", "yafu_log": "test",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(ff, "run_yafu", return_value=yafu_result) as run_yafu:
+                with patch.object(ff.time, "sleep"):
+                    attempted = ff.walk_sequence(
+                        client, 1, "10", Path(tmp), Path(tmp) / "results",
+                        1, 200, 1, 89, 10, 30, 0, 0, True, True, False,
+                        0.0, 0, yield_after_factor_output=True,
+                    )
+
+        self.assertEqual(attempted, {"105"})
+        run_yafu.assert_called_once()
+        self.assertEqual(client.status_calls, 2)
 
     def test_hunt_cli_accepts_repeated_sequence_skips(self):
         args = ff.build_parser().parse_args([
