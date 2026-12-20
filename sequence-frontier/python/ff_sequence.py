@@ -680,7 +680,7 @@ def walk_sequence(
     xover_digits: int, nfs_seconds: int, max_seconds: int, max_terms: int,
     max_attempts: int, submit: bool, credit: bool, extend_untracked: bool,
     poll_seconds: float, wait_seconds: int, skip_numbers: set[str] | None = None,
-    yield_after_factor_output: bool = False,
+    yield_on_stalled_factorization: bool = False,
 ) -> set[str]:
     status = client.sequence_status(sequence_type, start)
     view = client.sequence_view(sequence_type, start)
@@ -742,11 +742,16 @@ def walk_sequence(
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
             factors = yafu["factors"]
+            if (
+                not yafu["completed_normally"]
+                and yafu["remaining_cofactor"] not in (None, "1")
+            ):
+                attempted_numbers.add(yafu["remaining_cofactor"])
             if not factors:
                 record["state"] = "no-factor-output" if yafu["completed_normally"] else "runtime-limit"
                 save_attempt(results_root, record)
                 print("No verified factor output; this factorization is stalled.")
-                if yield_after_factor_output:
+                if yield_on_stalled_factorization:
                     print("Yielding this sequence so hunt can try another one.")
                     break
                 continue
@@ -772,9 +777,6 @@ def walk_sequence(
                 print(f"Submission skipped: FactorDB status changed to {latest.get('status')!r}.")
             save_attempt(results_root, record)
             time.sleep(1.0)
-            if yield_after_factor_output:
-                print("Verified factor output obtained; yielding this sequence.")
-                break
             continue
 
         old_length = current_length
@@ -975,7 +977,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                         args.xover_digits, args.nfs_runtime_seconds, args.max_runtime_seconds,
                         0, 0, True, True,
                         args.extend_untracked, args.poll_seconds, args.wait_for_next_seconds,
-                        skip_numbers=cooldown, yield_after_factor_output=True,
+                        skip_numbers=cooldown, yield_on_stalled_factorization=True,
                     )
                 except (FactorDbError, OSError, ValueError, RuntimeError) as exc:
                     print(f"Sequence walk error: {exc}", flush=True)
@@ -1087,7 +1089,7 @@ def build_parser() -> argparse.ArgumentParser:
     hunt.add_argument("--rate-limit-wait-seconds", type=int, default=900)
     hunt.add_argument("--max-cycles", type=int, default=0, help="0 means run forever")
     hunt.add_argument("--output-dir")
-    add_walk_args(hunt, include_limits=False, min_factor_digits=1)
+    add_walk_args(hunt, include_limits=False, min_factor_digits=80)
     hunt.set_defaults(run=cmd_hunt)
 
     leaderboard = sub.add_parser(
