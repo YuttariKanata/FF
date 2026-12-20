@@ -71,7 +71,6 @@ function Invoke-FactorDbRpc {
             }
         }
 
-        # Count failed requests too, so retries respect the same request pacing.
         $script:LastFactorDbCall = Get-Date
 
         try {
@@ -144,7 +143,6 @@ function Get-FactorFamily {
         [switch]$IncludeFactors
     )
 
-    # The API accepts a JSON integer within Int64 and a decimal string beyond it.
     $startValue = $Start
     [long]$parsedStart = 0
     if ([long]::TryParse($Start, [Globalization.NumberStyles]::Integer, [Globalization.CultureInfo]::InvariantCulture, [ref]$parsedStart)) {
@@ -192,7 +190,6 @@ function Select-FactorTableFrontiers {
     foreach ($category in $categories) {
         $entries = @(Get-FactorDbProperty -InputObject $category -Name 'entries')
         foreach ($entry in $entries) {
-            # FactorDB omits frontier entirely until it has computed one for a table.
             $frontier = Get-FactorDbProperty -InputObject $entry -Name 'frontier'
             if ($null -eq $frontier) {
                 continue
@@ -232,7 +229,6 @@ function Select-FactorTableFrontiers {
 
     return @($rows.ToArray() | Sort-Object -Property @{ Expression = 'open_digits'; Ascending = $true }, @{ Expression = 'open_count'; Ascending = $true }, @{ Expression = 'category'; Ascending = $true }, @{ Expression = 'family'; Ascending = $true })
 }
-
 
 function Get-FactorDownload {
     [CmdletBinding()]
@@ -279,47 +275,7 @@ function Get-FactorNumberDetails {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[0-9]+
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [object]$Response,
-
-        [Parameter(Mandatory)]
-        [ValidateSet('C', 'CF', 'PRP', 'U', 'P')]
-        [string]$Table,
-
-        [Parameter(Mandatory)]
-        [ValidateRange(1, 10000)]
-        [int]$RequestedDigits,
-
-        [switch]$ExactDigits
-    )
-
-    $numbers = @(Get-FactorDbProperty -InputObject $Response -Name 'numbers')
-    $rows = [System.Collections.Generic.List[object]]::new()
-
-    foreach ($number in $numbers) {
-        $decimal = [string]$number
-        if ([string]::IsNullOrWhiteSpace($decimal) -or $decimal -notmatch '\A[0-9]+\z') {
-            throw "FactorDB download returned a non-decimal value: '$decimal'. Request decimal=true."
-        }
-        if ($ExactDigits -and $decimal.Length -ne $RequestedDigits) {
-            throw "FactorDB returned a $($decimal.Length)-digit value for an exact $RequestedDigits-digit request."
-        }
-
-        $rows.Add([PSCustomObject][ordered]@{
-            table  = $Table
-            digits = $decimal.Length
-            number = $decimal
-        })
-    }
-
-    return @($rows.ToArray())
-}
-
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers
-)]
+        [ValidatePattern('^[0-9]+$')]
         [string]$Number,
 
         [ValidateRange(0, 2)]
@@ -386,4 +342,4 @@ function ConvertFrom-FactorDownload {
     return @($rows.ToArray())
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, ConvertFrom-FactorDownload, Select-FactorTableFrontiers
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers
