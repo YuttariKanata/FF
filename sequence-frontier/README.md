@@ -117,7 +117,7 @@ report_factors credit is requested by default. FactorDB ignores credit when no s
 
 Use -NoSubmit for a factoring-only dry run. Use -NoCredit to submit factors without requesting factor credits. A report is sent only after the factor list has passed exact divisibility checks locally. FactorDB independently verifies reported factors. A failed or timed-out factoring run is recorded in the sweep history and is not submitted as a factorization.
 
-The sweep is sequential, not a background service. Run it again to download another random candidate batch. Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. Stop and wait if FactorDB returns HTTP 429; repeated refusals can block the address. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
+The sweep is sequential, not a background service. Run it again to download another random candidate batch. Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. If the download metadata records HTTP 429, the sweep does not start any factoring or reporting; it leaves the successful prefix in the CSV and stops. Wait before using that CSV in a later run. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
 
 ## Inspect candidate details before factoring
 
