@@ -352,6 +352,9 @@ while (-not $process.HasExited) {
     }
 }
 Write-Progress -Id 1 -Activity 'YAFU general GNFS factorization' -Completed
+if ($process.HasExited -and $timer.Elapsed.TotalSeconds -lt $MaxRuntimeSeconds) {
+    $completedNormally = $true
+}
 $exitCode = $null
 try { $exitCode = $process.ExitCode } catch {}
 $timer.Stop()
