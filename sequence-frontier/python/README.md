@@ -57,7 +57,7 @@ saved token is accepted.
 ~~~powershell
 uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
     --max-sequence-type 144 `
-    --min-factor-digits 30 `
+    --min-factor-digits 1 `
     --max-factor-digits 200 `
     --page-size 500 `
     --max-pages-per-type 2 `
@@ -106,9 +106,9 @@ factors; `points` is their weighted sum. A successful `report_factors` response 
 `credited` does not immediately guarantee leaderboard inclusion: `contributions.rows[].counted`
 is `true` when included, `false` when excluded, and `null` while classification is pending.
 
-Untracked sequences are filtered out by default. To include them and explicitly authorize
-one-term extensions after their current frontier is fully factored, add `--extend-untracked`.
-Without that flag, the hunter never extends an untracked sequence.
+Untracked sequences are filtered out by default. To include and explicitly extend them
+after their blockers have been resolved, add `--extend-untracked`. This can create new
+FactorDB terms under your account's number-creation allowance, so it is opt-in.
 
 ## Walk a known sequence
 
