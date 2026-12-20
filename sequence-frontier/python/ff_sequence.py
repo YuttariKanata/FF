@@ -1025,7 +1025,7 @@ def cmd_rank(args: argparse.Namespace) -> int:
     elif args.priority == "blocker-size":
         ranked = rank_candidates(candidates)
     else:
-        if any(row.get("terminal_digits") is None for row in candidates):
+        if candidates and all(row.get("terminal_digits") is None for row in candidates):
             raise ValueError(
                 "This discovery predates easy-growth metrics. Run discover --priority easy-growth "
                 "to refresh terminal N sizes before ranking."
