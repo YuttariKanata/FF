@@ -137,13 +137,14 @@ function Get-YafuFactorization {
 
         $factors = [System.Collections.Generic.List[string]]::new()
         $remaining = $target
+        $firstFactor = $true
         foreach ($factorText in $parts[1..($parts.Count - 1)]) {
             if ($factorText -notmatch '^[0-9]+$') {
                 throw "YAFU factor output contains a non-decimal factor: '$factorText'."
             }
             $factor = [System.Numerics.BigInteger]::Parse($factorText, [Globalization.CultureInfo]::InvariantCulture)
-            if ($factor -le [System.Numerics.BigInteger]::One -or $factor -gt $remaining) {
-                throw "YAFU factor output contains an invalid factor: '$factorText'."
+            if ($factor -le [System.Numerics.BigInteger]::One -or $factor -gt $remaining -or ($firstFactor -and $factor -eq $remaining)) {
+                throw "YAFU factor output contains an invalid nontrivial factor: '$factorText'."
             }
             $remainder = [System.Numerics.BigInteger]::Zero
             $quotient = [System.Numerics.BigInteger]::DivRem($remaining, $factor, [ref]$remainder)
@@ -152,6 +153,7 @@ function Get-YafuFactorization {
             }
             $factors.Add($factorText)
             $remaining = $quotient
+            $firstFactor = $false
         }
 
         if ($factors.Count -gt 0) {
