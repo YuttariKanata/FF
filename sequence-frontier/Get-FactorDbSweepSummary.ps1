@@ -117,11 +117,28 @@ foreach ($r in $targetRecords) {
     }
 
     $creditedValue = $null
+    $hasCreditedValue = $false
     if ($null -ne $r.factor_report -and $null -ne $r.factor_report.response) {
-        $creditedValue = Get-FactorDbProperty -InputObject $r.factor_report.response -Name 'credited'
+        $responseObject = $r.factor_report.response
+        if ($responseObject -is [System.Collections.IDictionary]) {
+            foreach ($key in $responseObject.Keys) {
+                if ([string]$key -ieq 'credited') {
+                    $creditedValue = $responseObject[$key]
+                    $hasCreditedValue = $true
+                    break
+                }
+            }
+        }
+        else {
+            $creditedProperty = $responseObject.PSObject.Properties['credited']
+            if ($null -ne $creditedProperty) {
+                $creditedValue = $creditedProperty.Value
+                $hasCreditedValue = $true
+            }
+        }
     }
-    $creditedText = if ($null -eq $creditedValue) {
-        '—'
+    $creditedText = if (-not $hasCreditedValue) {
+        'not returned'
     }
     else {
         ConvertTo-Json -InputObject $creditedValue -Depth 10 -Compress
@@ -135,8 +152,11 @@ foreach ($r in $targetRecords) {
         FactorCount = $factors.Count
         Complete = $completeValue
         FactorDB = $factorDbStatus
-        CreditAwarded = $creditedText
-        ContributionResult = $contributionResult
+        CreditedResponse = $creditedText
+        LeaderboardCounted = $counted
+        LeaderboardExcluded = $notCounted
+        LeaderboardPending = $pending
+        LeaderboardStatus = $contributionResult
         ECMReports = @($r.ecm_reports | Where-Object { $_.submitted -eq $true }).Count
         Seconds = if ($null -eq $r.elapsed_seconds) { $null } else { [math]::Round([double]$r.elapsed_seconds, 1) }
     })
@@ -163,7 +183,7 @@ Write-Host "Accepted ECM reports: $acceptedEcm"
 
 if ($summary.Count -gt 0) {
     Write-Host ''
-    $summary | Format-Table Date, Digits, NumberPrefix, State, FactorCount, Complete, FactorDB, CreditAwarded, ContributionResult, ECMReports, Seconds -AutoSize
+    $summary | Format-Table Date, Digits, NumberPrefix, State, FactorCount, Complete, FactorDB, CreditedResponse, LeaderboardCounted, LeaderboardExcluded, LeaderboardPending, ECMReports, Seconds -AutoSize
 }
 
 if ($NoContributions) {
@@ -175,15 +195,16 @@ elseif ($null -ne $contributionError) {
     Write-Host "Credit totals unavailable: $contributionError" -ForegroundColor Yellow
 }
 else {
-    $allTrue = @($contributionRows | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $true }).Count
-    $allFalse = @($contributionRows | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $false }).Count
+    $runCounted = ($summary | Measure-Object -Property LeaderboardCounted -Sum).Sum
+    $runExcluded = ($summary | Measure-Object -Property LeaderboardExcluded -Sum).Sum
+    $runPending = ($summary | Measure-Object -Property LeaderboardPending -Sum).Sum
+    $runWithRows = @($summary | Where-Object { $_.LeaderboardCounted + $_.LeaderboardExcluded + $_.LeaderboardPending -gt 0 }).Count
     Write-Host ''
-    Write-Host "Contribution rows fetched: $($contributionRows.Count)"
-    if ($RecordPaths.Count -gt 0 -or $Numbers.Count -gt 0) {
-        Write-Host "Candidates with contribution rows: $(@($summary | Where-Object { $_.ContributionResult -like 'counted *' }).Count)"
-    }
-    Write-Host "Counted rows in fetched window: $allTrue"
-    Write-Host "Not-counted rows in fetched window: $allFalse"
-    Write-Host 'CreditAwarded is the immediate report_factors response; ContributionResult is the contribution ledger status (counted / not counted / pending).'
-    Write-Host 'No matching contribution row is unconfirmed, not proof of zero credit.'
+    Write-Host "Contribution rows fetched for lookup: $($contributionRows.Count) (API page; includes prior contributions too)"
+    Write-Host "Current-run candidates with contribution rows: $runWithRows / $($targetRecords.Count)"
+    Write-Host "Current-run leaderboard counted: $runCounted"
+    Write-Host "Current-run leaderboard excluded: $runExcluded"
+    Write-Host "Current-run leaderboard pending: $runPending"
+    Write-Host 'Important: LeaderboardExcluded does not mean the contribution was not credited to your account.'
+    Write-Host 'CreditedResponse is the raw report_factors credited field; Leaderboard* comes from contributions.counted.'
 }
