@@ -67,6 +67,14 @@ class SequenceFrontierTests(unittest.TestCase):
         self.assertEqual(ranked[0]["sequence_type"], 2)
         self.assertEqual(ranked[0]["type_sequence_count"], 2)
 
+    def test_rank_cli_accepts_interactive_walk(self):
+        args = ff.build_parser().parse_args([
+            "rank", "--input-json", "snapshot.json", "--walk", "--candidate-index", "2",
+        ])
+        self.assertTrue(args.walk)
+        self.assertEqual(args.candidate_index, 2)
+        self.assertEqual(args.threads, 8)
+
     def test_start_value_digit_count(self):
         self.assertEqual(ff.start_value_digits("57534"), 5)
         self.assertEqual(ff.start_value_digits("31654158"), 8)
