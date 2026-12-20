@@ -10,6 +10,50 @@ import ff_sequence as ff
 
 
 class SequenceFrontierTests(unittest.TestCase):
+    def test_factor_product_digits(self):
+        factors = [
+            {"base": "17", "digits": 2, "exponent": 3},
+            {"base": "101", "digits": 3, "exponent": 1},
+        ]
+        self.assertEqual(ff.factor_product_digits(factors), len(str(17**3 * 101)))
+        abbreviated = [{"base": "1234567890123456", "digits": 1001, "exponent": 1}]
+        self.assertEqual(ff.factor_product_digits(abbreviated), 1001)
+        self.assertIsNone(ff.factor_product_digits([]))
+
+    def test_growth_metrics_are_extracted_from_sequence_listing(self):
+        response = {"sequences": [{
+            "start": "10", "digits": 2, "length": 6,
+            "tracked": True, "end": {"kind": "open"},
+            "factors": [
+                {"base": "100000000000000000000000000001", "digits": 30,
+                 "status": "C", "exponent": 1},
+                {"base": "2", "digits": 1, "status": "P", "exponent": 3},
+            ],
+        }]}
+        row = ff.parse_walk_listing(response, 1, 30, 200)[0]
+        self.assertEqual(row["sequence_start_digits"], 2)
+        self.assertEqual(row["terminal_digits"], 33)
+        self.assertEqual(row["growth_delta_digits"], 31)
+        self.assertEqual(row["growth_per_term"], 31 / 5)
+
+    def test_growth_ranking_prioritizes_terminal_size_then_growth(self):
+        candidates = [
+            {"sequence_type": 1, "sequence_start": "10", "sequence_length": 20,
+             "terminal_digits": 100, "growth_per_term": 0.1, "min_c_digits": 70},
+            {"sequence_type": 2, "sequence_start": "20", "sequence_length": 20,
+             "terminal_digits": 80, "growth_per_term": 5.0, "min_c_digits": 75},
+            {"sequence_type": 3, "sequence_start": "30", "sequence_length": 20,
+             "terminal_digits": 80, "growth_per_term": -0.1, "min_c_digits": 77},
+        ]
+        ranked = ff.rank_candidates_by_growth(candidates)
+        self.assertEqual([row["sequence_type"] for row in ranked], [3, 2, 1])
+
+    def test_hunt_cli_is_unbounded_by_default(self):
+        args = ff.build_parser().parse_args(["hunt", "--submit", "--credit"])
+        self.assertEqual(args.max_cycles, 0)
+        self.assertEqual(args.max_candidates_per_cycle, 100)
+        self.assertFalse(hasattr(args, "max_terms"))
+
     def test_wire_target(self):
         self.assertEqual(ff.wire_target("692"), {"expr": "692"})
         self.assertEqual(ff.wire_target("id:12345"), {"id": 12345})
