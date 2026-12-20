@@ -57,7 +57,7 @@ Assert-Equal -Actual ($null -ne $sequenceEndsParserCommand) -Expected $true -Mes
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceStatus -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence status reader is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceView -ErrorAction SilentlyContinue)) -Expected $true -Message 'Read-only sequence view is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceTerms -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence term reader is exported'
-Assert-Equal -Actual ($null -ne (Get-Command Extend-FactorDbSequence -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence extension command is exported'
+Assert-Equal -Actual ($null -ne (Get-Command Invoke-FactorDbSequenceExtension -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence extension command is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Set-FactorDbSequenceTracking -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence tracking command is exported'
 
 $wireExpression = ConvertTo-FactorDbWireTarget -Start '692'
