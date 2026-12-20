@@ -50,6 +50,15 @@ def wire_target(value: str) -> dict[str, Any]:
     return {"expr": value}
 
 
+def parse_sequence_skip(value: str) -> tuple[int, str]:
+    type_text, separator, start = value.strip().partition(":")
+    if not separator or not type_text.isdecimal() or not start.strip():
+        raise ValueError(
+            f"Invalid --skip-sequence {value!r}; expected TYPE:START, e.g. 1:5926335182."
+        )
+    return int(type_text), start.strip()
+
+
 def token_path() -> Path:
     explicit = os.environ.get("FF_FACTORDB_TOKEN_FILE")
     if explicit:
@@ -881,6 +890,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     results_root = root / "results" / "sequence-frontier-python"
     output = Path(args.output_dir) if args.output_dir else results_root / "walk-discovery"
     last_attempted: dict[str, float] = {}
+    skip_sequences = {parse_sequence_skip(value) for value in args.skip_sequence}
     cycle = 0
 
     try:
@@ -908,6 +918,19 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                 before = len(candidates)
                 candidates = [row for row in candidates if row.get("sequence_tracked")]
                 print(f"Tracked-only filter: {len(candidates)} of {before} candidates.")
+            if skip_sequences:
+                before = len(candidates)
+                candidates = [
+                    row for row in candidates
+                    if (
+                        int(row["sequence_type"]),
+                        str(row["sequence_start_arg"]),
+                    ) not in skip_sequences
+                ]
+                print(
+                    f"Explicit sequence skips: removed {before - len(candidates)} "
+                    f"candidate(s); remaining={len(candidates)}."
+                )
             ranked = rank_candidates_by_growth(candidates)
             metadata["ranking"] = "sequence-first: terminal-digits, average-growth-per-term; C blockers 1d+"
 
@@ -943,8 +966,8 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                         client, sequence_type, start, root, results_root,
                         args.min_factor_digits, args.max_factor_digits, args.threads,
                         args.xover_digits, args.nfs_runtime_seconds, args.max_runtime_seconds,
-                        0, 0, True, True, args.extend_untracked,
-                        args.poll_seconds, args.wait_for_next_seconds,
+                        0, args.max_attempts_per_sequence_per_cycle, True, True,
+                        args.extend_untracked, args.poll_seconds, args.wait_for_next_seconds,
                         skip_numbers=cooldown,
                     )
                 except (FactorDbError, OSError, ValueError, RuntimeError) as exc:
@@ -1048,6 +1071,12 @@ def build_parser() -> argparse.ArgumentParser:
     hunt.add_argument("--max-shown-candidates", type=int, default=40)
     hunt.add_argument("--max-candidates-per-cycle", type=int, default=100,
                       help="0 means all ranked candidates")
+    hunt.add_argument("--max-attempts-per-sequence-per-cycle", type=int, default=10,
+                      help="0 means unlimited; otherwise yield after this many YAFU jobs")
+    hunt.add_argument(
+        "--skip-sequence", action="append", default=[], metavar="TYPE:START",
+        help="exclude this exact sequence for every hunt cycle; may be repeated",
+    )
     hunt.add_argument("--refresh-seconds", type=int, default=600)
     hunt.add_argument("--failed-cooldown-seconds", type=int, default=21600)
     hunt.add_argument("--rate-limit-wait-seconds", type=int, default=900)
