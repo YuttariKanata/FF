@@ -9,13 +9,13 @@ else
     exit 1
 fi
 
-if [[ "\${ID:-}" != "ubuntu" && "\${ID:-}" != "debian" ]]; then
-    echo "This installer currently supports Ubuntu or Debian under WSL2; found \${ID:-unknown}." >&2
+if [[ "${ID:-}" != "ubuntu" && "${ID:-}" != "debian" ]]; then
+    echo "This installer currently supports Ubuntu or Debian under WSL2; found ${ID:-unknown}." >&2
     exit 1
 fi
 
-CADO_HOME="\${CADO_NFS_HOME:-$HOME/src/cado-nfs}"
-BUILD_JOBS="\${CADO_BUILD_JOBS:-8}"
+CADO_HOME="${CADO_NFS_HOME:-$HOME/src/cado-nfs}"
+BUILD_JOBS="${CADO_BUILD_JOBS:-8}"
 
 if [[ -e "$CADO_HOME" && ! -d "$CADO_HOME/.git" ]]; then
     echo "Refusing to use $CADO_HOME because it exists and is not a Git checkout." >&2
