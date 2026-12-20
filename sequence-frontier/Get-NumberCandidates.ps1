@@ -4,6 +4,7 @@ param(
     [ValidateRange(1, 10000)][int]$MinDigits = 90,
     [ValidateRange(1, 10000)][int]$MaxDigits = 110,
     [ValidateRange(1, 50000)][int]$CountPerDigit = 3,
+    [ValidateRange(1, 5)][int]$MaxRequestAttempts = 5,
     [string]$OutputDir = ''
 )
 
@@ -52,32 +53,64 @@ foreach ($table in $tableList) {
         $percent = [math]::Floor(100 * $requestIndex / $totalRequests)
         Write-Progress -Activity 'FactorDB candidate download' -Status "$table / $digits digits ($requestIndex/$totalRequests)" -PercentComplete $percent
 
-        $response = Get-FactorDownload -Table $table -Digits $digits -Count $CountPerDigit -Random -Decimal
-        $batchRows = @(ConvertFrom-FactorDownload -Response $response -Table $table -RequestedDigits $digits -ExactDigits)
+        try {
+            $response = Get-FactorDownload -Table $table -Digits $digits -Count $CountPerDigit -Random -Decimal -MaxAttempts $MaxRequestAttempts
+            $batchRows = @(ConvertFrom-FactorDownload -Response $response -Table $table -RequestedDigits $digits -ExactDigits)
 
-        foreach ($row in $batchRows) {
-            $key = "$($row.table)|$($row.number)"
-            if ($seen.ContainsKey($key)) {
-                continue
+            foreach ($row in $batchRows) {
+                $key = "$($row.table)|$($row.number)"
+                if ($seen.ContainsKey($key)) {
+                    continue
+                }
+                $seen[$key] = $true
+                $rows.Add($row)
             }
-            $seen[$key] = $true
-            $rows.Add($row)
+
+            $partialValue = Get-FactorDbProperty -InputObject $response -Name 'partial'
+            $partial = ($null -ne $partialValue -and [bool]$partialValue)
+            $reportedCount = Get-FactorDbProperty -InputObject $response -Name 'count'
+            $requestLog.Add([PSCustomObject][ordered]@{
+                table            = $table
+                requested_digits = $digits
+                requested_count  = $CountPerDigit
+                returned_count   = $batchRows.Count
+                api_count        = $reportedCount
+                partial          = $partial
+                success          = $true
+                error            = $null
+            })
+
+            if ($partial) {
+                Write-Warning "FactorDB cut the $table / $digits-digit batch short at its time limit."
+            }
         }
+        catch {
+            $failureText = $_.Exception.ToString()
+            $statusCode = 0
+            try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
 
-        $partialValue = Get-FactorDbProperty -InputObject $response -Name 'partial'
-        $partial = ($null -ne $partialValue -and [bool]$partialValue)
-        $reportedCount = Get-FactorDbProperty -InputObject $response -Name 'count'
-        $requestLog.Add([PSCustomObject][ordered]@{
-            table            = $table
-            requested_digits = $digits
-            requested_count  = $CountPerDigit
-            returned_count   = $batchRows.Count
-            api_count        = $reportedCount
-            partial          = $partial
-        })
+            if ($statusCode -eq 429 -or $failureText -match '(?i)HTTP\s*429|returned HTTP 429') {
+                throw 'FactorDB returned HTTP 429. Candidate download stopped; wait before trying again.'
+            }
 
-        if ($partial) {
-            Write-Warning "FactorDB cut the $table / $digits-digit batch short at its time limit."
+            $transient = ($statusCode -ge 500 -and $statusCode -le 599) -or
+                ($failureText -match '(?i)response ended prematurely|ResponseEnded|underlying connection was closed|connection.*(reset|aborted)|temporarily unavailable|timed out')
+
+            if (-not $transient) {
+                throw
+            }
+
+            $requestLog.Add([PSCustomObject][ordered]@{
+                table            = $table
+                requested_digits = $digits
+                requested_count  = $CountPerDigit
+                returned_count   = 0
+                api_count        = $null
+                partial          = $false
+                success          = $false
+                error            = $_.Exception.Message
+            })
+            Write-Warning "Skipping $table / $digits-digit sample after $MaxRequestAttempts attempts: $($_.Exception.Message)"
         }
     }
 }
@@ -101,6 +134,8 @@ $document = [PSCustomObject][ordered]@{
         decimal_values  = $true
     }
     request_count   = $requestLog.Count
+    successful_request_count = @($requestLog | Where-Object success).Count
+    failed_request_count = @($requestLog | Where-Object { -not $_.success }).Count
     candidate_count = $rows.Count
     requests        = @($requestLog.ToArray())
     candidates      = @($rows.ToArray())
@@ -117,8 +152,10 @@ else {
 }
 
 Write-Host ''
-Write-Host "API requests:     $($requestLog.Count)"
-Write-Host "Unique candidates: $($rows.Count)"
+Write-Host "API requests:      $($requestLog.Count)"
+Write-Host "Successful:         $(@($requestLog | Where-Object success).Count)"
+Write-Host "Failed samples:     $(@($requestLog | Where-Object { -not $_.success }).Count)"
+Write-Host "Unique candidates:  $($rows.Count)"
 foreach ($table in $tableList) {
     $count = @($rows | Where-Object table -eq $table).Count
     Write-Host ("{0,-4} candidates: {1}" -f $table, $count)
