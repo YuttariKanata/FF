@@ -206,6 +206,7 @@ function Get-FactorDbSequences {
 function Get-FactorDbSequenceEnds {
     [CmdletBinding()]
     param(
+        [Parameter(Mandatory)]
         [ValidateRange(1, 100000)]
         [int]$Type,
 
