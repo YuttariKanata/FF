@@ -1,6 +1,29 @@
 $ErrorActionPreference = 'Stop'
 
 $modulePath = Join-Path $PSScriptRoot '..\SequenceFrontier.psm1'
+$parseTargets = @(
+    $modulePath
+    (Join-Path $PSScriptRoot '..\Get-NumberCandidates.ps1')
+    (Join-Path $PSScriptRoot '..\Get-CandidateDetails.ps1')
+    (Join-Path $PSScriptRoot '..\Invoke-CandidateFactor.ps1')
+)
+
+foreach ($parseTarget in $parseTargets) {
+    $tokens = $null
+    $parseErrors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile(
+        $parseTarget,
+        [ref]$tokens,
+        [ref]$parseErrors
+    )
+    if ($parseErrors.Count -gt 0) {
+        $details = $parseErrors | ForEach-Object {
+            '{0}:{1}: {2}' -f $_.Extent.StartLineNumber, $_.Extent.StartColumnNumber, $_.Message
+        }
+        throw ('PowerShell parser errors in ' + $parseTarget + ': ' + ($details -join [Environment]::NewLine))
+    }
+}
+
 Import-Module -Name $modulePath -Force
 
 function Assert-Equal {
