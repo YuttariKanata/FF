@@ -167,6 +167,30 @@ The report reads the local JSONL history and fetches the latest contribution row
 
 The sweep is sequential, not a background service. Run it again to continue to the next unattempted sequence blockers (or to fetch another random C-table batch in RandomC mode). Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. If the download metadata records HTTP 429, the sweep does not start any factoring or reporting; it leaves the successful prefix in the CSV and stops. Wait before using that CSV in a later run. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
 
+## Discover, choose, and walk a sequence
+
+For the workflow where you want to compare the blocking C sizes first and then choose a sequence, use:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Find-FactorDbWalkCandidates.ps1 -MaxSequenceType 144 -MinFactorDigits 30 -MaxFactorDigits 200 -MaxPagesPerType 2 -MaxTerms 10 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
+~~~
+
+The discovery script scans every type ID from 1 through `MaxSequenceType`. For each type it calls `list_sequences` with `all=true`, `end_kind=open`, and `sort=composite`; it follows the API's `next` cursor up to `MaxPagesPerType` pages. This preserves the mapping from the blocking C factor back to its exact sequence start and type. It ranks one row per sequence by the smallest eligible C factor's digit count, then by the number of sequences with eligible C factors found for that type. The table displays the type, start, current length, tracked state, and C factor sizes. Full candidate details are saved as CSV and JSON under `results/sequence-frontier/walk-discovery/`.
+
+After showing the candidate table, the script asks for a `candidate_index`. Enter an empty line to stop without walking. To inspect and save candidates without prompting, add `-NoWalk`. If you have inspected the CSV and know the row, pass `-CandidateIndex N` to select that row directly.
+
+`MaxPagesPerType` bounds discovery work. When the API has another page after the cap, the type's candidate count is marked as a lower bound. Increase this value if the sequence you want is not in the candidate file. `MaxSequenceType` is currently 144 by default; increase it when new FactorDB sequence types are added. If FactorDB returns HTTP 429, the completed prefix is saved and no walk starts.
+
+The selected sequence is passed to `Invoke-FactorDbSequenceWalk.ps1`. The walker reads the current final term, takes the smallest eligible C factor, rechecks its FactorDB status, and invokes the existing ECM-pretest / general-GNFS factor-and-report pipeline. It then rereads the sequence. If a partial factorization leaves a new C cofactor, that residual C is considered next. If the sequence is tracked, the walker waits for FactorDB to append the next term; if it is untracked, it stops unless `-ExtendUntracked` was explicitly supplied. It never calls `extend_sequence` while a C blocker remains unresolved.
+
+To walk the known type 144, start 692 sequence directly without running discovery:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSequenceWalk.ps1 -Type 144 -Start 692 -MaxTerms 10 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
+~~~
+
+Use `-NoSubmit` to test the factoring path without reporting factors. The default walk limit is 10 newly appended terms; `-MaxTerms` and `-MaxFactorAttempts` bound the run. A C that YAFU cannot split is not retried endlessly in the same walk; the script stops and preserves all run records and work directories. For an untracked sequence, `-ExtendUntracked` authorizes one-term extensions after the current frontier is completely factored.
+
 ## Follow one specific sequence
 
 To inspect the exact FactorDB sequence page represented by a type/start pair such as type 144, start 692, use the read-only snapshot command:
@@ -265,7 +289,7 @@ No network access is needed for the selection tests:
 pwsh -NoProfile -File .\sequence-frontier\tests\Test-SequenceFrontier.ps1
 ~~~
 
-The offline tests cover frontier selection, decimal-string preservation, exact digit validation, download/detail-option validation, and local factor-report validation.
+The offline tests cover frontier selection, decimal-string preservation, exact digit validation, sequence walk candidate extraction, WireTarget encoding, download/detail-option validation, and local factor-report validation.
 
 
 Use \`get_number\` with detail 2 and \`snfs=true\` to inspect the stored term, sequence/family metadata, project reservations, and available SNFS polynomials for each downloaded candidate.
