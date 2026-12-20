@@ -233,4 +233,85 @@ function Select-FactorTableFrontiers {
     return @($rows.ToArray() | Sort-Object -Property @{ Expression = 'open_digits'; Ascending = $true }, @{ Expression = 'open_count'; Ascending = $true }, @{ Expression = 'category'; Ascending = $true }, @{ Expression = 'family'; Ascending = $true })
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Select-FactorTableFrontiers
+
+function Get-FactorDownload {
+    [CmdletBinding()]
+    param(
+        [ValidateSet('C', 'CF', 'PRP', 'U', 'P')]
+        [string]$Table = 'C',
+
+        [ValidateRange(1, 10000)]
+        [int]$Digits = 100,
+
+        [ValidateRange(1, 50000)]
+        [int]$Count = 100,
+
+        [switch]$Random,
+        [switch]$RandomLast,
+        [switch]$Regular,
+        [switch]$Terms,
+        [switch]$Decimal
+    )
+
+    if ($Random -and $RandomLast) {
+        throw 'Random and RandomLast cannot be used together.'
+    }
+    if ($Terms -and $Decimal) {
+        throw 'Terms and Decimal cannot be used together.'
+    }
+
+    $params = @{
+        table  = $Table
+        digits = $Digits
+        count  = $Count
+    }
+
+    if ($Random) { $params['random'] = $true }
+    if ($RandomLast) { $params['random_last'] = $true }
+    if ($Regular) { $params['regular'] = $true }
+    if ($Terms) { $params['terms'] = $true }
+    if ($Decimal) { $params['decimal'] = $true }
+
+    return Invoke-FactorDbRpc -Method 'download' -Params $params
+}
+
+function ConvertFrom-FactorDownload {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Response,
+
+        [Parameter(Mandatory)]
+        [ValidateSet('C', 'CF', 'PRP', 'U', 'P')]
+        [string]$Table,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(1, 10000)]
+        [int]$RequestedDigits,
+
+        [switch]$ExactDigits
+    )
+
+    $numbers = @(Get-FactorDbProperty -InputObject $Response -Name 'numbers')
+    $rows = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($number in $numbers) {
+        $decimal = [string]$number
+        if ([string]::IsNullOrWhiteSpace($decimal) -or $decimal -notmatch '\A[0-9]+\z') {
+            throw "FactorDB download returned a non-decimal value: '$decimal'. Request decimal=true."
+        }
+        if ($ExactDigits -and $decimal.Length -ne $RequestedDigits) {
+            throw "FactorDB returned a $($decimal.Length)-digit value for an exact $RequestedDigits-digit request."
+        }
+
+        $rows.Add([PSCustomObject][ordered]@{
+            table  = $Table
+            digits = $decimal.Length
+            number = $decimal
+        })
+    }
+
+    return @($rows.ToArray())
+}
+
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, ConvertFrom-FactorDownload, Select-FactorTableFrontiers
