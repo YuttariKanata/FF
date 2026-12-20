@@ -321,6 +321,10 @@ foreach ($item in $selected) {
         $submittedEcm = [System.Collections.Generic.List[object]]::new()
         foreach ($find in $ecmFinds) {
             if ($factorization.factors -notcontains $find.factor) { continue }
+            if ($find.stage -ne 1) {
+                Write-Warning "Skipping ECM stage $($find.stage) metadata for $($find.factor): YAFU did not provide a concrete B2 bound."
+                continue
+            }
 
             try {
                 $ecmReport = Submit-FactorDbEcmFind -Factor $find.factor -Param $find.param -Sigma $find.sigma -B1 $find.b1
