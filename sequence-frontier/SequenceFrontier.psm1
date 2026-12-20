@@ -203,6 +203,21 @@ function Get-FactorDbSequences {
 }
 
 
+function ConvertTo-FactorDbWireTarget {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Start
+    )
+
+    $value = $Start.Trim()
+    if ($value -match '\Aid:([0-9]+)\z') {
+        return @{ id = [long]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture) }
+    }
+    return @{ expr = $value }
+}
+
 function Get-FactorDbSequenceStatus {
     [CmdletBinding()]
     param(
@@ -215,7 +230,7 @@ function Get-FactorDbSequenceStatus {
     )
 
     return Invoke-FactorDbRpc -Method 'sequence_status' -Params @{
-        start = $Start
+        start = (ConvertTo-FactorDbWireTarget -Start $Start)
         type = $Type
     }
 }
@@ -279,7 +294,7 @@ function Get-FactorDbSequenceTerms {
     }
 }
 
-function Extend-FactorDbSequence {
+function Invoke-FactorDbSequenceExtension {
     [CmdletBinding(SupportsShouldProcess)]
     param(
         [Parameter(Mandatory)]
@@ -892,4 +907,4 @@ function Submit-FactorDbEcmFind {
     }
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceStatus, Get-FactorDbSequenceView, Get-FactorDbSequenceTerms, Extend-FactorDbSequence, Set-FactorDbSequenceTracking, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
+Export-ModuleMember -Function ConvertTo-FactorDbWireTarget, Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceStatus, Get-FactorDbSequenceView, Get-FactorDbSequenceTerms, Invoke-FactorDbSequenceExtension, Set-FactorDbSequenceTracking, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
