@@ -199,4 +199,13 @@ catch {
 }
 Assert-Equal -Actual $wrongFactorRejected -Expected $true -Message 'Non-divisor rejected before submission'
 
-Write-Host 'All SequenceFrontier selection, download, and detail tests passed.' -ForegroundColor Green
+$trivialFactorRejected = $false
+try {
+    Test-FactorDbFactorList -Number '77' -Factors @('77')
+}
+catch {
+    $trivialFactorRejected = $true
+}
+Assert-Equal -Actual $trivialFactorRejected -Expected $true -Message 'Whole-number factor rejected'
+
+Write-Host 'All SequenceFrontier and FactorDB reporting tests passed.' -ForegroundColor Green
