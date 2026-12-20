@@ -38,7 +38,7 @@ Because \(C\mid K_{244}\),
 
 This gives CADO-NFS an explicit SNFS polynomial pair instead of asking a generic polynomial selector to rediscover the special form.
 
-The algebraic polynomial \(f\) is monic, primitive, and irreducible over \(\mathbb Q\). Its discriminant is \(-1024\), with signature \((r_1,r_2)=(2,1)\). The rational polynomial \(g\) is linear.
+The algebraic polynomial \\(f\\) is monic and primitive. It is irreducible over \\(\\mathbb Q\\), since \\(f(x+1)=x^4+4x^3+8x^2+8x+2\\) is Eisenstein at 2. Its discriminant is \\(-1024\\), with signature \\((r_1,r_2)=(2,1)\\). The rational polynomial \\(g\\) is linear.
 
 Every odd prime divisor \(p\) of \(K_n\) also satisfies
 
