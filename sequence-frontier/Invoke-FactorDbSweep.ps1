@@ -218,6 +218,13 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
             if (-not $entry.sequence_types.Contains($typeText)) {
                 $entry.sequence_types.Add($typeText)
             }
+            $betterType = (-not [bool]$candidate.sequence_type_limited -and [bool]$entry.sequence_type_limited) -or
+                ([bool]$candidate.sequence_type_limited -eq [bool]$entry.sequence_type_limited -and [int]$candidate.sequence_type_count -lt [int]$entry.sequence_type_count)
+            if ($betterType) {
+                $entry.sequence_type = [int]$candidate.sequence_type
+                $entry.sequence_type_count = [int]$candidate.sequence_type_count
+                $entry.sequence_type_limited = [bool]$candidate.sequence_type_limited
+            }
         }
 
         $rankedCandidates = @($candidateByNumber.Values | Sort-Object @{ Expression = { if ($_.sequence_type_limited) { 1 } else { 0 } } }, @{ Expression = { [int]$_.sequence_type_count } }, @{ Expression = { [int]$_.digits } }, @{ Expression = { [int]$_.sequence_type } })
@@ -396,6 +403,9 @@ foreach ($i in $indices) {
         digits = $digits
         number = $number
         sequence_type = [string]$row.sequence_type
+        sequence_types = [string]$row.sequence_types
+        sequence_type_count = [string]$row.sequence_type_count
+        sequence_type_limited = [string]$row.sequence_type_limited
         sequence_category = [string]$row.sequence_category
         sequence_position = [string]$row.sequence_position
         sequence_start = [string]$row.sequence_start
