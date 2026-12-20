@@ -729,6 +729,9 @@ def build_parser() -> argparse.ArgumentParser:
     rank.add_argument("--input-json", required=True)
     rank.add_argument("--output-dir")
     rank.add_argument("--max-shown-candidates", type=int, default=60)
+    rank.add_argument("--walk", action="store_true", help="select and walk a candidate after ranking")
+    rank.add_argument("--candidate-index", type=int, help="walk this ranked candidate without prompting")
+    add_walk_args(rank)
     rank.set_defaults(run=cmd_rank)
 
     walk = sub.add_parser("walk", help="walk a known sequence type/start pair")
@@ -805,6 +808,22 @@ def cmd_rank(args: argparse.Namespace) -> int:
     print(f"Ranked {len(ranked)} saved candidates by original start-value digit count.")
     print_candidates(ranked, args.max_shown_candidates)
     print(f"\nCSV:  {csv_path}\nJSON: {json_path}")
+    if not args.walk:
+        return 0
+    selected = args.candidate_index
+    if selected is None:
+        entered = input("\nEnter candidate_index to walk (blank to stop): ").strip()
+        if not entered:
+            return 0
+        if not entered.isdecimal():
+            raise ValueError("candidate_index must be a positive integer.")
+        selected = int(entered)
+    if selected < 1 or selected > len(ranked):
+        raise ValueError(f"candidate_index must be in 1..{len(ranked)}.")
+    row = ranked[selected - 1]
+    print(f"Selected type {row['sequence_type']}, start {row['sequence_start_arg']}, "
+          f"start digits={row['start_digits']}, blocker C={row['min_c_digits']} digits.")
+    run_walk_from_args(args, int(row["sequence_type"]), str(row["sequence_start_arg"]))
     return 0
 
 
