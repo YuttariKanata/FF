@@ -711,7 +711,161 @@ def save_attempt(results_root: Path, data: dict[str, Any]) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"attempt-{stamp()}-{data['digits']}d.json"
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # Keep YAFU artifacts only when its process was interrupted or timed out.
+    yafu = data.get("yafu")
+    if isinstance(yafu, dict) and yafu.get("completed_normally") is True:
+        factorization_root = (results_root / "factorization").resolve()
+        work_text = yafu.get("work_directory")
+        work = Path(work_text).resolve() if work_text else None
+        try:
+            if work is not None and work.exists():
+                if not work.is_relative_to(factorization_root) or work == factorization_root:
+                    raise ValueError(f"Refusing to remove work directory outside factorization/: {work}")
+                shutil.rmtree(work)
+                parent = work.parent
+                while parent != factorization_root and parent.is_relative_to(factorization_root):
+                    try:
+                        parent.rmdir()
+                    except OSError:
+                        break
+                    parent = parent.parent
+            yafu["artifacts_retained"] = False
+            for key in ("work_directory", "stdout", "stderr", "factor_output", "yafu_log"):
+                yafu.pop(key, None)
+        except (OSError, ValueError) as exc:
+            yafu["artifacts_retained"] = True
+            yafu["cleanup_error"] = str(exc)
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Attempt record: {path}")
+
+
+def prune_discovery_snapshots(directory: Path, keep: int = 1, apply: bool = True) -> list[Path]:
+    """Remove old candidate CSV/JSON pairs, retaining the newest JSON snapshots."""
+    if keep < 0:
+        raise ValueError("keep must be non-negative")
+    if not directory.is_dir():
+        return []
+    snapshots = sorted(
+        directory.glob("walk-candidates-*.json"),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
+    retained = {item.stem for item in snapshots[:keep]}
+    obsolete = [
+        item for pattern in ("walk-candidates-*.json", "walk-candidates-*.csv")
+        for item in directory.glob(pattern)
+        if item.stem not in retained
+    ]
+    if apply:
+        for item in obsolete:
+            item.unlink(missing_ok=True)
+    return obsolete
+
+
+def directory_size(path: Path) -> int:
+    if path.is_file():
+        return path.stat().st_size
+    if not path.is_dir():
+        return 0
+    total = 0
+    for item in path.rglob("*"):
+        try:
+            if item.is_file():
+                total += item.stat().st_size
+        except OSError:
+            continue
+    return total
+
+
+def cleanup_results(
+    results_root: Path, keep_discovery_snapshots: int = 1, apply: bool = False
+) -> dict[str, Any]:
+    """Plan or apply cleanup while preserving interrupted and unrecorded YAFU jobs."""
+    results_root = results_root.expanduser().resolve()
+    factorization_root = results_root / "factorization"
+    attempts_root = results_root / "attempts"
+    completed_work: set[Path] = set()
+    preserved_incomplete = 0
+
+    if attempts_root.is_dir():
+        for record_path in attempts_root.glob("attempt-*.json"):
+            try:
+                record = json.loads(record_path.read_text(encoding="utf-8-sig"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            yafu = record.get("yafu") if isinstance(record, dict) else None
+            if not isinstance(yafu, dict):
+                continue
+            work_text = yafu.get("work_directory")
+            if not work_text:
+                continue
+            work = Path(work_text).expanduser().resolve()
+            if not work.is_relative_to(factorization_root) or work == factorization_root:
+                continue
+            if yafu.get("completed_normally") is True:
+                completed_work.add(work)
+            else:
+                preserved_incomplete += 1
+
+    work_to_remove = sorted(
+        (work for work in completed_work if work.exists()),
+        key=lambda item: str(item),
+    )
+    discovery_dir = results_root / "walk-discovery"
+    old_snapshots = prune_discovery_snapshots(
+        discovery_dir, keep=keep_discovery_snapshots, apply=False
+    )
+    work_bytes = sum(directory_size(work) for work in work_to_remove)
+    snapshot_bytes = sum(directory_size(item) for item in old_snapshots)
+
+    if apply:
+        for work in work_to_remove:
+            shutil.rmtree(work)
+            parent = work.parent
+            while parent != factorization_root and parent.is_relative_to(factorization_root):
+                try:
+                    parent.rmdir()
+                except OSError:
+                    break
+                parent = parent.parent
+        prune_discovery_snapshots(
+            discovery_dir, keep=keep_discovery_snapshots, apply=True
+        )
+
+    return {
+        "work_directories": len(work_to_remove),
+        "work_bytes": work_bytes,
+        "snapshots": len(old_snapshots),
+        "snapshot_bytes": snapshot_bytes,
+        "preserved_incomplete": preserved_incomplete,
+        "applied": apply,
+    }
+
+
+def cmd_cleanup(args: argparse.Namespace) -> int:
+    root = Path(__file__).resolve().parents[2]
+    results_root = (
+        Path(args.results_dir).expanduser()
+        if args.results_dir else root / "results" / "sequence-frontier-python"
+    )
+    result = cleanup_results(
+        results_root, args.keep_discovery_snapshots, apply=args.apply
+    )
+    action = "Removed" if args.apply else "Would remove"
+    print(
+        f"{action}: {result['work_directories']} completed YAFU work directories "
+        f"({result['work_bytes'] / (1024 ** 2):.1f} MiB), "
+        f"{result['snapshots']} old discovery files "
+        f"({result['snapshot_bytes'] / (1024 ** 2):.1f} MiB)."
+    )
+    print(
+        f"Preserved interrupted/unrecorded YAFU jobs; "
+        f"attempt records with incomplete YAFU runs={result['preserved_incomplete']}."
+    )
+    if not args.apply:
+        print("Dry run only. Add --apply to delete the listed data.")
+    return 0
 
 
 def walk_sequence(
@@ -1031,7 +1185,12 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                 print(f"Candidates: {len(ranked)}; source={snapshot_path.name}")
             else:
                 csv_path, json_path = save_discovery(ranked, metadata, output)
+                removed = prune_discovery_snapshots(
+                    output, keep=args.keep_discovery_snapshots, apply=True
+                )
                 print(f"Candidates: {len(ranked)}; saved {csv_path.name} and {json_path.name}")
+                if removed:
+                    print(f"Pruned {len(removed)} older discovery snapshot file(s).")
             print_candidates(ranked, args.max_shown_candidates)
 
             processed = 0
@@ -1179,6 +1338,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-refresh", action="store_true",
         help="reuse --reuse-discovery for every cycle; live per-sequence checks still run",
     )
+    hunt.add_argument("--keep-discovery-snapshots", type=int, default=1,
+                      help="retain this many newest JSON/CSV snapshot pairs after each refresh")
     hunt.add_argument("--refresh-seconds", type=int, default=600)
     hunt.add_argument("--failed-cooldown-seconds", type=int, default=21600)
     hunt.add_argument("--rate-limit-wait-seconds", type=int, default=900)
@@ -1186,6 +1347,14 @@ def build_parser() -> argparse.ArgumentParser:
     hunt.add_argument("--output-dir")
     add_walk_args(hunt, include_limits=False, min_factor_digits=80)
     hunt.set_defaults(run=cmd_hunt)
+
+    cleanup = sub.add_parser(
+        "cleanup", help="remove completed YAFU artifacts and old discovery snapshots"
+    )
+    cleanup.add_argument("--results-dir")
+    cleanup.add_argument("--keep-discovery-snapshots", type=int, default=1)
+    cleanup.add_argument("--apply", action="store_true", help="perform deletions; default is dry-run")
+    cleanup.set_defaults(run=cmd_cleanup)
 
     leaderboard = sub.add_parser(
         "leaderboard", help="show FactorDB factor counts, points, and pending credits"
