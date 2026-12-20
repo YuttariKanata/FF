@@ -202,6 +202,106 @@ function Get-FactorDbSequences {
     return Invoke-FactorDbRpc -Method 'list_sequences' -Params $params
 }
 
+
+function Get-FactorDbSequenceEnds {
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, 100000)]
+        [int]$Type,
+
+        [ValidateRange(1, 10000)]
+        [int]$MinDigits = 1,
+
+        [ValidateRange(0, 10000)]
+        [int]$MaxDigits = 0,
+
+        [ValidateRange(1, 50000)]
+        [int]$Count = 1000
+    )
+
+    if ($MaxDigits -gt 0 -and $MaxDigits -lt $MinDigits) {
+        throw 'MaxDigits must be zero (unbounded) or greater than or equal to MinDigits.'
+    }
+
+    $params = @{
+        type = $Type
+        min_digits = $MinDigits
+        max_digits = $MaxDigits
+        count = $Count
+        random = $false
+    }
+
+    return Invoke-FactorDbRpc -Method 'download_seq_ends' -Params $params
+}
+
+function ConvertFrom-FactorDbSequenceEnds {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Response,
+
+        [ValidateRange(1, 100000)]
+        [int]$Type,
+
+        [ValidateRange(1, 10000)]
+        [int]$MinDigits = 1,
+
+        [ValidateRange(0, 10000)]
+        [int]$MaxDigits = 0,
+
+        [ValidateRange(1, 50000)]
+        [int]$Count = 1000
+    )
+
+    if ($MaxDigits -gt 0 -and $MaxDigits -lt $MinDigits) {
+        throw 'MaxDigits must be zero (unbounded) or greater than or equal to MinDigits.'
+    }
+
+    $numbers = @(Get-FactorDbProperty -InputObject $Response -Name 'numbers')
+    $reportedCount = Get-FactorDbProperty -InputObject $Response -Name 'count'
+    if ($null -eq $reportedCount) {
+        $reportedCount = $numbers.Count
+    }
+    $isLimited = [bool](Get-FactorDbProperty -InputObject $Response -Name 'limited') -or
+        ($Count -gt 0 -and $numbers.Count -ge $Count)
+
+    $rows = [System.Collections.Generic.List[object]]::new()
+    foreach ($numberValue in $numbers) {
+        $number = [string]$numberValue
+        # The API may return compact expressions for simple forms. This workflow
+        # intentionally keeps decimal C values only; expression candidates are
+        # better handled by the dedicated special-form/SNFS workflow.
+        if ($number -notmatch '\A[0-9]+\z') {
+            continue
+        }
+
+        $digits = $number.Length
+        if ($digits -lt $MinDigits -or ($MaxDigits -gt 0 -and $digits -gt $MaxDigits)) {
+            continue
+        }
+
+        $rows.Add([PSCustomObject][ordered]@{
+            table = 'C'
+            digits = $digits
+            number = $number
+            sequence_type = $Type
+            sequence_types = [string]$Type
+            sequence_type_count = [int]$reportedCount
+            sequence_type_limited = $isLimited
+            sequence_category = ''
+            sequence_position = ''
+            sequence_start = ''
+            sequence_start_id = ''
+            sequence_length = ''
+            sequence_end = 'open'
+            factor_exponent = 1
+            factor_id = ''
+        })
+    }
+
+    return @($rows.ToArray())
+}
+
 function ConvertFrom-FactorDbSequenceListing {
     [CmdletBinding()]
     param(
