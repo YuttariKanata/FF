@@ -220,7 +220,7 @@ def factor_product_digits(factors: list[dict[str, Any]]) -> int | None:
         parsed.append((base, digits, exponent))
 
     # Exact multiplication avoids rounding when the product is close to a power of ten.
-    if exact and upper_digits <= 20000:
+    if exact and upper_digits <= 4000:
         product = 1
         for base, _, exponent in parsed:
             product *= int(base) ** exponent
@@ -816,6 +816,10 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                 time.sleep(args.rate_limit_wait_seconds)
                 continue
 
+            if not args.extend_untracked:
+                before = len(candidates)
+                candidates = [row for row in candidates if row.get("sequence_tracked")]
+                print(f"Tracked-only filter: {len(candidates)} of {before} candidates.")
             ranked = rank_candidates_by_growth(candidates)
             metadata["ranking"] = "terminal-digits, average-growth-per-term, blocker-size"
             csv_path, json_path = save_discovery(ranked, metadata, output)
@@ -913,7 +917,7 @@ def build_parser() -> argparse.ArgumentParser:
     login = sub.add_parser("login", help="log in and save the API token with Windows DPAPI")
     login.set_defaults(run=cmd_login)
 
-    discover = sub.add_parser("discover", help="discover and rank sequences by blocking C size")
+    discover = sub.add_parser("discover", help="discover and rank sequences by terminal size and growth")
     discover.add_argument("--max-sequence-type", type=int, default=144)
     discover.add_argument("--priority", choices=("blocker-size", "start-digits", "easy-growth"), default="easy-growth")
     discover.add_argument("--page-size", type=int, default=500)
@@ -925,7 +929,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_walk_args(discover)
     discover.set_defaults(run=cmd_discover)
 
-    rank = sub.add_parser("rank", help="re-rank a saved discovery JSON by original start-value size")
+    rank = sub.add_parser("rank", help="re-rank a saved discovery JSON by its growth profile")
     rank.add_argument("--input-json", required=True)
     rank.add_argument("--output-dir")
     rank.add_argument("--max-shown-candidates", type=int, default=60)
@@ -1033,7 +1037,7 @@ def cmd_rank(args: argparse.Namespace) -> int:
     ranked_metadata["ranked_from"] = str(input_path)
     output_dir = Path(args.output_dir).expanduser() if args.output_dir else input_path.parent
     csv_path, json_path = save_discovery(ranked, ranked_metadata, output_dir)
-    print(f"Ranked {len(ranked)} saved candidates by original start-value digit count.")
+    print(f"Ranked {len(ranked)} saved candidates by {args.priority}.")
     print_candidates(ranked, args.max_shown_candidates)
     print(f"\nCSV:  {csv_path}\nJSON: {json_path}")
     if not args.walk:
@@ -1050,7 +1054,9 @@ def cmd_rank(args: argparse.Namespace) -> int:
         raise ValueError(f"candidate_index must be in 1..{len(ranked)}.")
     row = ranked[selected - 1]
     print(f"Selected type {row['sequence_type']}, start {row['sequence_start_arg']}, "
-          f"start digits={row['start_digits']}, blocker C={row['min_c_digits']} digits.")
+          f"terminal N={row.get('terminal_digits', '?')} digits, "
+          f"growth={row.get('growth_per_term', '?')} digits/term, "
+          f"blocker C={row['min_c_digits']} digits.")
     run_walk_from_args(args, int(row["sequence_type"]), str(row["sequence_start_arg"]))
     return 0
 
