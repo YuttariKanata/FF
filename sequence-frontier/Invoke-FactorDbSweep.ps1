@@ -1,0 +1,325 @@
+[CmdletBinding()]
+param(
+    [string]$InputCsv = '',
+
+    [ValidateRange(1, 10000)]
+    [int]$MinDigits = 90,
+
+    [ValidateRange(1, 10000)]
+    [int]$MaxDigits = 110,
+
+    [ValidateRange(1, 50000)]
+    [int]$CountPerDigit = 3,
+
+    [ValidateRange(1, 10000)]
+    [int]$MaxCandidates = 5,
+
+    [ValidateRange(1, 16)]
+    [int]$Threads = 8,
+
+    [ValidateRange(60, 86400)]
+    [int]$MaxRuntimeSeconds = 1800,
+
+    [ValidateRange(60, 86400)]
+    [int]$NfsRuntimeSeconds = 900,
+
+    [ValidateRange(1, 10000)]
+    [int]$XoverDigits = 89,
+
+    [switch]$NoSubmit,
+    [switch]$NoCredit,
+    [switch]$RetryPreviouslyAttempted,
+    [switch]$StopOnError
+)
+
+$ErrorActionPreference = 'Stop'
+
+if ($MaxDigits -lt $MinDigits) {
+    throw 'MaxDigits must be greater than or equal to MinDigits.'
+}
+
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$modulePath = Join-Path $PSScriptRoot 'SequenceFrontier.psm1'
+Import-Module -Name $modulePath -Force
+
+$resultsRoot = if ($env:FF_RESULTS_DIR) { $env:FF_RESULTS_DIR } else { Join-Path $repoRoot 'results' }
+$autoDir = Join-Path $resultsRoot 'sequence-frontier\auto-sweep'
+New-Item -ItemType Directory -Force -Path $autoDir | Out-Null
+$historyPath = Join-Path $autoDir 'history.jsonl'
+
+if ([string]::IsNullOrWhiteSpace($InputCsv)) {
+    $downloadScript = Join-Path $PSScriptRoot 'Get-NumberCandidates.ps1'
+    & $downloadScript -Tables C -MinDigits $MinDigits -MaxDigits $MaxDigits -CountPerDigit $CountPerDigit
+
+    $candidateFile = Get-ChildItem -LiteralPath (Join-Path $repoRoot 'results\sequence-frontier') -Filter 'number-candidates-*.csv' -File |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if ($null -eq $candidateFile) {
+        throw 'Candidate download completed without producing a CSV file.'
+    }
+    $InputCsv = $candidateFile.FullName
+}
+else {
+    $InputCsv = (Resolve-Path -LiteralPath $InputCsv).Path
+}
+
+$rows = @(Import-Csv -LiteralPath $InputCsv)
+if ($rows.Count -eq 0) {
+    throw "Candidate CSV is empty: $InputCsv"
+}
+
+$seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+if ((Test-Path -LiteralPath $historyPath) -and -not $RetryPreviouslyAttempted) {
+    foreach ($line in Get-Content -LiteralPath $historyPath) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        try {
+            $old = $line | ConvertFrom-Json
+            if (-not [string]::IsNullOrWhiteSpace([string]$old.number)) {
+                [void]$seen.Add([string]$old.number)
+            }
+        }
+        catch {
+            Write-Warning 'Ignoring one malformed line in auto-sweep history.'
+        }
+    }
+}
+
+$pool = [System.Collections.Generic.List[object]]::new()
+for ($i = 0; $i -lt $rows.Count; $i++) {
+    $row = $rows[$i]
+    $number = [string]$row.number
+    $table = [string]$row.table
+    $digits = 0
+    if (-not [int]::TryParse([string]$row.digits, [ref]$digits)) { continue }
+    if ($table -ne 'C' -or $digits -lt $MinDigits -or $digits -gt $MaxDigits) { continue }
+    if ($number -notmatch '^[0-9]+$' -or $number.Length -ne $digits) { continue }
+    if ($seen.Contains($number)) { continue }
+
+    $pool.Add([PSCustomObject]@{
+        candidate_index = $i + 1
+        table = $table
+        digits = $digits
+        number = $number
+    })
+}
+
+if ($pool.Count -eq 0) {
+    Write-Host 'No unattempted C candidates remain in this CSV.'
+    return
+}
+
+$take = [math]::Min($MaxCandidates, $pool.Count)
+$selected = @($pool.ToArray() | Get-Random -Count $take)
+$credit = -not $NoCredit
+
+Write-Host "FactorDB automatic sweep"
+Write-Host "Source: $InputCsv"
+Write-Host "Candidates selected: $($selected.Count)"
+Write-Host "YAFU: $Threads threads; NFS cap=$NfsRuntimeSeconds s; total cap=$MaxRuntimeSeconds s"
+Write-Host "FactorDB submission: $(if ($NoSubmit) { 'disabled (dry run)' } else { 'enabled' })"
+Write-Host "Factor credit requested: $credit"
+Write-Host "History: $historyPath"
+
+function Get-YafuFactorization {
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string]$Number
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return $null
+    }
+
+    $target = [System.Numerics.BigInteger]::Parse($Number, [Globalization.CultureInfo]::InvariantCulture)
+    foreach ($line in Get-Content -LiteralPath $Path) {
+        $parts = @($line.Trim() -split '/')
+        if ($parts.Count -lt 2 -or $parts[0] -ne $Number) { continue }
+
+        $factors = [System.Collections.Generic.List[string]]::new()
+        $remaining = $target
+        foreach ($factorText in $parts[1..($parts.Count - 1)]) {
+            if ($factorText -notmatch '^[0-9]+$') {
+                throw "YAFU factor output contains a non-decimal factor: '$factorText'."
+            }
+            $factor = [System.Numerics.BigInteger]::Parse($factorText, [Globalization.CultureInfo]::InvariantCulture)
+            if ($factor -le [System.Numerics.BigInteger]::One -or $factor -gt $remaining) {
+                throw "YAFU factor output contains an invalid factor: '$factorText'."
+            }
+            $remainder = [System.Numerics.BigInteger]::Zero
+            $quotient = [System.Numerics.BigInteger]::DivRem($remaining, $factor, [ref]$remainder)
+            if (-not $remainder.IsZero) {
+                throw "YAFU factor $factorText does not divide the remaining cofactor."
+            }
+            $factors.Add($factorText)
+            $remaining = $quotient
+        }
+
+        if ($factors.Count -gt 0) {
+            return [PSCustomObject][ordered]@{
+                factors = @($factors.ToArray())
+                remaining_cofactor = $remaining.ToString([Globalization.CultureInfo]::InvariantCulture)
+                complete = $remaining.IsOne
+            }
+        }
+    }
+
+    return $null
+}
+
+function Get-YafuEcmFinds {
+    param([string]$Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path) -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return @()
+    }
+
+    $log = Get-Content -LiteralPath $Path -Raw
+    $pattern = '(?im)^\s*prp\d+\s*=\s*(?<factor>[0-9]+)\s+\(curve\s+(?<curve>\d+)\s+stg(?<stage>\d+)\s+B1=(?<b1>\d+)\s+sigma=(?<sigma>\d+)\s+thread=\d+\)'
+    $matches = [regex]::Matches($log, $pattern)
+    $finds = [System.Collections.Generic.List[object]]::new()
+    foreach ($match in $matches) {
+        $finds.Add([PSCustomObject][ordered]@{
+            factor = $match.Groups['factor'].Value
+            curve = [int]$match.Groups['curve'].Value
+            stage = [int]$match.Groups['stage'].Value
+            b1 = [long]$match.Groups['b1'].Value
+            sigma = $match.Groups['sigma'].Value
+            param = 1
+            parameterization = 'GMP-ECM 7 default'
+        })
+    }
+    return @($finds.ToArray())
+}
+
+$runnerPath = Join-Path $PSScriptRoot 'Invoke-CandidateFactor.ps1'
+$completed = 0
+
+foreach ($item in $selected) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $number = [string]$item.number
+    $candidateIndex = [int]$item.candidate_index
+    $digits = [int]$item.digits
+
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $recordPath = Join-Path $autoDir "candidate-$stamp-$($number.Substring(0, [math]::Min(12, $number.Length))).json"
+    $record = [ordered]@{
+        schema_version = 1
+        started_at = (Get-Date).ToString('o')
+        input_csv = $InputCsv
+        candidate_index = $candidateIndex
+        digits = $digits
+        number = $number
+        state = 'running'
+        factorization = $null
+        factor_report = $null
+        ecm_reports = @()
+        error = $null
+        elapsed_seconds = $null
+        record_path = $recordPath
+    }
+
+    try {
+        Write-Host ''
+        Write-Host "[$($completed + 1)/$($selected.Count)] $digits digits, CSV row $candidateIndex"
+
+        $current = Get-FactorNumberDetails -Number $number -Detail 0
+        $currentStatus = [string](Get-FactorDbProperty -InputObject $current -Name 'status')
+        if ($currentStatus -ne 'C') {
+            $record.state = 'skipped-current-status'
+            $record.current_status = $currentStatus
+            Write-Host "Skipped: FactorDB status is '$currentStatus', not C."
+            continue
+        }
+
+        & $runnerPath -InputCsv $InputCsv -CandidateIndex $candidateIndex -Mode GNFS -Threads $Threads -XoverDigits $XoverDigits -NfsRuntimeSeconds $NfsRuntimeSeconds -MaxRuntimeSeconds $MaxRuntimeSeconds
+
+        $numberTag = $number.Substring(0, [math]::Min(12, $number.Length))
+        $targetTag = 'candidate-{0:D4}-{1}d-{2}' -f $candidateIndex, $digits, $numberTag
+        $workDir = Join-Path (Join-Path $resultsRoot 'sequence-frontier\factorization') (Join-Path $targetTag 'GNFS')
+        $yafuResultFile = Get-ChildItem -LiteralPath $workDir -Filter 'yafu-result-*.json' -File |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+
+        if ($null -eq $yafuResultFile) {
+            throw "YAFU did not produce a result JSON in $workDir."
+        }
+
+        $yafuResult = Get-Content -LiteralPath $yafuResultFile.FullName -Raw | ConvertFrom-Json
+        $factorization = Get-YafuFactorization -Path ([string]$yafuResult.factor_output) -Number $number
+        if ($null -eq $factorization) {
+            $record.state = if ($yafuResult.completed_normally) { 'no-factor-found' } else { 'runtime-limit-no-factor-output' }
+            $record.yafu_result = $yafuResultFile.FullName
+            Write-Host 'No verified factorization was written by YAFU.' -ForegroundColor Yellow
+            continue
+        }
+
+        $record.factorization = $factorization
+        $record.yafu_result = $yafuResultFile.FullName
+
+        if ($NoSubmit) {
+            $record.state = 'dry-run-factorization-verified'
+            Write-Host "Verified factors: $($factorization.factors -join ' × ')"
+            Write-Host "Remaining cofactor: $($factorization.remaining_cofactor)"
+            continue
+        }
+
+        $factorReport = Submit-FactorDbFactors -Number $number -Factors ([string[]]$factorization.factors) -Credit:$credit
+        $record.factor_report = $factorReport
+        Write-Host "FactorDB factor report status: $($factorReport.response.status)" -ForegroundColor Green
+
+        $ecmFinds = @(Get-YafuEcmFinds -Path ([string]$yafuResult.yafu_log))
+        $submittedEcm = [System.Collections.Generic.List[object]]::new()
+        foreach ($find in $ecmFinds) {
+            if ($factorization.factors -notcontains $find.factor) { continue }
+
+            try {
+                $ecmReport = Submit-FactorDbEcmFind -Factor $find.factor -Param $find.param -Sigma $find.sigma -B1 $find.b1
+                $entry = [PSCustomObject][ordered]@{
+                    find = $find
+                    report = $ecmReport
+                    submitted = [bool]$ecmReport.response.ok
+                }
+                $submittedEcm.Add($entry)
+                if ($entry.submitted) {
+                    Write-Host "ECM find recorded: $($find.factor) (B1=$($find.b1), sigma=$($find.sigma))" -ForegroundColor Green
+                }
+                else {
+                    Write-Warning "FactorDB did not accept ECM metadata for $($find.factor): $($ecmReport.response.error)"
+                }
+            }
+            catch {
+                $submittedEcm.Add([PSCustomObject][ordered]@{
+                    find = $find
+                    submitted = $false
+                    error = $_.Exception.Message
+                })
+                Write-Warning "ECM metadata was not recorded for $($find.factor): $_"
+            }
+        }
+
+        $record.ecm_reports = @($submittedEcm.ToArray())
+        $record.state = 'submitted'
+    }
+    catch {
+        $record.state = 'error'
+        $record.error = $_.Exception.ToString()
+        Write-Warning "Candidate failed: $_"
+        if ($StopOnError) {
+            throw
+        }
+    }
+    finally {
+        $timer.Stop()
+        $record.elapsed_seconds = [math]::Round($timer.Elapsed.TotalSeconds, 3)
+        $record.finished_at = (Get-Date).ToString('o')
+        $record | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $recordPath -Encoding utf8
+        ($record | ConvertTo-Json -Depth 30 -Compress) | Add-Content -LiteralPath $historyPath -Encoding utf8
+        [void]$seen.Add($number)
+        $completed++
+        Write-Host "Run record: $recordPath"
+    }
+}
+
+Write-Host ''
+Write-Host "Sweep finished. Attempted $completed candidate(s)."
+Write-Host "History: $historyPath"
