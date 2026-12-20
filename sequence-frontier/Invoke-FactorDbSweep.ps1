@@ -11,10 +11,10 @@ param(
     [ValidateRange(1, 100000)]
     [int]$SequenceType = 1,
 
-    [ValidateRange(1, 100000)]
+    [ValidateRange(1, 500)]
     [int]$MaxSequenceType = 144,
 
-    [ValidateRange(1, 50000)]
+    [ValidateRange(1, 5000)]
     [int]$SequencePerTypeCount = 500,
 
     [ValidateRange(1, 500)]
@@ -137,17 +137,27 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
         $typeSummaries = [System.Collections.Generic.List[object]]::new()
         $unsupportedTypes = [System.Collections.Generic.List[int]]::new()
         $nonDecimalCount = 0
+        $scanRateLimited = $false
+        $scanError = $null
+        $lastScannedType = 0
 
         Write-Host 'Scanning FactorDB sequence types...' -ForegroundColor Cyan
         Write-Host "Type IDs=1..$MaxSequenceType; blocker digits=$MinDigits..$MaxDigits; per-type cap=$SequencePerTypeCount"
         Write-Host 'Priority: exact rarer types first, then shorter blockers.'
 
         for ($type = 1; $type -le $MaxSequenceType; $type++) {
+            $lastScannedType = $type
             try {
                 $sequenceEndResponse = Get-FactorDbSequenceEnds -Type $type -MinDigits $MinDigits -MaxDigits $MaxDigits -Count $SequencePerTypeCount
             }
             catch {
                 $message = $_.Exception.Message
+                if ($message -match '(?i)HTTP 429|rate limit') {
+                    $scanRateLimited = $true
+                    $scanError = $message
+                    Write-Warning "FactorDB rate limit reached while scanning type $type. The completed prefix will be saved; no factoring will start."
+                    break
+                }
                 if ($message -match '(?i)(unknown|invalid|unsupported|not found).{0,40}(sequence )?type|(sequence )?type.{0,40}(unknown|invalid|unsupported|not found)') {
                     $unsupportedTypes.Add($type)
                     continue
@@ -267,6 +277,10 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
             scan = [PSCustomObject][ordered]@{
                 types_with_blockers = $typeSummaries.Count
                 unsupported_type_ids = @($unsupportedTypes.ToArray())
+                types_scanned_through = $lastScannedType
+                scan_complete = -not $scanRateLimited
+                rate_limited = $scanRateLimited
+                scan_error = $scanError
                 raw_decimal_candidate_rows = $rawSequenceCandidates.Count
                 unique_candidates_before_history = $candidateByNumber.Count
                 non_decimal_expressions_skipped = $nonDecimalCount
@@ -282,6 +296,10 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
         Write-Host "Skipped compact expressions: $nonDecimalCount; unsupported type IDs: $($unsupportedTypes.Count)"
         Write-Host "Rare-sequence candidates saved: $candidateFile"
         Write-Host "Sequence metadata saved: $metadataPath"
+        if ($scanRateLimited) {
+            Write-Warning "Partial scan saved to '$candidateFile'. No factorization or reporting was started. Process the saved CSV explicitly after the rate limit clears."
+            return
+        }
         $InputCsv = $candidateFile
     }
     else {
