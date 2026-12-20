@@ -43,7 +43,7 @@ function Get-FactorDbApiToken {
 
     $tokenPath = [Environment]::GetEnvironmentVariable('FF_FACTORDB_TOKEN_FILE', [EnvironmentVariableTarget]::Process)
     if ([string]::IsNullOrWhiteSpace($tokenPath)) {
-        $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+        $localAppData = $env:LOCALAPPDATA
         if ([string]::IsNullOrWhiteSpace($localAppData)) {
             return $null
         }
@@ -472,7 +472,7 @@ function Submit-FactorDbEcmFind {
         [ValidatePattern('^[0-9]+$')]
         [string]$Factor,
 
-        [ValidateSet(0, 1, 2, 3)]
+        [ValidateRange(0, 3)]
         [int]$Param = 1,
 
         [Parameter(Mandatory)]
