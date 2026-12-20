@@ -807,17 +807,76 @@ def walk_sequence(
     return attempted_numbers
 
 
+def print_account_leaderboard(client: FactorDbClient, contribution_limit: int = 1000) -> None:
+    """Display counted-factor counts/points separately from submitted credits."""
+    identity = client.call("whoami", {"session": client.token or ""})
+    if not identity.get("found") or identity.get("uid") is None:
+        raise FactorDbError("FactorDB whoami did not identify the saved API token.")
+
+    uid = int(identity["uid"])
+    label = identity.get("fullname") or identity.get("login") or str(uid)
+    print(f"FactorDB account: {label} (uid={uid})")
+    try:
+        account = client.call("factor_account", {"uid": uid})
+    except FactorDbError as exc:
+        print(f"Factor leaderboard: no counted factors yet, or account summary unavailable ({exc}).")
+    else:
+        all_time = account.get("all") or {}
+        counts = [int(x) for x in all_time.get("n", [])]
+        points = [float(x) for x in all_time.get("p", [])]
+        bands = ("P30-39", "P40-49", "P50-59", "P60-79", "P80+")
+        print(
+            f"All-time factor leaderboard: rank={all_time.get('rank', '?')}, "
+            f"counts={sum(counts)}, points={sum(points):.1f}, "
+            f"largest={all_time.get('largest', '?')} digits"
+        )
+        for i, band in enumerate(bands):
+            n = counts[i] if i < len(counts) else 0
+            p = points[i] if i < len(points) else 0.0
+            print(f"  {band:7} count={n:5} points={p:10.1f}")
+        recent = account.get("recent")
+        if isinstance(recent, dict):
+            recent_n = sum(int(x) for x in recent.get("n", []))
+            recent_p = sum(float(x) for x in recent.get("p", []))
+            print(
+                f"Last 4 weeks: rank={recent.get('rank', '?')}, "
+                f"counts={recent_n}, points={recent_p:.1f}"
+            )
+        print(f"Leaderboard snapshot: {account.get('built', '?')}")
+
+    ledger = client.call(
+        "contributions",
+        {"limit": max(1, min(int(contribution_limit), 1000))}
+    )
+    rows = ledger.get("rows") or []
+    counted = sum(row.get("counted") is True for row in rows)
+    excluded = sum(row.get("counted") is False for row in rows)
+    pending = sum(row.get("counted") is None for row in rows)
+    print(
+        f"Credit ledger: total={ledger.get('total', '?')}, loaded={len(rows)}, "
+        f"counted={counted}, pending={pending}, excluded={excluded}"
+    )
+
+
+def cmd_leaderboard(args: argparse.Namespace) -> int:
+    client = FactorDbClient()
+    if not client.token:
+        raise FactorDbError("No FactorDB token is loaded. Run the login command first.")
+    print_account_leaderboard(client, args.contribution_limit)
+    return 0
+
+
 def cmd_hunt(args: argparse.Namespace) -> int:
-    """Continuously discover easy-growth sequences and walk their current frontiers."""
+    """Continuously prioritize sequence growth while requesting factor credits."""
     if not args.submit or not args.credit:
         raise ValueError("hunt requires both --submit and --credit.")
     client = FactorDbClient()
     if not client.token:
         raise FactorDbError("No FactorDB token is loaded. Run the login command first.")
-    # This account-only method confirms that the saved token is accepted.
-    account_check = client.call("contributions", {"limit": 1})
-    if not isinstance(account_check, dict) or "rows" not in account_check:
-        raise FactorDbError("FactorDB authentication could not be verified via contributions.")
+    identity = client.call("whoami", {"session": client.token})
+    if not identity.get("found") or identity.get("uid") is None:
+        raise FactorDbError("FactorDB authentication could not be verified via whoami.")
+    print_account_leaderboard(client, 1000)
 
     root = Path(__file__).resolve().parents[2]
     results_root = root / "results" / "sequence-frontier-python"
@@ -851,7 +910,8 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                 candidates = [row for row in candidates if row.get("sequence_tracked")]
                 print(f"Tracked-only filter: {len(candidates)} of {before} candidates.")
             ranked = rank_candidates_by_growth(candidates)
-            metadata["ranking"] = "terminal-digits, average-growth-per-term, blocker-size"
+            metadata["ranking"] = "sequence-first: terminal-digits, average-growth-per-term; C blockers 1d+"
+
             csv_path, json_path = save_discovery(ranked, metadata, output)
             print(f"Candidates: {len(ranked)}; saved {csv_path.name} and {json_path.name}")
             print_candidates(ranked, args.max_shown_candidates)
@@ -906,6 +966,10 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                 f"next_refresh={args.refresh_seconds}s.",
                 flush=True,
             )
+            try:
+                print_account_leaderboard(client, 1000)
+            except FactorDbError as exc:
+                print(f"Leaderboard refresh failed: {exc}", flush=True)
             if args.max_cycles > 0 and cycle >= args.max_cycles:
                 return 0
             time.sleep(args.refresh_seconds)
@@ -924,8 +988,11 @@ def cmd_login(_: argparse.Namespace) -> int:
     return 0
 
 
-def add_walk_args(parser: argparse.ArgumentParser, include_limits: bool = True) -> None:
-    parser.add_argument("--min-factor-digits", type=int, default=30)
+def add_walk_args(
+    parser: argparse.ArgumentParser, include_limits: bool = True,
+    min_factor_digits: int = 30,
+) -> None:
+    parser.add_argument("--min-factor-digits", type=int, default=min_factor_digits)
     parser.add_argument("--max-factor-digits", type=int, default=200)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--xover-digits", type=int, default=89)
@@ -987,8 +1054,14 @@ def build_parser() -> argparse.ArgumentParser:
     hunt.add_argument("--rate-limit-wait-seconds", type=int, default=900)
     hunt.add_argument("--max-cycles", type=int, default=0, help="0 means run forever")
     hunt.add_argument("--output-dir")
-    add_walk_args(hunt, include_limits=False)
+    add_walk_args(hunt, include_limits=False, min_factor_digits=1)
     hunt.set_defaults(run=cmd_hunt)
+
+    leaderboard = sub.add_parser(
+        "leaderboard", help="show FactorDB factor counts, points, and pending credits"
+    )
+    leaderboard.add_argument("--contribution-limit", type=int, default=1000)
+    leaderboard.set_defaults(run=cmd_leaderboard)
     return parser
 
 
