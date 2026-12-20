@@ -152,7 +152,13 @@ $jsonPath = Join-Path $outputDir "walk-candidates-$stamp.json"
 $csvRows = [System.Collections.Generic.List[object]]::new()
 for ($i = 0; $i -lt $ranked.Count; $i++) {
     $candidate = $ranked[$i]
-    $blockerSummary = @($candidate.blockers | Sort-Object digits, number | ForEach-Object { "{0}d:{1}" -f $_.digits, $_.number }) -join '; '
+    $blockerSummary = @(
+        $candidate.blockers | Sort-Object digits, number | ForEach-Object {
+            $number = [string]$_.number
+            $preview = if ($number.Length -gt 28) { $number.Substring(0, 16) + '...' + $number.Substring($number.Length - 8) } else { $number }
+            "{0}d:{1}" -f $_.digits, $preview
+        }
+    ) -join '; '
 
     $csvRows.Add([PSCustomObject][ordered]@{
         candidate_index = $i + 1
