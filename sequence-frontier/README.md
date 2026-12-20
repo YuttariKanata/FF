@@ -95,6 +95,8 @@ pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90
 
 The default is five candidates per run. Candidates are sampled in random order from the downloaded CSV. Each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use -RetryPreviouslyAttempted to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
 
+At the end of each run, the sweep automatically prints the result for only the candidates selected in that run. The immediate report_factors response field credited and the contribution ledger counted status are shown separately. Use -NoSummary to suppress this final lookup.
+
 To backfill a run that has already been factored and reported, point the sweep at the original candidate CSV and its 1-based row. The saved YAFU result and log are reused; if FactorDB already says FF, factor submission is skipped and any matching ECM discovery is still reported:
 
 ~~~powershell
@@ -123,7 +125,7 @@ Print an aggregate report for all recorded runs, including submitted/complete fa
 pwsh -NoProfile -File .\sequence-frontier\Get-FactorDbSweepSummary.ps1
 ~~~
 
-The report reads the local JSONL history and fetches the latest contribution rows using the saved FactorDB token. Per-run credit matching uses the parent digit count and decimal prefix; unmatched rows are shown as unknown rather than assumed to be uncredited. Use `-NoContributions` for an offline history-only summary.
+The report reads the local JSONL history and fetches the latest contribution rows using the saved FactorDB token. Per-run credit matching uses the parent digit count and decimal prefix; missing rows are shown as unconfirmed rather than zero-credit. Use `-NoContributions` for an offline history-only summary.
 
 The sweep is sequential, not a background service. Run it again to download another random candidate batch. Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. If the download metadata records HTTP 429, the sweep does not start any factoring or reporting; it leaves the successful prefix in the CSV and stops. Wait before using that CSV in a later run. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
 
