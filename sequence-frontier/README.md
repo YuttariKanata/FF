@@ -87,27 +87,29 @@ For a 90–110 digit target, 25 curves at B1=250,000 is only an initial ECM tria
 
 ## Automatic factoring and FactorDB reporting
 
-For a batch workflow, use the automatic sweep. **The default source is now FactorDB's open sequences**, not a random C-table sample. It lists sequences, extracts their unresolved C/U factors, runs the ordinary YAFU factor(N) path with generic GNFS enabled, validates the factors with exact BigInteger division, and submits verified factors with report_factors.
+For a batch workflow, use the automatic sweep. **The default source is now `RareSequences`**: it scans FactorDB sequence types, collects open-sequence blocking composites, and prioritizes types with fewer blockers in the requested digit range. Within equally rare types, shorter composites come first. The selected numbers go through the existing YAFU factor(N) path with generic GNFS enabled, exact BigInteger factor validation, and optional FactorDB submission.
 
 ~~~powershell
-pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90 -MaxDigits 110 -SequenceCategory 0 -SequenceSort length -SequenceDirection asc -SequencePoolSize 100 -MaxSequences 5000 -MaxCandidates 5 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 30 -MaxDigits 89 -MaxSequenceType 144 -SequencePerTypeCount 500 -SequencePoolSize 100 -MaxCandidates 5 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
 ~~~
 
-The default sequence query matches the FactorDB CLI example's main filters: type 1 (aliquot), category 0, open sequences. `SequenceCategory=0` covers sequence starts up to 1,000. `SequenceSort=length -SequenceDirection asc` processes the shortest recorded sequences first. For each sequence, the sweep examines its terminal term's factorization and keeps only factors whose FactorDB status is C or U. Repeated blockers shared by multiple sequences are deduplicated; the first (shortest-sequence) occurrence supplies the sequence metadata.
+`RareSequences` uses FactorDB's `download_seq_ends` API once per sequence-type ID. The current default scans IDs 1 through 144 (type 144 is included). FactorDB's API does not currently expose a sequence-type catalogue/list method, so this is a bounded ID scan rather than a server-provided exhaustive type list. Increase `MaxSequenceType` when FactorDB adds higher IDs. IDs that the API explicitly reports as unsupported are skipped; transport errors and HTTP 429 stop the scan.
 
-The sequence-specific parameters are:
+`MinDigits` and `MaxDigits` filter the blocking composite itself, not the sequence start or the full terminal term. The defaults are 30–89 digits. `SequencePerTypeCount` caps the number downloaded per type (default 500). Types whose returned count is below that cap and is not marked limited have an exact count for this range; they are ranked ahead of capped / lower-bound types. For each number, the CSV and JSON retain all sequence-type IDs that supplied it. Repeated numbers across types are factored only once, with the rarest exact source type as the primary sort key.
 
-- `SequenceCategory`: starting-number category; 0 is starts up to 1,000. Use -1 to omit the category filter.
-- `SequenceType`: sequence type; 1 is aliquot.
-- `SequenceSort`: `length` (sequence length), `start`, `driver`, or `composite`. With `length asc`, shortest sequences come first. With `composite asc`, sequences are ordered by the digit count of their blocking composite, smallest first.
-- `SequencePoolSize`: maximum number of distinct C/U blockers saved for selection.
-- `MaxSequences`: maximum sequence rows inspected; results are paged using `SequencePageSize` (maximum 500).
+The API may return compact algebraic expressions instead of decimal strings. `RareSequences` deliberately skips those expressions and keeps decimal candidates only, so this route stays on the general-number GNFS path rather than introducing expression/SNFS handling. Before YAFU starts, every candidate is rechecked through `get_number`; only numbers still in FactorDB status `C` are sent to the factor runner. This includes residual C factors that appear as blockers of a sequence whose full terminal term has status CF.
 
-`MinDigits` and `MaxDigits` apply to the **blocking composite factor**, not the sequence's starting number or the total aliquot term. `MaxCandidates` is the maximum number of blockers actually sent to YAFU in the current run. In sequence mode, the selected blockers retain the API's sort order; they are not randomized. Each blocker is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use `-RetryPreviouslyAttempted` to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
+`SequencePoolSize` is the maximum number of distinct, unattempted candidates saved for selection. `MaxCandidates` is the maximum number actually sent to YAFU. Candidate order is deterministic: exact rarest type first, then shortest blocker; capped types follow exact-count types. Each integer is attempted only once according to `results/sequence-frontier/auto-sweep/history.jsonl`; use `-RetryPreviouslyAttempted` to include prior numbers again. If a prior YAFU result exists, it is reused.
+
+To use the previous single-type `list_sequences` strategy, select `-Source Sequences` explicitly. This still accepts `-SequenceType`, `-SequenceCategory`, `-SequenceSort`, `-SequenceDirection`, `-SequencePoolSize`, and `-MaxSequences`. For example, to inspect type 144 only:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -Source Sequences -SequenceType 144 -SequenceCategory -1 -MinDigits 30 -MaxDigits 89 -SequencePoolSize 100 -MaxSequences 5000 -MaxCandidates 5 -Threads 8
+~~~
 
 For the previous random C-table workflow, opt in explicitly with `-Source RandomC`. Only in that mode, `CountPerDigit` means the number requested for each exact digit length. For example, 90–110 digits with `CountPerDigit=3` asks for up to 63 candidates, and `MaxCandidates=5` then limits the number actually factored.
 
-Both sources save a decimal candidate CSV and a JSON metadata file under `results/sequence-frontier/`. The sequence metadata records the sequence start, sequence length, end kind, and the blocker exponent / FactorDB id, so results can be traced back to the sequence that supplied them.
+All sources save a decimal candidate CSV and a JSON metadata file under `results/sequence-frontier/`. `RareSequences` metadata records the scanned type range, counts and capped/limited status per type, unsupported type IDs, duplicate-source type IDs, and skipped compact-expression count. The legacy `Sequences` source records the sequence start, length, end kind, and blocker exponent / FactorDB ID.
 
 At the end of each run, the sweep automatically prints the result for only the candidates selected in that run. `CreditedResponse` preserves the raw `report_factors` response field `credited`. `LeaderboardCounted`, `LeaderboardExcluded`, and `LeaderboardPending` are separate counts derived from `contributions.rows[].counted`. The API defines `contributions` as the account's credited factor contributions; its `counted` field only says whether each contribution counts for the factor leaderboards. Therefore, `counted=false` does **not** mean the factor was not credited to the account. Use `-NoSummary` to suppress the final lookup.
 
@@ -119,7 +121,7 @@ pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -Source Rando
 
 In `RandomC` mode, candidates are sampled in random order from the downloaded CSV. `CountPerDigit` is the number of random C-table candidates requested for each exact digit length. For example, with `MinDigits=90`, `MaxDigits=110`, and `CountPerDigit=3`, the downloader asks for up to three C-table numbers at each of the 21 digit lengths: at most 63 candidates. `MaxCandidates` then limits the number sent to YAFU (five in the example). The sweep uses the FactorDB `download` method with `table=C`, exact `digits`, `count=CountPerDigit`, `random=true`, and `decimal=true`.
 
-For either source, each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use `-RetryPreviouslyAttempted` to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
+For every source, each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use `-RetryPreviouslyAttempted` to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
 
 At the end of each run, the sweep automatically prints the result for only the candidates selected in that run. `CreditedResponse` preserves the raw `report_factors` response field `credited`. `LeaderboardCounted`, `LeaderboardExcluded`, and `LeaderboardPending` are separate counts derived from `contributions.rows[].counted`. The API defines `contributions` as the account's credited factor contributions; its `counted` field only says whether each contribution counts for the factor leaderboards. Therefore, `counted=false` does **not** mean the factor was not credited to the account. Use `-NoSummary` to suppress the final lookup.
 
