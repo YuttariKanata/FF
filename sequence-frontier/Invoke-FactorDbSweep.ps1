@@ -562,8 +562,8 @@ foreach ($item in $selected) {
                 end = $item.sequence_end
                 factor_exponent = $item.factor_exponent
                 factor_id = $item.factor_id
-                sort = $SequenceSort
-                direction = $SequenceDirection
+                sort = if ($Source -eq 'RareSequences') { 'rarest type then digits' } else { $SequenceSort }
+                direction = if ($Source -eq 'RareSequences') { 'asc' } else { $SequenceDirection }
             }
         } else { $null }
         state = 'running'
