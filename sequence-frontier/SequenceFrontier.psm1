@@ -406,6 +406,7 @@ function Test-FactorDbFactorList {
         $Number,
         [Globalization.CultureInfo]::InvariantCulture
     )
+    $firstFactor = $true
 
     foreach ($factorText in $Factors) {
         if ($factorText -notmatch '^[0-9]+$') {
@@ -416,8 +417,8 @@ function Test-FactorDbFactorList {
             $factorText,
             [Globalization.CultureInfo]::InvariantCulture
         )
-        if ($factor -le [System.Numerics.BigInteger]::One -or $factor -gt $remaining) {
-            throw "Factor is outside the valid range for the remaining cofactor: $factorText."
+        if ($factor -le [System.Numerics.BigInteger]::One -or $factor -gt $remaining -or ($firstFactor -and $factor -eq $remaining)) {
+            throw "Factor is outside the valid nontrivial range for the remaining cofactor: $factorText."
         }
 
         $remainder = [System.Numerics.BigInteger]::Zero
@@ -426,6 +427,7 @@ function Test-FactorDbFactorList {
             throw "Factor $factorText does not divide the remaining cofactor."
         }
         $remaining = $quotient
+        $firstFactor = $false
     }
 
     return [PSCustomObject][ordered]@{
