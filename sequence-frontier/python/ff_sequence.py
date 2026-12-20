@@ -639,7 +639,7 @@ def walk_sequence(
 def cmd_login(_: argparse.Namespace) -> int:
     user = input("FactorDB username: ").strip()
     password = getpass.getpass("FactorDB password: ")
-    result = FactorDbClient(token=None).call("login", {"user": user, "pass": password})
+    result = FactorDbClient(token="").call("login", {"user": user, "pass": password})
     if not result.get("ok") or not result.get("token"):
         raise FactorDbError(f"FactorDB login failed: {result.get('error', result)}")
     print(f"Token saved: {save_token(str(result['token']))}")
@@ -670,8 +670,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     discover = sub.add_parser("discover", help="discover and rank sequences by blocking C size")
     discover.add_argument("--max-sequence-type", type=int, default=144)
-    discover.add_argument("--min-factor-digits", type=int, default=30)
-    discover.add_argument("--max-factor-digits", type=int, default=200)
     discover.add_argument("--page-size", type=int, default=500)
     discover.add_argument("--max-pages-per-type", type=int, default=2)
     discover.add_argument("--max-shown-candidates", type=int, default=40)
