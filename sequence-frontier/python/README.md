@@ -30,6 +30,25 @@ Remove --no-walk to select a candidate interactively. Use --candidate-index N to
 select one directly. If HTTP 429 interrupts discovery, the partial snapshot is saved
 but no walk starts.
 
+### Re-rank an existing discovery without calling FactorDB again
+
+The default ranking sorts by the size of the blocking C factor. To prioritize
+sequences whose original start value has fewer decimal digits, use the JSON snapshot
+already saved by a discovery run:
+
+~~~powershell
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py rank --input-json .\results\sequence-frontier-python\walk-discovery\walk-candidates-20261220-201121.json
+~~~
+
+This reads the saved candidate data locally; it does not make FactorDB requests or
+start factorization. The output is a new CSV/JSON pair in the same directory, sorted
+by start-value digit count, then by the numeric start value, then by blocking C size.
+Rows with a non-decimal start expression are placed last because their start-value
+digit count cannot be inferred from the displayed expression.
+
+For future discovery runs, add --priority start-digits to sort the live scan by
+original start-value digit count from the outset.
+
 ## Walk a known sequence
 
 ~~~powershell
