@@ -137,4 +137,23 @@ catch {
 }
 Assert-Equal -Actual $invalidModeRejected -Expected $true -Message 'Conflicting download modes rejected before network access'
 
-Write-Host 'All SequenceFrontier selection and download tests passed.' -ForegroundColor Green
+
+$snfsDetailRejected = $false
+try {
+    Get-FactorNumberDetails -Number '123456789' -Detail 1 -IncludeSnfs
+}
+catch {
+    $snfsDetailRejected = $true
+}
+Assert-Equal -Actual $snfsDetailRejected -Expected $true -Message 'SNFS lookup requires detail level 2'
+
+$invalidNumberRejected = $false
+try {
+    Get-FactorNumberDetails -Number '12345+1' -Detail 2 -IncludeSnfs
+}
+catch {
+    $invalidNumberRejected = $true
+}
+Assert-Equal -Actual $invalidNumberRejected -Expected $true -Message 'Number lookup accepts decimal strings only'
+
+Write-Host 'All SequenceFrontier selection, download, and detail tests passed.' -ForegroundColor Green
