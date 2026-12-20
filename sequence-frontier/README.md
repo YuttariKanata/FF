@@ -87,6 +87,8 @@ For a 90–110 digit target, 25 curves at B1=250,000 is only an initial ECM tria
 
 ## Automatic factoring and FactorDB reporting
 
+The rare-sequence scan shows a progress bar and a short console update every five type IDs. After discovery it prints the best-ranked candidate preview and the selected candidate table. During YAFU, a progress bar shows elapsed time and the latest available stdout line; a console update is printed every ten seconds. The parent sweep then prints the exact locally verified factors, FactorDB status, and the immediate `credited` response.
+
 For a batch workflow, use the automatic sweep. **The default source is now `RareSequences`**: it scans FactorDB sequence types, collects open-sequence blocking composites, and prioritizes types with fewer blockers in the requested digit range. Within equally rare types, shorter composites come first. The selected numbers go through the existing YAFU factor(N) path with generic GNFS enabled, exact BigInteger factor validation, and optional FactorDB submission.
 
 ~~~powershell
@@ -165,7 +167,104 @@ The report reads the local JSONL history and fetches the latest contribution row
 
 The sweep is sequential, not a background service. Run it again to continue to the next unattempted sequence blockers (or to fetch another random C-table batch in RandomC mode). Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. If the download metadata records HTTP 429, the sweep does not start any factoring or reporting; it leaves the successful prefix in the CSV and stops. Wait before using that CSV in a later run. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
 
-## Inspect candidate details before factoring
+## Follow one specific sequence
+
+To inspect the exact FactorDB sequence page represented by a type/start pair such as type 144, start 692, use the read-only snapshot command:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Show-FactorDbSequence.ps1 -Type 144 -Start 692
+~~~
+
+It calls `sequence_status` and `sequence_view` with `extend=false`, prints whether the sequence is open, tracked, and ready to extend, and saves the full response as JSON. It does not create terms or change tracking.
+
+FactorDB distinguishes tracked and untracked sequences. A tracked sequence advances automatically when its blocking composite is fully factored. An untracked sequence advances only when someone calls `extend_sequence` or uses the sequence page's Extend action. For type 144, a start of 692 is within the documented start threshold for tracking other sequence types, but tracking still requires an account with the required FactorDB permission. Check `tracked` in the snapshot before expecting automatic advancement.
+
+The module now exposes guarded commands for direct sequence operations. First load it into the current PowerShell session:
+
+~~~powershell
+Import-Module .\sequence-frontier\SequenceFrontier.psm1 -Force
+Get-FactorDbSequenceStatus -Start 692 -Type 144 | Format-List
+~~~
+
+Preview an explicit one-term extension without sending a write request:
+
+~~~powershell
+Extend-FactorDbSequence -Start 692 -Type 144 -Steps 1 -WhatIf
+~~~
+
+To actually extend an untracked sequence, run the same command without `-WhatIf`, but only after `can_extend` is true:
+
+~~~powershell
+Extend-FactorDbSequence -Start 692 -Type 144 -Steps 1
+~~~
+
+Tracking itself is also a write operation. Preview it first; enabling it changes FactorDB's tracking state and may extend the sequence immediately:
+
+~~~powershell
+Set-FactorDbSequenceTracking -Start 692 -Type 144 -Track $true -WhatIf
+~~~
+
+
+
+Use \`get_number\` with detail 2 and \`snfs=true\` to inspect the stored term, sequence/family metadata, project reservations, and available SNFS polynomials for each downloaded candidate.
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-CandidateDetails.ps1
+~~~
+
+By default this reads the newest \`number-candidates-*.csv\` and inspects every row. To inspect a specific file or a small prefix:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-CandidateDetails.ps1 -InputCsv .\results\sequence-frontier\number-candidates-20261220-140139.csv -MaxCandidates 10
+~~~
+
+The output JSON retains the complete read-only API responses. The CSV is a compact summary for sorting by family membership, project metadata, and SNFS polynomial availability. Each lookup is paced by the same 650 ms request limiter. If FactorDB returns HTTP 429, the script stops and saves the completed prefix.
+
+## Inspect neighboring members of a family
+
+Use the generic get_family wrapper after choosing a family expression:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-FamilyMembers.ps1 -Expression '2^n-1' -Start 100 -Count 20 -IncludeFactors
+~~~
+
+Expression is the family expression understood by FactorDB's get_family method. Start is the first index. If the returned object has next, use that value as the next Start to continue.
+
+The complete API response is retained in the JSON output. The CSV provides a compact member summary.
+
+## FactorDB request handling
+
+- Uses the JSON-RPC endpoint https://factordb.com/rpc.
+- Sends a distinct User-Agent: FF-SequenceFrontier/0.1.
+- Waits at least 650 ms between requests from one process.
+- Stops immediately on HTTP 429. Do not retry rapidly; wait before making another request.
+- Retries only transient transport/server errors, with bounded delays.
+- Reads FF_FACTORDB_API_TOKEN from the current PowerShell process environment, or the Windows DPAPI token saved by Set-FactorDbToken.ps1.
+
+For example, an API token can be provided for the current PowerShell session without putting it in a source file:
+
+~~~powershell
+$env:FF_FACTORDB_API_TOKEN = 'your-token'
+~~~
+
+## Safety and scope
+
+The discovery and download scripts are read-only. The automatic sweep is the explicit write path: it calls report_factors only after checking the proposed factors by exact integer division, and calls report_ecm only for a matching probable-prime ECM factor with the recorded curve metadata. FactorDB independently verifies all reports. The scripts do not generate arbitrary new candidate IDs; they start from FactorDB's existing C table.
+
+FactorDB says that stored IDs are permanent and that clients should not bulk-create arbitrary generated numbers. The sweep therefore uses existing database candidates rather than generating broad batches such as b^n-k.
+
+A frontier is a candidate lead, not an ownership claim. Before spending substantial compute on sequence-frontier items, inspect the number's current record, check project reservations, and inspect any available SNFS polynomial.
+
+## Local tests
+
+No network access is needed for the selection tests:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\tests\Test-SequenceFrontier.ps1
+~~~
+
+The offline tests cover frontier selection, decimal-string preservation, exact digit validation, download/detail-option validation, and local factor-report validation.
+
 
 Use \`get_number\` with detail 2 and \`snfs=true\` to inspect the stored term, sequence/family metadata, project reservations, and available SNFS polynomials for each downloaded candidate.
 
