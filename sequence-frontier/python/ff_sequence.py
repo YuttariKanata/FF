@@ -512,15 +512,17 @@ def save_discovery(
 
 
 def print_candidates(candidates: list[dict[str, Any]], limit: int) -> None:
-    print("\n #   Type    EndN  Growth/term  Start              Len Track  MinC  C sizes")
+    print("\n #   Type    EndN  Growth/term  Start              Len Track  MinC  MaxPts  C sizes")
     for i, row in enumerate(candidates[:limit], 1):
         sizes = ",".join(str(x["digits"]) for x in sorted(row["blockers"], key=lambda x: x["digits"]))
         terminal = str(row.get("terminal_digits") or "?")
         growth = row.get("growth_per_term")
         growth_text = f"{float(growth):.3f}" if growth is not None else "?"
+        max_points = float(row.get("credit_point_ceiling") or 0.0)
         print(f"{i:3} {row['sequence_type']:5} {terminal:>7} {growth_text:>12} "
               f"{row['sequence_start'][:18]:>18} {str(row.get('sequence_length') or ''):>5} "
-              f"{str(row['sequence_tracked']):>5} {row['min_c_digits']:5}  {sizes}")
+              f"{str(row['sequence_tracked']):>5} {row['min_c_digits']:5} "
+              f"{max_points:7.1f}  {sizes}")
 
 
 def latest_terms(view: dict[str, Any]) -> list[dict[str, Any]]:
