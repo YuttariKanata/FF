@@ -177,6 +177,8 @@ pwsh -NoProfile -File .\sequence-frontier\Show-FactorDbSequence.ps1 -Type 144 -S
 
 It calls `sequence_status` and `sequence_view` with `extend=false`, prints whether the sequence is open, tracked, and ready to extend, and saves the full response as JSON. It does not create terms or change tracking.
 
+`Start` is encoded using FactorDB's tagged target-object form: a decimal value such as `692` becomes `{"expr":"692"}`. To pass a stored FactorDB ID instead, use the explicit form `-Start 'id:12345'`.
+
 FactorDB distinguishes tracked and untracked sequences. A tracked sequence advances automatically when its blocking composite is fully factored. An untracked sequence advances only when someone calls `extend_sequence` or uses the sequence page's Extend action. For type 144, a start of 692 is within the documented start threshold for tracking other sequence types, but tracking still requires an account with the required FactorDB permission. Check `tracked` in the snapshot before expecting automatic advancement.
 
 The module now exposes guarded commands for direct sequence operations. First load it into the current PowerShell session:
