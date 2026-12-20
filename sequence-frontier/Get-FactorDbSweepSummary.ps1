@@ -60,8 +60,12 @@ foreach ($r in $submitted) {
     $prefixLength = [math]::Min(24, $parentPreview.Length)
     $prefix = $parentPreview.Substring(0, $prefixLength)
     $matched = @($contributionRows | Where-Object {
-        ([int](Get-FactorDbProperty -InputObject $_ -Name 'parent_digits') -eq [int]$r.digits) -and
-        ([string](Get-FactorDbProperty -InputObject $_ -Name 'parent_preview')).StartsWith($prefix, [StringComparison]::Ordinal)
+        $parentDigitsValue = Get-FactorDbProperty -InputObject $_ -Name 'parent_digits'
+        $parentPreviewValue = Get-FactorDbProperty -InputObject $_ -Name 'parent_preview'
+        ($null -ne $parentDigitsValue) -and
+        ([int]$parentDigitsValue -eq [int]$r.digits) -and
+        (-not [string]::IsNullOrEmpty([string]$parentPreviewValue)) -and
+        ([string]$parentPreviewValue).StartsWith($prefix, [StringComparison]::Ordinal)
     })
     $counted = @($matched | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $true }).Count
     $notCounted = @($matched | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $false }).Count
@@ -97,7 +101,11 @@ Write-Host "Recorded runs: $($records.Count)"
 Write-Host "Submitted factorizations: $($submitted.Count)"
 Write-Host "Complete factorizations: $($complete.Count)"
 Write-Host "Verified factors reported: $totalFactors"
-Write-Host "Accepted ECM reports: $( @($submitted | ForEach-Object { @($_.ecm_reports | Where-Object { $_.submitted -eq $true }).Count } | Measure-Object -Sum).Sum )"
+$acceptedEcm = 0
+foreach ($r in $submitted) {
+    $acceptedEcm += @($r.ecm_reports | Where-Object { $_.submitted -eq $true }).Count
+}
+Write-Host "Accepted ECM reports: $acceptedEcm"
 
 if ($summary.Count -gt 0) {
     Write-Host ''
