@@ -572,17 +572,27 @@ function ConvertFrom-FactorDbWalkListing {
             }
 
             $number = [string](Get-FactorDbProperty -InputObject $factor -Name 'base')
+            $digitsValue = Get-FactorDbProperty -InputObject $factor -Name 'digits'
+            if ($null -eq $digitsValue) {
+                if ($number -notmatch '\A[0-9]+\z') {
+                    continue
+                }
+                $digits = $number.Length
+            }
+            else {
+                $digits = [int]$digitsValue
+            }
+
+            # FactorDB abbreviates very large factor bases (base + tail + digits).
+            # Apply the requested digit window before requiring a full decimal base.
+            if ($digits -lt $MinDigits -or $digits -gt $MaxDigits) {
+                continue
+            }
             if ($number -notmatch '\A[0-9]+\z') {
                 continue
             }
-
-            $digitsValue = Get-FactorDbProperty -InputObject $factor -Name 'digits'
-            $digits = if ($null -eq $digitsValue) { $number.Length } else { [int]$digitsValue }
             if ($digits -ne $number.Length) {
-                throw "Sequence listing factor digit count mismatch for type $Type."
-            }
-            if ($digits -lt $MinDigits -or $digits -gt $MaxDigits) {
-                continue
+                throw "Sequence listing returned an abbreviated base inside the requested digit range for type $Type (digits=$digits, base_length=$($number.Length))."
             }
 
             $exponentValue = Get-FactorDbProperty -InputObject $factor -Name 'exponent'
