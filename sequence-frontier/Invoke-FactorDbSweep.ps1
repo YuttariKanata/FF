@@ -148,7 +148,7 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
             }
             catch {
                 $message = $_.Exception.Message
-                if ($message -match '(?i)(unknown|invalid|unsupported|not found).{0,40}sequence type|sequence type.{0,40}(unknown|invalid|unsupported|not found)') {
+                if ($message -match '(?i)(unknown|invalid|unsupported|not found).{0,40}(sequence )?type|(sequence )?type.{0,40}(unknown|invalid|unsupported|not found)') {
                     $unsupportedTypes.Add($type)
                     continue
                 }
@@ -347,8 +347,8 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
                 type = $SequenceType
                 category = $SequenceCategory
                 end_kind = 'open'
-                sort = if ($Source -eq 'RareSequences') { 'rarest type then digits' } else { $SequenceSort }
-                direction = if ($Source -eq 'RareSequences') { 'asc' } else { $SequenceDirection }
+                sort = $SequenceSort
+                direction = $SequenceDirection
                 min_blocker_digits = $MinDigits
                 max_blocker_digits = $MaxDigits
                 max_sequences_scanned = $MaxSequences
