@@ -680,6 +680,7 @@ def walk_sequence(
     xover_digits: int, nfs_seconds: int, max_seconds: int, max_terms: int,
     max_attempts: int, submit: bool, credit: bool, extend_untracked: bool,
     poll_seconds: float, wait_seconds: int, skip_numbers: set[str] | None = None,
+    yield_after_factor_output: bool = False,
 ) -> set[str]:
     status = client.sequence_status(sequence_type, start)
     view = client.sequence_view(sequence_type, start)
@@ -768,6 +769,9 @@ def walk_sequence(
                 print(f"Submission skipped: FactorDB status changed to {latest.get('status')!r}.")
             save_attempt(results_root, record)
             time.sleep(1.0)
+            if yield_after_factor_output:
+                print("Verified factor output obtained; yielding this sequence.")
+                break
             continue
 
         old_length = current_length
@@ -932,7 +936,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                     f"candidate(s); remaining={len(candidates)}."
                 )
             ranked = rank_candidates_by_growth(candidates)
-            metadata["ranking"] = "sequence-first: terminal-digits, average-growth-per-term; C blockers 1d+"
+            metadata["ranking"] = "sequence-first: terminal-digits, average-growth-per-term; yield after first verified factor output"
 
             csv_path, json_path = save_discovery(ranked, metadata, output)
             print(f"Candidates: {len(ranked)}; saved {csv_path.name} and {json_path.name}")
@@ -966,9 +970,9 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                         client, sequence_type, start, root, results_root,
                         args.min_factor_digits, args.max_factor_digits, args.threads,
                         args.xover_digits, args.nfs_runtime_seconds, args.max_runtime_seconds,
-                        0, args.max_attempts_per_sequence_per_cycle, True, True,
+                        0, 0, True, True,
                         args.extend_untracked, args.poll_seconds, args.wait_for_next_seconds,
-                        skip_numbers=cooldown,
+                        skip_numbers=cooldown, yield_after_factor_output=True,
                     )
                 except (FactorDbError, OSError, ValueError, RuntimeError) as exc:
                     print(f"Sequence walk error: {exc}", flush=True)
@@ -1071,8 +1075,6 @@ def build_parser() -> argparse.ArgumentParser:
     hunt.add_argument("--max-shown-candidates", type=int, default=40)
     hunt.add_argument("--max-candidates-per-cycle", type=int, default=100,
                       help="0 means all ranked candidates")
-    hunt.add_argument("--max-attempts-per-sequence-per-cycle", type=int, default=10,
-                      help="0 means unlimited; otherwise yield after this many YAFU jobs")
     hunt.add_argument(
         "--skip-sequence", action="append", default=[], metavar="TYPE:START",
         help="exclude this exact sequence for every hunt cycle; may be repeated",
