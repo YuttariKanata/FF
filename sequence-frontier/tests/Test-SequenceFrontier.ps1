@@ -8,6 +8,8 @@ $parseTargets = @(
     (Join-Path $PSScriptRoot '..\Invoke-CandidateFactor.ps1')
     (Join-Path $PSScriptRoot '..\Invoke-FactorDbSweep.ps1')
     (Join-Path $PSScriptRoot '..\Show-FactorDbSequence.ps1')
+    (Join-Path $PSScriptRoot '..\Find-FactorDbWalkCandidates.ps1')
+    (Join-Path $PSScriptRoot '..\Invoke-FactorDbSequenceWalk.ps1')
     (Join-Path $PSScriptRoot '..\Get-FactorDbSweepSummary.ps1')
     (Join-Path $PSScriptRoot '..\Set-FactorDbToken.ps1')
 )
@@ -53,6 +55,44 @@ $sequenceEndsCommand = Get-Command Get-FactorDbSequenceEnds -ErrorAction Silentl
 Assert-Equal -Actual ($null -ne $sequenceEndsCommand) -Expected $true -Message 'Sequence-end download wrapper is exported by the module'
 $sequenceEndsParserCommand = Get-Command ConvertFrom-FactorDbSequenceEnds -ErrorAction SilentlyContinue
 Assert-Equal -Actual ($null -ne $sequenceEndsParserCommand) -Expected $true -Message 'Sequence-end parser is exported by the module'
+
+Assert-Equal -Actual ($null -ne (Get-Command ConvertFrom-FactorDbWalkListing -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence walk listing parser is exported'
+Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequences -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence listing reader is exported'
+
+$walkSequenceResponse = [PSCustomObject]@{
+    sequences = @(
+        [PSCustomObject]@{
+            start = '692'
+            start_id = '692'
+            length = 181
+            last_id = '123456789'
+            tracked = $true
+            end = [PSCustomObject]@{ kind = 'open' }
+            factors = @(
+                [PSCustomObject]@{ base = '3'; digits = 1; exponent = 1; status = 'P'; fid = '1' },
+                [PSCustomObject]@{ base = ('7' * 79); digits = 79; exponent = 1; status = 'C'; fid = '2' },
+                [PSCustomObject]@{ base = ('8' * 91); digits = 91; exponent = 2; status = 'C'; fid = '3' }
+            )
+        },
+        [PSCustomObject]@{
+            start = '693'
+            start_id = '693'
+            length = 10
+            end = [PSCustomObject]@{ kind = 'cycle' }
+            factors = @(
+                [PSCustomObject]@{ base = ('9' * 80); digits = 80; exponent = 1; status = 'C'; fid = '4' }
+            )
+        }
+    )
+}
+$walkCandidates = @(ConvertFrom-FactorDbWalkListing -Response $walkSequenceResponse -Type 144 -MinDigits 30 -MaxDigits 100)
+Assert-Equal -Actual $walkCandidates.Count -Expected 1 -Message 'Walk discovery includes only open sequences with in-range C blockers'
+Assert-Equal -Actual $walkCandidates[0].sequence_start -Expected '692' -Message 'Walk candidate retains the sequence start'
+Assert-Equal -Actual $walkCandidates[0].sequence_length -Expected 181 -Message 'Walk candidate retains its current sequence length'
+Assert-Equal -Actual $walkCandidates[0].sequence_tracked -Expected $true -Message 'Walk candidate retains tracked status'
+Assert-Equal -Actual $walkCandidates[0].c_factor_count -Expected 2 -Message 'Walk candidate includes all eligible C blockers'
+Assert-Equal -Actual $walkCandidates[0].min_c_digits -Expected 79 -Message 'Walk candidate ranks by smallest blocking C size'
+Assert-Equal -Actual $walkCandidates[0].blockers[1].exponent -Expected 2 -Message 'Walk candidate retains C factor exponent'
 
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceStatus -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence status reader is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceView -ErrorAction SilentlyContinue)) -Expected $true -Message 'Read-only sequence view is exported'
