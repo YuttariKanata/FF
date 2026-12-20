@@ -397,8 +397,7 @@ def rank_candidates_by_growth(candidates: list[dict[str, Any]]) -> list[dict[str
         length = row.get("sequence_length")
         if row.get("growth_per_term") is None and (
             start_digits is not None and terminal_digits is not None
-            and length is not None and int(length) > 1
-        ):
+            and length is not None and int(length) > 1        ):
             row["growth_delta_digits"] = int(terminal_digits) - int(start_digits)
             row["growth_per_term"] = row["growth_delta_digits"] / (int(length) - 1)
     ranked.sort(key=lambda row: (
@@ -745,7 +744,10 @@ def walk_sequence(
             if not factors:
                 record["state"] = "no-factor-output" if yafu["completed_normally"] else "runtime-limit"
                 save_attempt(results_root, record)
-                print("No verified factor output; trying another C blocker on this frontier.")
+                print("No verified factor output; this factorization is stalled.")
+                if yield_after_factor_output:
+                    print("Yielding this sequence so hunt can try another one.")
+                    break
                 continue
             record["factors"] = factors
             record["remaining_cofactor"] = yafu["remaining_cofactor"]
@@ -797,8 +799,7 @@ def walk_sequence(
                     break
             if current_length == old_length:
                 print("No new term appeared during the wait window.")
-                break
-            if max_terms > 0 and current_length - initial_length >= max_terms:
+                break            if max_terms > 0 and current_length - initial_length >= max_terms:
                 break
             continue
 
@@ -936,7 +937,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
                     f"candidate(s); remaining={len(candidates)}."
                 )
             ranked = rank_candidates_by_growth(candidates)
-            metadata["ranking"] = "sequence-first: terminal-digits, average-growth-per-term; yield after first verified factor output"
+            metadata["ranking"] = "sequence-first: terminal-digits, average-growth-per-term; yield after a verified factor output or stalled factorization"
 
             csv_path, json_path = save_discovery(ranked, metadata, output)
             print(f"Candidates: {len(ranked)}; saved {csv_path.name} and {json_path.name}")
