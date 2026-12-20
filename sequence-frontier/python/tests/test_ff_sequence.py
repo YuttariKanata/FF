@@ -422,6 +422,15 @@ class SequenceFrontierTests(unittest.TestCase):
             self.assertEqual(ff.parse_yafu_output(path, "105"), (["3", "5"], "7"))
             self.assertIsNone(ff.parse_yafu_output(path, "106"))
 
+    def test_parse_yafu_repeated_factor_exponents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "factors.txt"
+            path.write_text("360/2^3/3^2/5\n", encoding="utf-8")
+            self.assertEqual(
+                ff.parse_yafu_output(path, "360"),
+                (["2", "2", "2", "3", "3", "5"], "1"),
+            )
+
     def test_frontier_detects_c_outside_requested_window(self):
         view = {"get": {"terms": [{
             "index": 0,
