@@ -91,6 +91,9 @@ foreach ($r in $targetRecords) {
     elseif ($r.state -ne 'submitted') {
         'not submitted'
     }
+    elseif ($r.factor_submission_skipped) {
+        'submission skipped (not a new credit event)'
+    }
     elseif ($matched.Count -eq 0) {
         'no matching row (unconfirmed)'
     }
