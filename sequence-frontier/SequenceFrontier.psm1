@@ -34,6 +34,38 @@ function Get-FactorDbProperty {
     return $property.Value
 }
 
+
+function Get-FactorDbApiToken {
+    $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
+    if (-not [string]::IsNullOrWhiteSpace($token)) {
+        return $token
+    }
+
+    $tokenPath = [Environment]::GetEnvironmentVariable('FF_FACTORDB_TOKEN_FILE', [EnvironmentVariableTarget]::Process)
+    if ([string]::IsNullOrWhiteSpace($tokenPath)) {
+        $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+        if ([string]::IsNullOrWhiteSpace($localAppData)) {
+            return $null
+        }
+        $tokenPath = Join-Path (Join-Path $localAppData 'FF') 'factordb-token.dpapi'
+    }
+
+    if (-not (Test-Path -LiteralPath $tokenPath -PathType Leaf)) {
+        return $null
+    }
+
+    $encrypted = Get-Content -LiteralPath $tokenPath -Raw
+    $secureToken = ConvertTo-SecureString -String $encrypted
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureToken)
+    try {
+        return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+    }
+    finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+        $secureToken.Dispose()
+    }
+}
+
 function Invoke-FactorDbRpc {
     [CmdletBinding()]
     param(
@@ -48,7 +80,7 @@ function Invoke-FactorDbRpc {
     )
 
     $headers = @{}
-    $token = [Environment]::GetEnvironmentVariable('FF_FACTORDB_API_TOKEN', [EnvironmentVariableTarget]::Process)
+    $token = Get-FactorDbApiToken
     if (-not [string]::IsNullOrWhiteSpace($token)) {
         $headers['X-Fdb-User-Token'] = $token
     }
@@ -342,4 +374,165 @@ function ConvertFrom-FactorDownload {
     return @($rows.ToArray())
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers
+
+
+function Get-FactorDbId {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[0-9]+
+)]
+        [string]$Number
+    )
+
+    return Invoke-FactorDbRpc -Method 'get_id' -Params @{
+        expr = $Number
+        create = $false
+    }
+}
+
+function Test-FactorDbFactorList {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[0-9]+
+)]
+        [string]$Number,
+
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string[]]$Factors
+    )
+
+    $remaining = [System.Numerics.BigInteger]::Parse(
+        $Number,
+        [Globalization.CultureInfo]::InvariantCulture
+    )
+    $original = $remaining
+
+    foreach ($factorText in $Factors) {
+        if ($factorText -notmatch '^[0-9]+
+) {
+            throw "Factor is not a decimal integer: '$factorText'."
+        }
+
+        $factor = [System.Numerics.BigInteger]::Parse(
+            $factorText,
+            [Globalization.CultureInfo]::InvariantCulture
+        )
+        if ($factor -le [System.Numerics.BigInteger]::One -or $factor -gt $remaining) {
+            throw "Factor is outside the valid range for the remaining cofactor: $factorText."
+        }
+
+        $remainder = [System.Numerics.BigInteger]::Zero
+        $quotient = [System.Numerics.BigInteger]::DivRem($remaining, $factor, [ref]$remainder)
+        if (-not $remainder.IsZero) {
+            throw "Factor $factorText does not divide the remaining cofactor."
+        }
+        $remaining = $quotient
+    }
+
+    return [PSCustomObject][ordered]@{
+        number = $Number
+        factors = @($Factors)
+        remaining_cofactor = $remaining.ToString([Globalization.CultureInfo]::InvariantCulture)
+        complete = $remaining.IsOne
+        factor_count = $Factors.Count
+    }
+}
+
+function Submit-FactorDbFactors {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[0-9]+
+)]
+        [string]$Number,
+
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string[]]$Factors,
+
+        [switch]$Credit
+    )
+
+    $verification = Test-FactorDbFactorList -Number $Number -Factors $Factors
+    $params = @{
+        target = @{ expr = $Number }
+        factors = @($Factors)
+        credit = [bool]$Credit
+    }
+
+    $response = Invoke-FactorDbRpc -Method 'report_factors' -Params $params
+    return [PSCustomObject][ordered]@{
+        verification = $verification
+        response = $response
+    }
+}
+
+function Submit-FactorDbEcmFind {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[0-9]+
+)]
+        [string]$Factor,
+
+        [ValidateSet(0, 1, 2, 3)]
+        [int]$Param = 1,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[0-9]+
+)]
+        [string]$Sigma,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(1, 1000000000)]
+        [long]$B1,
+
+        [ValidateRange(0, 1000000000000)]
+        [long]$B2 = 0
+    )
+
+    if ($Factor.Length -lt 25 -or $Factor.Length -gt 100) {
+        throw "FactorDB ECM finds require a 25- to 100-digit prime factor; got $($Factor.Length) digits."
+    }
+
+    $factorInfo = Get-FactorDbId -Number $Factor
+    $identity = Get-FactorDbProperty -InputObject $factorInfo -Name 'id'
+    $kind = [string](Get-FactorDbProperty -InputObject $identity -Name 'kind')
+    $fidValue = Get-FactorDbProperty -InputObject $identity -Name 'fid'
+    $factorStatus = [string](Get-FactorDbProperty -InputObject $factorInfo -Name 'status')
+
+    if ($kind -ne 'stored' -or $null -eq $fidValue) {
+        throw "FactorDB did not return a stored factor ID for $Factor."
+    }
+    if ($factorStatus -notin @('P', 'PRP')) {
+        throw "FactorDB status '$factorStatus' is not prime/PRP for ECM factor $Factor."
+    }
+
+    $params = @{
+        id = [long]$fidValue
+        method = 'ecm'
+        param = $Param
+        sigma = $Sigma
+        b1 = $B1.ToString([Globalization.CultureInfo]::InvariantCulture)
+    }
+    if ($B2 -gt 0) {
+        $params['b2'] = $B2.ToString([Globalization.CultureInfo]::InvariantCulture)
+    }
+
+    $response = Invoke-FactorDbRpc -Method 'report_ecm' -Params $params
+    return [PSCustomObject][ordered]@{
+        factor = $Factor
+        factor_id = [long]$fidValue
+        factor_status = $factorStatus
+        param = $Param
+        sigma = $Sigma
+        b1 = $B1
+        b2 = if ($B2 -gt 0) { $B2 } else { $null }
+        response = $response
+    }
+}
+
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
