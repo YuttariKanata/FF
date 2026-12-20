@@ -59,7 +59,12 @@ Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceView -ErrorActi
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceTerms -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence term reader is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Extend-FactorDbSequence -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence extension command is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Set-FactorDbSequenceTracking -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence tracking command is exported'
-[void](Extend-FactorDbSequence -Start '692' -Type 144 -Steps 1 -WhatIf)
+
+$wireExpression = ConvertTo-FactorDbWireTarget -Start '692'
+Assert-Equal -Actual $wireExpression.expr -Expected '692' -Message 'Decimal sequence start is encoded as a WireTarget expression'
+$wireId = ConvertTo-FactorDbWireTarget -Start 'id:12345'
+Assert-Equal -Actual $wireId.id -Expected 12345 -Message 'Explicit FactorDB IDs are encoded as WireTarget IDs'
+[void](Invoke-FactorDbSequenceExtension -Start '692' -Type 144 -Steps 1 -WhatIf)
 [void](Set-FactorDbSequenceTracking -Start '692' -Type 144 -Track $true -WhatIf)
 
 $sequenceEndsResponse = [PSCustomObject]@{
