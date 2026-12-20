@@ -230,6 +230,7 @@ function Get-YafuEcmFinds {
 }
 
 $runnerPath = Join-Path $PSScriptRoot 'Invoke-CandidateFactor.ps1'
+$currentRunRecords = [System.Collections.Generic.List[string]]::new()
 $completed = 0
 
 foreach ($item in $selected) {
@@ -240,6 +241,7 @@ foreach ($item in $selected) {
 
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $recordPath = Join-Path $autoDir "candidate-$stamp-$($number.Substring(0, [math]::Min(12, $number.Length))).json"
+    $currentRunRecords.Add($recordPath)
     $record = [ordered]@{
         schema_version = 1
         started_at = (Get-Date).ToString('o')
@@ -398,7 +400,7 @@ if (-not $NoSummary) {
     $summaryNumbers = [string[]]@($selected | ForEach-Object { [string]$_.number })
     $summaryArgs = @{
         HistoryPath = $historyPath
-        Numbers = $summaryNumbers
+        RecordPaths = [string[]]$currentRunRecords.ToArray()
         ContributionLimit = $SummaryContributionLimit
     }
     if ($NoSubmit -or $NoCredit) {
