@@ -76,7 +76,7 @@ COFACTOR_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], en
 INDEX="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["index"])' "$MANIFEST_FILE")"
 
 WORK_DIR="$HOME/.local/state/ff-cado/kynea$INDEX/$MODE/$RUN_LABEL"
-CONSOLE_LOG="$WORK_DIR/console.log"
+CONSOLE_LOG="$WORK_DIR.console.log"
 
 if [[ -e "$WORK_DIR" && "$RESUME" -eq 0 ]]; then
     echo "Workspace already exists: $WORK_DIR" >&2
@@ -87,7 +87,7 @@ if [[ ! -e "$WORK_DIR" && "$RESUME" -eq 1 ]]; then
     echo "Cannot resume; workspace does not exist: $WORK_DIR" >&2
     exit 1
 fi
-mkdir -p "$WORK_DIR"
+mkdir -p "$(dirname "$WORK_DIR")"
 
 ARGS=("$TARGET_N" -t "$THREADS" "tasks.workdir=$WORK_DIR")
 if [[ "$MODE" == "SNFS" ]]; then
