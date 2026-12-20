@@ -133,6 +133,38 @@ The cooldown is in-memory for the current process; stopping and restarting `hunt
 a fresh cooldown history. Press Ctrl+C to stop; completed attempt records remain under
 `results/sequence-frontier-python/attempts/`.
 
+## Storage cleanup
+
+YAFU working files can be large, especially GNFS sieving data. When an attempt
+finishes normally, its working directory is now deleted automatically after the
+compact attempt record is written. The record keeps the verified factors and
+FactorDB submission result, but drops paths to deleted logs and marks
+`artifacts_retained: false`.
+
+Timed-out/interrupted runs keep their YAFU working directory for possible
+inspection or resumption. Unrecorded directories are also left untouched.
+
+During `hunt`, only the newest discovery JSON/CSV snapshot pair is retained by
+default. Change this with `--keep-discovery-snapshots N`.
+
+To clean data created by older versions, first preview what would be removed:
+
+~~~powershell
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py cleanup
+~~~
+
+Then apply the cleanup:
+
+~~~powershell
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py cleanup --apply
+~~~
+
+This removes YAFU work directories referenced by attempt records whose YAFU
+process completed normally, plus old discovery snapshots. It preserves timed-out
+attempts, unrecorded/orphaned YAFU directories, all compact attempt JSON records,
+and the newest discovery snapshot pair. The default is a dry run; no files are
+deleted without `--apply`.
+
 ## Factor leaderboard counts and points
 
 Show the account's factor-leaderboard counts, points, rank, and the pending / counted /
