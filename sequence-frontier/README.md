@@ -89,6 +89,14 @@ pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90
 
 The default is five candidates per run. Candidates are sampled in random order from the downloaded CSV. Each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use -RetryPreviouslyAttempted to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
 
+To backfill a run that has already been factored and reported, point the sweep at the original candidate CSV and its 1-based row. The saved YAFU result and log are reused; if FactorDB already says FF, factor submission is skipped and any matching ECM discovery is still reported:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -InputCsv .\results\sequence-frontier\number-candidates-20261220-140139.csv -CandidateIndex 31 -MinDigits 90 -MaxDigits 110 -MaxCandidates 1
+~~~
+
+Explicit CandidateIndex bypasses the sweep history exclusion for that one row. It does not bypass the current FactorDB status check or factor verification.
+
 For each YAFU run, the sweep also reads ECM discovery entries from the YAFU log, such as prp28 with curve, stage, B1, and sigma. After the factorization has been submitted, it resolves the stored prime factor ID and sends a report_ecm request. The YAFU-linked GMP-ECM default is recorded as parameter 1. B2 is omitted when YAFU only reports its GMP-ECM default rather than a concrete bound; FactorDB accepts an omitted B2. GNFS/MPQS factors without an ECM discovery entry are submitted with report_factors only.
 
 To associate reports and factor credits with your FactorDB account, save an API token once:
