@@ -67,6 +67,26 @@ class SequenceFrontierTests(unittest.TestCase):
         self.assertEqual(ranked[0]["sequence_type"], 2)
         self.assertEqual(ranked[0]["type_sequence_count"], 2)
 
+    def test_start_value_digit_count(self):
+        self.assertEqual(ff.start_value_digits("57534"), 5)
+        self.assertEqual(ff.start_value_digits("31654158"), 8)
+        self.assertEqual(ff.start_value_digits("00042"), 2)
+        self.assertIsNone(ff.start_value_digits("#12345^2"))
+
+    def test_ranking_prioritizes_small_original_sequence_start(self):
+        candidates = [
+            {"sequence_type": 1, "sequence_start": "31654158", "min_c_digits": 30},
+            {"sequence_type": 2, "sequence_start": "57534", "min_c_digits": 31},
+            {"sequence_type": 3, "sequence_start": "12345", "min_c_digits": 60},
+            {"sequence_type": 4, "sequence_start": "#12345^2", "min_c_digits": 30},
+        ]
+        ranked = ff.rank_candidates_by_start_digits(candidates)
+        self.assertEqual(
+            [row["sequence_start"] for row in ranked],
+            ["12345", "57534", "31654158", "#12345^2"],
+        )
+        self.assertEqual([row["start_digits"] for row in ranked], [5, 5, 8, None])
+
     def test_factor_list_validation(self):
         self.assertEqual(ff.validate_factor_list("105", ["3", "5"]), "7")
         self.assertEqual(ff.validate_factor_list("15", ["3", "5"]), "1")
