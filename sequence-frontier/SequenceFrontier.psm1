@@ -184,19 +184,42 @@ function Get-FactorDbSequences {
         [string]$Sort = 'length',
 
         [ValidateSet('asc', 'desc')]
-        [string]$Direction = 'asc'
+        [string]$Direction = 'asc',
+
+        [switch]$All,
+
+        [string]$After = '',
+
+        [ValidateRange(-1, 65)]
+        [int]$MaxCategory = -1
     )
+
+    if (-not $All -and (-not [string]::IsNullOrWhiteSpace($After) -or $MaxCategory -ge 0)) {
+        throw 'After and MaxCategory are only valid with -All.'
+    }
 
     $params = @{
         type = $Type
-        offset = $Offset
         limit = $Limit
         end_kind = $EndKind
         sort = $Sort
         dir = $Direction
     }
-    if ($Category -ge 0) {
-        $params['category'] = $Category
+
+    if ($All) {
+        $params['all'] = $true
+        if (-not [string]::IsNullOrWhiteSpace($After)) {
+            $params['after'] = $After
+        }
+        if ($MaxCategory -ge 0) {
+            $params['max_category'] = $MaxCategory
+        }
+    }
+    else {
+        $params['offset'] = $Offset
+        if ($Category -ge 0) {
+            $params['category'] = $Category
+        }
     }
 
     return Invoke-FactorDbRpc -Method 'list_sequences' -Params $params
@@ -503,6 +526,121 @@ function ConvertFrom-FactorDbSequenceEnds {
             sequence_end = 'open'
             factor_exponent = 1
             factor_id = ''
+        })
+    }
+
+    return @($rows.ToArray())
+}
+
+function ConvertFrom-FactorDbWalkListing {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Response,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(1, 100000)]
+        [int]$Type,
+
+        [ValidateRange(1, 10000)]
+        [int]$MinDigits = 1,
+
+        [ValidateRange(1, 10000)]
+        [int]$MaxDigits = 10000
+    )
+
+    if ($MaxDigits -lt $MinDigits) {
+        throw 'MaxDigits must be greater than or equal to MinDigits.'
+    }
+
+    $sequences = @(Get-FactorDbProperty -InputObject $Response -Name 'sequences')
+    $rows = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($sequence in $sequences) {
+        $end = Get-FactorDbProperty -InputObject $sequence -Name 'end'
+        $endKind = [string](Get-FactorDbProperty -InputObject $end -Name 'kind')
+        if ($endKind -ne 'open') {
+            continue
+        }
+
+        $factors = @(Get-FactorDbProperty -InputObject $sequence -Name 'factors')
+        $blockers = [System.Collections.Generic.List[object]]::new()
+        foreach ($factor in $factors) {
+            $factorStatus = [string](Get-FactorDbProperty -InputObject $factor -Name 'status')
+            if ($factorStatus -ne 'C') {
+                continue
+            }
+
+            $number = [string](Get-FactorDbProperty -InputObject $factor -Name 'base')
+            if ($number -notmatch '\A[0-9]+\z') {
+                continue
+            }
+
+            $digitsValue = Get-FactorDbProperty -InputObject $factor -Name 'digits'
+            $digits = if ($null -eq $digitsValue) { $number.Length } else { [int]$digitsValue }
+            if ($digits -ne $number.Length) {
+                throw "Sequence listing factor digit count mismatch for type $Type."
+            }
+            if ($digits -lt $MinDigits -or $digits -gt $MaxDigits) {
+                continue
+            }
+
+            $exponentValue = Get-FactorDbProperty -InputObject $factor -Name 'exponent'
+            $factorId = Get-FactorDbProperty -InputObject $factor -Name 'fid'
+            $blockers.Add([PSCustomObject][ordered]@{
+                number = $number
+                digits = $digits
+                exponent = if ($null -eq $exponentValue) { 1 } else { [int]$exponentValue }
+                factor_id = if ($null -eq $factorId) { '' } else { [string]$factorId }
+                status = $factorStatus
+            })
+        }
+
+        if ($blockers.Count -eq 0) {
+            continue
+        }
+
+        $start = [string](Get-FactorDbProperty -InputObject $sequence -Name 'start')
+        $startId = [string](Get-FactorDbProperty -InputObject $sequence -Name 'start_id')
+        $startExpValue = Get-FactorDbProperty -InputObject $sequence -Name 'start_exp'
+        $startExp = if ($null -eq $startExpValue) { 1 } else { [int]$startExpValue }
+
+        if (-not [string]::IsNullOrWhiteSpace($start)) {
+            $startArg = $start
+        }
+        elseif (-not [string]::IsNullOrWhiteSpace($startId)) {
+            if ($startExp -gt 1) {
+                $startArg = '#{0}^{1}' -f $startId, $startExp
+            }
+            else {
+                $startArg = 'id:' + $startId
+            }
+        }
+        else {
+            continue
+        }
+
+        $minBlockerDigits = ($blockers | Measure-Object -Property digits -Minimum).Minimum
+        $maxBlockerDigits = ($blockers | Measure-Object -Property digits -Maximum).Maximum
+        $length = Get-FactorDbProperty -InputObject $sequence -Name 'length'
+        $lastId = Get-FactorDbProperty -InputObject $sequence -Name 'last_id'
+        $tracked = Get-FactorDbProperty -InputObject $sequence -Name 'tracked'
+
+        $rows.Add([PSCustomObject][ordered]@{
+            table = 'C'
+            sequence_type = $Type
+            sequence_start = $start
+            sequence_start_arg = $startArg
+            sequence_start_id = $startId
+            sequence_start_exponent = $startExp
+            sequence_length = $length
+            sequence_last_id = if ($null -eq $lastId) { '' } else { [string]$lastId }
+            sequence_end = $endKind
+            sequence_tracked = if ($null -eq $tracked) { $false } else { [bool]$tracked }
+            c_factor_count = $blockers.Count
+            min_c_digits = [int]$minBlockerDigits
+            max_c_digits = [int]$maxBlockerDigits
+            blockers = @($blockers.ToArray())
         })
     }
 
@@ -974,4 +1112,4 @@ function Submit-FactorDbEcmFind {
     }
 }
 
-Export-ModuleMember -Function ConvertFrom-FactorDbSequenceViewFrontier, ConvertTo-FactorDbWireTarget, Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceStatus, Get-FactorDbSequenceView, Get-FactorDbSequenceTerms, Invoke-FactorDbSequenceExtension, Set-FactorDbSequenceTracking, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
+Export-ModuleMember -Function ConvertFrom-FactorDbSequenceViewFrontier, ConvertFrom-FactorDbWalkListing, ConvertTo-FactorDbWireTarget, Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceStatus, Get-FactorDbSequenceView, Get-FactorDbSequenceTerms, Invoke-FactorDbSequenceExtension, Set-FactorDbSequenceTracking, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
