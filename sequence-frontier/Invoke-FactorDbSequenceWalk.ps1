@@ -166,6 +166,7 @@ while ($termsAdvanced -lt $MaxTerms -and $factorAttempts -lt $MaxFactorAttempts)
         if ($RetryPreviouslyAttempted) { $sweepArgs['RetryPreviouslyAttempted'] = $true }
         & $sweepPath @sweepArgs
 
+        Start-Sleep -Milliseconds 650
         $after = Get-FactorNumberDetails -Number $blocker.number -Detail 0
         $afterStatus = [string](Get-FactorDbProperty -InputObject $after -Name 'status')
         Write-Host "FactorDB status for this C after the attempt: $afterStatus"
