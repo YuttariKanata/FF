@@ -245,7 +245,7 @@ function ConvertFrom-FactorDbSequenceListing {
             }
 
             $number = [string](Get-FactorDbProperty -InputObject $factor -Name 'base')
-            if ($number -notmatch '\\A[0-9]+\\z') {
+            if ($number -notmatch '\A[0-9]+\z') {
                 continue
             }
 
