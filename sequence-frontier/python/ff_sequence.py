@@ -7,7 +7,9 @@ import argparse
 import base64
 import ctypes
 import getpass
+import http.client
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -158,7 +160,7 @@ class FactorDbClient:
                     continue
                 detail = exc.read().decode("utf-8", errors="replace")
                 raise FactorDbError(f"FactorDB HTTP {exc.code}: {detail}") from exc
-            except (urllib.error.URLError, TimeoutError) as exc:
+            except (urllib.error.URLError, TimeoutError, http.client.RemoteDisconnected, ConnectionError) as exc:
                 if attempt + 1 < retries:
                     time.sleep(2 ** attempt)
                     continue
@@ -197,6 +199,41 @@ class FactorDbClient:
         })
 
 
+def factor_product_digits(factors: list[dict[str, Any]]) -> int | None:
+    """Return the decimal digit count of a term represented by its known factors."""
+    if not factors:
+        return None
+
+    parsed: list[tuple[str, int, int]] = []
+    upper_digits = 0
+    exact = True
+    for factor in factors:
+        base = str(factor.get("base") or "")
+        if not base.isdecimal():
+            return None
+        digits = int(factor.get("digits") or len(base))
+        exponent = int(factor.get("exponent") or 1)
+        if digits < 1 or len(base) > digits or exponent < 1:
+            return None
+        exact = exact and len(base) == digits
+        upper_digits += digits * exponent
+        parsed.append((base, digits, exponent))
+
+    # Exact multiplication avoids rounding when the product is close to a power of ten.
+    if exact and upper_digits <= 20000:
+        product = 1
+        for base, _, exponent in parsed:
+            product *= int(base) ** exponent
+        return len(str(product))
+
+    # For an abbreviated factor, FactorDB supplies its leading digits and total size.
+    log10_value = 0.0
+    for base, digits, exponent in parsed:
+        prefix = base[:16]
+        log10_value += exponent * (digits - len(prefix) + math.log10(int(prefix)))
+    return max(1, math.floor(log10_value + 1e-10) + 1)
+
+
 def parse_walk_listing(
     response: dict[str, Any], sequence_type: int, min_digits: int, max_digits: int
 ) -> list[dict[str, Any]]:
@@ -204,8 +241,9 @@ def parse_walk_listing(
     for sequence in response.get("sequences") or []:
         if (sequence.get("end") or {}).get("kind") != "open":
             continue
+        sequence_factors = sequence.get("factors") or []
         blockers = []
-        for factor in sequence.get("factors") or []:
+        for factor in sequence_factors:
             if factor.get("status") != "C":
                 continue
             base = str(factor.get("base") or "")
@@ -238,14 +276,35 @@ def parse_walk_listing(
         else:
             continue
         sizes = [item["digits"] for item in blockers]
+        sequence_length = int(sequence["length"]) if sequence.get("length") is not None else None
+        sequence_start_digits = (
+            int(sequence["digits"]) if sequence.get("digits") is not None
+            else start_value_digits(start)
+        )
+        terminal_digits = factor_product_digits(sequence_factors)
+        growth_delta = (
+            terminal_digits - sequence_start_digits
+            if terminal_digits is not None and sequence_start_digits is not None else None
+        )
+        growth_per_term = (
+            growth_delta / (sequence_length - 1)
+            if growth_delta is not None and sequence_length is not None and sequence_length > 1
+            else None
+        )
         rows.append({
             "sequence_type": sequence_type,
             "sequence_start": str(start if start not in (None, "") else start_id),
             "sequence_start_arg": start_arg,
             "sequence_start_id": str(start_id or ""),
             "sequence_start_exponent": start_exp,
-            "sequence_length": sequence.get("length"),
+            "sequence_start_digits": sequence_start_digits,
+            "sequence_length": sequence_length,
+            "terminal_digits": terminal_digits,
+            "growth_delta_digits": growth_delta,
+            "growth_per_term": growth_per_term,
             "sequence_tracked": bool(sequence.get("tracked", False)),
+            "last_id": str(sequence.get("last_id") or ""),
+            "last_exponent": int(sequence.get("last_exp") or 1),
             "c_factor_count": len(blockers),
             "min_c_digits": min(sizes),
             "max_c_digits": max(sizes),
@@ -294,6 +353,33 @@ def rank_candidates_by_start_digits(candidates: list[dict[str, Any]]) -> list[di
         int(row["type_sequence_count"]),
         int(row["sequence_type"]),
         int(row.get("sequence_length") or 0),
+    ))
+    return ranked
+
+
+def rank_candidates_by_growth(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Prefer a small current terminal N, then a low average digit growth per term."""
+    ranked = rank_candidates(candidates)
+    for row in ranked:
+        start_digits = row.get("sequence_start_digits")
+        if start_digits is None:
+            start_digits = row.get("start_digits")
+        terminal_digits = row.get("terminal_digits")
+        length = row.get("sequence_length")
+        if row.get("growth_per_term") is None and (
+            start_digits is not None and terminal_digits is not None
+            and length is not None and int(length) > 1
+        ):
+            row["growth_delta_digits"] = int(terminal_digits) - int(start_digits)
+            row["growth_per_term"] = row["growth_delta_digits"] / (int(length) - 1)
+    ranked.sort(key=lambda row: (
+        int(row["terminal_digits"]) if row.get("terminal_digits") is not None else 10**9,
+        float(row["growth_per_term"]) if row.get("growth_per_term") is not None else float("inf"),
+        int(row.get("min_c_digits") or 10**9),
+        bool(row["type_count_is_lower_bound"]),
+        int(row["type_sequence_count"]),
+        int(row["sequence_type"]),
+        -int(row.get("sequence_length") or 0),
     ))
     return ranked
 
@@ -387,9 +473,11 @@ def save_discovery(
     csv_path = output_dir / f"walk-candidates-{tag}.csv"
     json_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     columns = [
-        "candidate_index", "sequence_type", "sequence_start", "start_digits", "sequence_start_arg",
-        "sequence_length", "sequence_tracked", "type_sequence_count",
-        "type_count_is_lower_bound", "c_factor_count", "min_c_digits", "max_c_digits", "blocking_C",
+        "candidate_index", "sequence_type", "sequence_start", "start_digits",
+        "sequence_start_digits", "sequence_start_arg", "sequence_length",
+        "terminal_digits", "growth_delta_digits", "growth_per_term",
+        "sequence_tracked", "type_sequence_count", "type_count_is_lower_bound",
+        "c_factor_count", "min_c_digits", "max_c_digits", "blocking_C",
     ]
     with csv_path.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = __import__("csv").DictWriter(stream, fieldnames=columns, extrasaction="ignore")
@@ -404,15 +492,15 @@ def save_discovery(
 
 
 def print_candidates(candidates: list[dict[str, Any]], limit: int) -> None:
-    print("\n #   Type StartDigits              Start    Len Track Count C# MinC MaxC  Blocking C")
+    print("\n #   Type    EndN  Growth/term  Start              Len Track  MinC  C sizes")
     for i, row in enumerate(candidates[:limit], 1):
         sizes = ",".join(str(x["digits"]) for x in sorted(row["blockers"], key=lambda x: x["digits"]))
-        start_digits = row.get("start_digits")
-        start_digits_text = str(start_digits) if start_digits is not None else "?"
-        print(f"{i:3} {row['sequence_type']:5} {start_digits_text:>11} "
-              f"{row['sequence_start'][:18]:>18} {str(row.get('sequence_length') or ''):>6} "
-              f"{str(row['sequence_tracked']):>5} {row['type_sequence_count']:5} "
-              f"{row['c_factor_count']:2} {row['min_c_digits']:4} {row['max_c_digits']:4}  {sizes}")
+        terminal = str(row.get("terminal_digits") or "?")
+        growth = row.get("growth_per_term")
+        growth_text = f"{float(growth):.3f}" if growth is not None else "?"
+        print(f"{i:3} {row['sequence_type']:5} {terminal:>7} {growth_text:>12} "
+              f"{row['sequence_start'][:18]:>18} {str(row.get('sequence_length') or ''):>5} "
+              f"{str(row['sequence_tracked']):>5} {row['min_c_digits']:5}  {sizes}")
 
 
 def latest_terms(view: dict[str, Any]) -> list[dict[str, Any]]:
@@ -558,8 +646,8 @@ def walk_sequence(
     results_root: Path, min_digits: int, max_digits: int, threads: int,
     xover_digits: int, nfs_seconds: int, max_seconds: int, max_terms: int,
     max_attempts: int, submit: bool, credit: bool, extend_untracked: bool,
-    poll_seconds: float, wait_seconds: int,
-) -> None:
+    poll_seconds: float, wait_seconds: int, skip_numbers: set[str] | None = None,
+) -> set[str]:
     status = client.sequence_status(sequence_type, start)
     view = client.sequence_view(sequence_type, start)
     current_length = get_length(status, view)
@@ -567,12 +655,18 @@ def walk_sequence(
     initial_length = current_length
     attempts = 0
     seen: set[str] = set()
+    attempted_numbers: set[str] = set()
+    skip_numbers = skip_numbers or set()
     print(f"Walking type={sequence_type}, start={start}, length={current_length}, tracked={tracked}")
 
-    while attempts < max_attempts:
+    while max_attempts <= 0 or attempts < max_attempts:
         status = client.sequence_status(sequence_type, start)
         view = client.sequence_view(sequence_type, start)
         blockers = extract_frontier_blockers(view, min_digits, max_digits)
+        eligible_blockers = [item for item in blockers if item["number"] not in skip_numbers]
+        if blockers and not eligible_blockers:
+            print("All current blockers were attempted recently; yielding this sequence.")
+            break
         if not blockers and frontier_has_c(view):
             factors = (latest_terms(view)[-1].get("factors") or [])
             sizes = [str(factor.get("digits", "?")) for factor in factors if factor.get("status") == "C"]
@@ -582,8 +676,8 @@ def walk_sequence(
                 "Stopping without extending the sequence."
             )
             break
-        if blockers:
-            blocker = blockers[0]
+        if eligible_blockers:
+            blocker = eligible_blockers[0]
             number = blocker["number"]
             if number in seen:
                 print("The same C blocker remains after an attempt; stopping to avoid a retry loop.")
@@ -595,6 +689,7 @@ def walk_sequence(
 
             attempts += 1
             seen.add(number)
+            attempted_numbers.add(number)
             print(f"\n[{attempts}] YAFU: {len(number)}-digit C factor {preview(number)}")
             yafu = run_yafu(
                 number, repo_root, results_root, threads, xover_digits, nfs_seconds, max_seconds
@@ -640,7 +735,7 @@ def walk_sequence(
         new_length = get_length(status, view)
         if new_length > old_length:
             current_length = new_length
-            if current_length - initial_length >= max_terms:
+            if max_terms > 0 and current_length - initial_length >= max_terms:
                 break
             continue
 
@@ -658,7 +753,7 @@ def walk_sequence(
             if current_length == old_length:
                 print("No new term appeared during the wait window.")
                 break
-            if current_length - initial_length >= max_terms:
+            if max_terms > 0 and current_length - initial_length >= max_terms:
                 break
             continue
 
@@ -671,7 +766,7 @@ def walk_sequence(
             if current_length <= old_length:
                 print("Explicit extension did not append a term; stopping.")
                 break
-            if current_length - initial_length >= max_terms:
+            if max_terms > 0 and current_length - initial_length >= max_terms:
                 break
             continue
 
@@ -679,6 +774,110 @@ def walk_sequence(
         break
 
     print(f"\nWalk finished: attempts={attempts}, sequence length={current_length}.")
+    return attempted_numbers
+
+
+def cmd_hunt(args: argparse.Namespace) -> int:
+    """Continuously discover easy-growth sequences and walk their current frontiers."""
+    if not args.submit or not args.credit:
+        raise ValueError("hunt requires both --submit and --credit.")
+    client = FactorDbClient()
+    if not client.token:
+        raise FactorDbError("No FactorDB token is loaded. Run the login command first.")
+    # This account-only method confirms that the saved token is accepted.
+    account_check = client.call("contributions", {"limit": 1})
+    if not isinstance(account_check, dict) or "rows" not in account_check:
+        raise FactorDbError("FactorDB authentication could not be verified via contributions.")
+
+    root = Path(__file__).resolve().parents[2]
+    results_root = root / "results" / "sequence-frontier-python"
+    output = Path(args.output_dir) if args.output_dir else results_root / "walk-discovery"
+    last_attempted: dict[str, float] = {}
+    cycle = 0
+
+    try:
+        while True:
+            cycle += 1
+            print(f"\n=== HUNT CYCLE {cycle}: refreshing FactorDB sequences ===", flush=True)
+            try:
+                candidates, metadata = discover_candidates(
+                    client, args.max_sequence_type, args.min_factor_digits,
+                    args.max_factor_digits, args.page_size, args.max_pages_per_type,
+                )
+            except (FactorDbError, OSError) as exc:
+                print(f"Discovery transport/API error: {exc}", flush=True)
+                print(f"Retrying discovery in {args.rate_limit_wait_seconds}s.", flush=True)
+                time.sleep(args.rate_limit_wait_seconds)
+                continue
+
+            if metadata["scan"]["rate_limited"]:
+                print("FactorDB rate limit reached; no candidates from this partial scan will be walked.")
+                print(f"Waiting {args.rate_limit_wait_seconds}s before a fresh scan.", flush=True)
+                time.sleep(args.rate_limit_wait_seconds)
+                continue
+
+            ranked = rank_candidates_by_growth(candidates)
+            metadata["ranking"] = "terminal-digits, average-growth-per-term, blocker-size"
+            csv_path, json_path = save_discovery(ranked, metadata, output)
+            print(f"Candidates: {len(ranked)}; saved {csv_path.name} and {json_path.name}")
+            print_candidates(ranked, args.max_shown_candidates)
+
+            processed = 0
+            skipped = 0
+            for row in ranked:
+                now = time.monotonic()
+                cooldown = {
+                    number for number, timestamp in last_attempted.items()
+                    if now - timestamp < args.failed_cooldown_seconds
+                }
+                blockers = [item["number"] for item in row.get("blockers", [])]
+                if not any(number not in cooldown for number in blockers):
+                    skipped += 1
+                    continue
+                if args.max_candidates_per_cycle > 0 and processed >= args.max_candidates_per_cycle:
+                    break
+
+                sequence_type = int(row["sequence_type"])
+                start = str(row["sequence_start_arg"])
+                print(
+                    f"\n[HUNT {processed + 1}] type={sequence_type}, start={start}, "
+                    f"N={row.get('terminal_digits', '?')} digits, "
+                    f"growth={row.get('growth_per_term', '?')} digits/term",
+                    flush=True,
+                )
+                try:
+                    attempted = walk_sequence(
+                        client, sequence_type, start, root, results_root,
+                        args.min_factor_digits, args.max_factor_digits, args.threads,
+                        args.xover_digits, args.nfs_runtime_seconds, args.max_runtime_seconds,
+                        0, 0, True, True, args.extend_untracked,
+                        args.poll_seconds, args.wait_for_next_seconds,
+                        skip_numbers=cooldown,
+                    )
+                except (FactorDbError, OSError, ValueError, RuntimeError) as exc:
+                    print(f"Sequence walk error: {exc}", flush=True)
+                    if isinstance(exc, RateLimitError):
+                        print(f"Rate-limited; pausing for {args.rate_limit_wait_seconds}s.", flush=True)
+                        time.sleep(args.rate_limit_wait_seconds)
+                        break
+                    continue
+
+                attempted_at = time.monotonic()
+                for number in attempted:
+                    last_attempted[number] = attempted_at
+                processed += 1
+
+            print(
+                f"Cycle {cycle} finished: walked={processed}, skipped_in_cooldown={skipped}, "
+                f"next_refresh={args.refresh_seconds}s.",
+                flush=True,
+            )
+            if args.max_cycles > 0 and cycle >= args.max_cycles:
+                return 0
+            time.sleep(args.refresh_seconds)
+    except KeyboardInterrupt:
+        print("\nHunt interrupted by Ctrl+C; all completed attempt records were preserved.")
+        return 130
 
 
 def cmd_login(_: argparse.Namespace) -> int:
@@ -691,15 +890,16 @@ def cmd_login(_: argparse.Namespace) -> int:
     return 0
 
 
-def add_walk_args(parser: argparse.ArgumentParser) -> None:
+def add_walk_args(parser: argparse.ArgumentParser, include_limits: bool = True) -> None:
     parser.add_argument("--min-factor-digits", type=int, default=30)
     parser.add_argument("--max-factor-digits", type=int, default=200)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--xover-digits", type=int, default=89)
     parser.add_argument("--nfs-runtime-seconds", type=int, default=900)
     parser.add_argument("--max-runtime-seconds", type=int, default=1800)
-    parser.add_argument("--max-terms", type=int, default=10)
-    parser.add_argument("--max-factor-attempts", type=int, default=100)
+    if include_limits:
+        parser.add_argument("--max-terms", type=int, default=10)
+        parser.add_argument("--max-factor-attempts", type=int, default=100)
     parser.add_argument("--poll-seconds", type=float, default=3.0)
     parser.add_argument("--wait-for-next-seconds", type=int, default=180)
     parser.add_argument("--submit", action="store_true", help="report verified factors to FactorDB")
@@ -715,7 +915,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     discover = sub.add_parser("discover", help="discover and rank sequences by blocking C size")
     discover.add_argument("--max-sequence-type", type=int, default=144)
-    discover.add_argument("--priority", choices=("blocker-size", "start-digits"), default="blocker-size")
+    discover.add_argument("--priority", choices=("blocker-size", "start-digits", "easy-growth"), default="easy-growth")
     discover.add_argument("--page-size", type=int, default=500)
     discover.add_argument("--max-pages-per-type", type=int, default=2)
     discover.add_argument("--max-shown-candidates", type=int, default=40)
@@ -729,6 +929,7 @@ def build_parser() -> argparse.ArgumentParser:
     rank.add_argument("--input-json", required=True)
     rank.add_argument("--output-dir")
     rank.add_argument("--max-shown-candidates", type=int, default=60)
+    rank.add_argument("--priority", choices=("easy-growth", "start-digits", "blocker-size"), default="easy-growth")
     rank.add_argument("--walk", action="store_true", help="select and walk a candidate after ranking")
     rank.add_argument("--candidate-index", type=int, help="walk this ranked candidate without prompting")
     add_walk_args(rank)
@@ -739,6 +940,21 @@ def build_parser() -> argparse.ArgumentParser:
     walk.add_argument("--start", required=True)
     add_walk_args(walk)
     walk.set_defaults(run=cmd_walk)
+
+    hunt = sub.add_parser("hunt", help="continuously discover and walk easy-growth sequences")
+    hunt.add_argument("--max-sequence-type", type=int, default=144)
+    hunt.add_argument("--page-size", type=int, default=500)
+    hunt.add_argument("--max-pages-per-type", type=int, default=2)
+    hunt.add_argument("--max-shown-candidates", type=int, default=40)
+    hunt.add_argument("--max-candidates-per-cycle", type=int, default=100,
+                      help="0 means all ranked candidates")
+    hunt.add_argument("--refresh-seconds", type=int, default=600)
+    hunt.add_argument("--failed-cooldown-seconds", type=int, default=21600)
+    hunt.add_argument("--rate-limit-wait-seconds", type=int, default=900)
+    hunt.add_argument("--max-cycles", type=int, default=0, help="0 means run forever")
+    hunt.add_argument("--output-dir")
+    add_walk_args(hunt, include_limits=False)
+    hunt.set_defaults(run=cmd_hunt)
     return parser
 
 
@@ -766,6 +982,8 @@ def cmd_discover(args: argparse.Namespace) -> int:
     )
     if args.priority == "start-digits":
         candidates = rank_candidates_by_start_digits(candidates)
+    elif args.priority == "easy-growth":
+        candidates = rank_candidates_by_growth(candidates)
     metadata["ranking"] = args.priority
     csv_path, json_path = save_discovery(candidates, metadata, output)
     print(f"\nWalkable sequences: {len(candidates)}\nCSV: {csv_path}\nJSON: {json_path}")
@@ -799,9 +1017,19 @@ def cmd_rank(args: argparse.Namespace) -> int:
     candidates = metadata.get("candidates")
     if not isinstance(candidates, list):
         raise ValueError(f"No candidates array in discovery snapshot: {input_path}")
-    ranked = rank_candidates_by_start_digits(candidates)
+    if args.priority == "start-digits":
+        ranked = rank_candidates_by_start_digits(candidates)
+    elif args.priority == "blocker-size":
+        ranked = rank_candidates(candidates)
+    else:
+        if any(row.get("terminal_digits") is None for row in candidates):
+            raise ValueError(
+                "This discovery predates easy-growth metrics. Run discover --priority easy-growth "
+                "to refresh terminal N sizes before ranking."
+            )
+        ranked = rank_candidates_by_growth(candidates)
     ranked_metadata = dict(metadata)
-    ranked_metadata["ranking"] = "start-digits, then smallest C blocker"
+    ranked_metadata["ranking"] = args.priority
     ranked_metadata["ranked_from"] = str(input_path)
     output_dir = Path(args.output_dir).expanduser() if args.output_dir else input_path.parent
     csv_path, json_path = save_discovery(ranked, ranked_metadata, output_dir)
