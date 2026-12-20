@@ -98,6 +98,44 @@ Assert-Equal -Actual $walkCandidates[0].c_factor_count -Expected 2 -Message 'Wal
 Assert-Equal -Actual $walkCandidates[0].min_c_digits -Expected 79 -Message 'Walk candidate ranks by smallest blocking C size'
 Assert-Equal -Actual $walkCandidates[0].blockers[1].exponent -Expected 2 -Message 'Walk candidate retains C factor exponent'
 
+$oversizedListing = [PSCustomObject]@{
+    sequences = @(
+        [PSCustomObject]@{
+            start = '695'
+            length = 20
+            end = [PSCustomObject]@{ kind = 'open' }
+            factors = @(
+                [PSCustomObject]@{ base = ('9' * 200); digits = 1200; exponent = 1; status = 'C'; fid = '5' }
+            )
+        }
+    )
+}
+$oversizedCandidates = @(
+    ConvertFrom-FactorDbWalkListing -Response $oversizedListing -Type 54 -MinDigits 30 -MaxDigits 200
+)
+Assert-Equal -Actual $oversizedCandidates.Count -Expected 0 -Message 'Out-of-range abbreviated factors are filtered before base-length validation'
+
+$inRangeMismatchListing = [PSCustomObject]@{
+    sequences = @(
+        [PSCustomObject]@{
+            start = '696'
+            length = 20
+            end = [PSCustomObject]@{ kind = 'open' }
+            factors = @(
+                [PSCustomObject]@{ base = ('9' * 30); digits = 31; exponent = 1; status = 'C'; fid = '6' }
+            )
+        }
+    )
+}
+$inRangeMismatchRejected = $false
+try {
+    ConvertFrom-FactorDbWalkListing -Response $inRangeMismatchListing -Type 54 -MinDigits 30 -MaxDigits 200
+}
+catch {
+    $inRangeMismatchRejected = $true
+}
+Assert-Equal -Actual $inRangeMismatchRejected -Expected $true -Message 'In-range abbreviated or inconsistent factors are rejected'
+
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceStatus -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence status reader is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceView -ErrorAction SilentlyContinue)) -Expected $true -Message 'Read-only sequence view is exported'
 Assert-Equal -Actual ($null -ne (Get-Command Get-FactorDbSequenceTerms -ErrorAction SilentlyContinue)) -Expected $true -Message 'Sequence term reader is exported'
