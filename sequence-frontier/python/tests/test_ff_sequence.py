@@ -87,6 +87,14 @@ class SequenceFrontierTests(unittest.TestCase):
             self.assertEqual(ff.parse_yafu_output(path, "105"), (["3", "5"], "7"))
             self.assertIsNone(ff.parse_yafu_output(path, "106"))
 
+    def test_frontier_detects_c_outside_requested_window(self):
+        view = {"get": {"terms": [{
+            "index": 0,
+            "factors": [{"base": "123", "digits": 3, "status": "C"}],
+        }]}}
+        self.assertTrue(ff.frontier_has_c(view))
+        self.assertEqual(ff.extract_frontier_blockers(view, 30, 200), [])
+
     def test_frontier_uses_only_last_term(self):
         view = {"get": {"length": 2, "terms": [
             {"index": 0, "factors": [{"base": "91", "digits": 2, "status": "C"}]},
