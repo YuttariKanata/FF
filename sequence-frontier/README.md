@@ -86,7 +86,7 @@ $env:FF_FACTORDB_API_TOKEN = 'your-token'
 
 ## Safety and scope
 
-This tool is read-only. It calls factor_tables, get_family, and download only. It does not call get_id with create=true, report_factors, or any other write method. It does not call get_id with create=true, report_factors, or any other write method.
+This tool is read-only. It calls factor_tables, get_family, and download only. It does not call get_id with create=true, report_factors, or any other write method.
 
 FactorDB says that stored IDs are permanent and that clients should not bulk-create arbitrary generated numbers. This tool therefore starts from FactorDB's existing table catalog instead of generating broad batches such as b^n-k.
 
@@ -98,4 +98,6 @@ No network access is needed for the selection tests:
 
 ~~~powershell
 pwsh -NoProfile -File .\sequence-frontier\tests\Test-SequenceFrontier.ps1
+
+The offline tests cover frontier selection, decimal-string preservation, exact digit validation, and download-option validation.
 ~~~
