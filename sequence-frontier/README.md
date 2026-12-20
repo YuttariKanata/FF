@@ -189,13 +189,13 @@ Get-FactorDbSequenceStatus -Start 692 -Type 144 | Format-List
 Preview an explicit one-term extension without sending a write request:
 
 ~~~powershell
-Extend-FactorDbSequence -Start 692 -Type 144 -Steps 1 -WhatIf
+Invoke-FactorDbSequenceExtension -Start 692 -Type 144 -Steps 1 -WhatIf
 ~~~
 
 To actually extend an untracked sequence, run the same command without `-WhatIf`, but only after `can_extend` is true:
 
 ~~~powershell
-Extend-FactorDbSequence -Start 692 -Type 144 -Steps 1
+Invoke-FactorDbSequenceExtension -Start 692 -Type 144 -Steps 1
 ~~~
 
 Tracking itself is also a write operation. Preview it first; enabling it changes FactorDB's tracking state and may extend the sequence immediately:
