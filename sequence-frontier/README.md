@@ -133,7 +133,7 @@ The client follows FactorDB's JSON-RPC 2.0 API. The documented endpoints `https:
 To backfill a run that has already been factored and reported, point the sweep at the original candidate CSV and its 1-based row. The saved YAFU result and log are reused; if FactorDB already says FF, factor submission is skipped and any matching ECM discovery is still reported:
 
 ~~~powershell
-pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -InputCsv .\results\sequence-frontier\number-candidates-20261220-140139.csv -CandidateIndex 31 -MinDigits 90 -MaxDigits 110 -MaxCandidates 1
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -Source RandomC -InputCsv .\results\sequence-frontier\number-candidates-20261220-140139.csv -CandidateIndex 31 -MinDigits 90 -MaxDigits 110 -MaxCandidates 1
 ~~~
 
 Explicit CandidateIndex bypasses the sweep history exclusion for that one row. It does not bypass the current FactorDB status check or factor verification.
