@@ -87,7 +87,31 @@ For a 90–110 digit target, 25 curves at B1=250,000 is only an initial ECM tria
 
 ## Automatic factoring and FactorDB reporting
 
-For a batch workflow, use the automatic sweep. It downloads random C candidates, rechecks that each is still in FactorDB's C table, runs the ordinary YAFU factor(N) path with generic GNFS enabled, validates the factors with exact BigInteger division, and submits verified factors with report_factors.
+For a batch workflow, use the automatic sweep. **The default source is now FactorDB's open sequences**, not a random C-table sample. It lists sequences, extracts their unresolved C/U factors, runs the ordinary YAFU factor(N) path with generic GNFS enabled, validates the factors with exact BigInteger division, and submits verified factors with report_factors.
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90 -MaxDigits 110 -SequenceCategory 0 -SequenceSort length -SequenceDirection asc -SequencePoolSize 100 -MaxSequences 5000 -MaxCandidates 5 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
+~~~
+
+The default sequence query matches the FactorDB CLI example's main filters: type 1 (aliquot), category 0, open sequences. `SequenceCategory=0` covers sequence starts up to 1,000. `SequenceSort=length -SequenceDirection asc` processes the shortest recorded sequences first. For each sequence, the sweep examines its terminal term's factorization and keeps only factors whose FactorDB status is C or U. Repeated blockers shared by multiple sequences are deduplicated; the first (shortest-sequence) occurrence supplies the sequence metadata.
+
+The sequence-specific parameters are:
+
+- `SequenceCategory`: starting-number category; 0 is starts up to 1,000. Use -1 to omit the category filter.
+- `SequenceType`: sequence type; 1 is aliquot.
+- `SequenceSort`: `length` (sequence length), `start`, `driver`, or `composite`. With `length asc`, shortest sequences come first. With `composite asc`, sequences are ordered by the digit count of their blocking composite, smallest first.
+- `SequencePoolSize`: maximum number of distinct C/U blockers saved for selection.
+- `MaxSequences`: maximum sequence rows inspected; results are paged using `SequencePageSize` (maximum 500).
+
+`MinDigits` and `MaxDigits` apply to the **blocking composite factor**, not the sequence's starting number or the total aliquot term. `MaxCandidates` is the maximum number of blockers actually sent to YAFU in the current run. In sequence mode, the selected blockers retain the API's sort order; they are not randomized. Each blocker is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use `-RetryPreviouslyAttempted` to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
+
+For the previous random C-table workflow, opt in explicitly with `-Source RandomC`. Only in that mode, `CountPerDigit` means the number requested for each exact digit length. For example, 90–110 digits with `CountPerDigit=3` asks for up to 63 candidates, and `MaxCandidates=5` then limits the number actually factored.
+
+Both sources save a decimal candidate CSV and a JSON metadata file under `results/sequence-frontier/`. The sequence metadata records the sequence start, sequence length, end kind, and the blocker exponent / FactorDB id, so results can be traced back to the sequence that supplied them.
+
+At the end of each run, the sweep automatically prints the result for only the candidates selected in that run. `CreditedResponse` preserves the raw `report_factors` response field `credited`. `LeaderboardCounted`, `LeaderboardExcluded`, and `LeaderboardPending` are separate counts derived from `contributions.rows[].counted`. The API defines `contributions` as the account's credited factor contributions; its `counted` field only says whether each contribution counts for the factor leaderboards. Therefore, `counted=false` does **not** mean the factor was not credited to the account. Use `-NoSummary` to suppress the final lookup.
+
+The client follows FactorDB's JSON-RPC 2.0 API. The documented endpoints `https://factordb.com/rpc` and `https://factordb.com:4059/rpc` are the same service; this repository uses the standard HTTPS `/rpc` endpoint. In sequence mode, `list_sequences` browses open sequences and their frontier factors; `get_number` rechecks each selected blocker; `report_factors` submits verified factors; and `contributions` reads the signed-in account's credit ledger. In RandomC mode, `download` obtains random C-table candidates instead.
 
 ~~~powershell
 pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90 -MaxDigits 110 -CountPerDigit 3 -MaxCandidates 5 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
