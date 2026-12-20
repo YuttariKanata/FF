@@ -42,7 +42,7 @@ try {
     $tokenDirectory = Join-Path $env:LOCALAPPDATA 'FF'
     New-Item -ItemType Directory -Force -Path $tokenDirectory | Out-Null
     $tokenPath = Join-Path $tokenDirectory 'factordb-token.dpapi'
-    Set-Content -LiteralPath $tokenPath -Value $encryptedToken -Encoding ascii
+    [IO.File]::WriteAllText($tokenPath, $encryptedToken, [Text.Encoding]::ASCII)
 
     $secureToken.Dispose()
     Write-Host "FactorDB API token saved with Windows DPAPI: $tokenPath" -ForegroundColor Green
