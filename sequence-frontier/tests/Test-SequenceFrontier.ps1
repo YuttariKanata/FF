@@ -48,6 +48,35 @@ Assert-Equal -Actual ($null -ne $sequencesCommand) -Expected $true -Message 'Seq
 $sequenceParserCommand = Get-Command ConvertFrom-FactorDbSequenceListing -ErrorAction SilentlyContinue
 Assert-Equal -Actual ($null -ne $sequenceParserCommand) -Expected $true -Message 'Sequence listing parser is exported by the module'
 
+$sequenceEndsCommand = Get-Command Get-FactorDbSequenceEnds -ErrorAction SilentlyContinue
+Assert-Equal -Actual ($null -ne $sequenceEndsCommand) -Expected $true -Message 'Sequence-end download wrapper is exported by the module'
+$sequenceEndsParserCommand = Get-Command ConvertFrom-FactorDbSequenceEnds -ErrorAction SilentlyContinue
+Assert-Equal -Actual ($null -ne $sequenceEndsParserCommand) -Expected $true -Message 'Sequence-end parser is exported by the module'
+
+$sequenceEndsResponse = [PSCustomObject]@{
+    count = 3
+    numbers = @(
+        ('1' * 30),
+        ('2' * 31),
+        '2^100+1'
+    )
+}
+$sequenceEndRows = @(ConvertFrom-FactorDbSequenceEnds -Response $sequenceEndsResponse -Type 144 -MinDigits 30 -MaxDigits 31 -Count 10)
+Assert-Equal -Actual $sequenceEndRows.Count -Expected 2 -Message 'Sequence-end download keeps decimal blockers in the digit range'
+Assert-Equal -Actual $sequenceEndRows[0].table -Expected 'C' -Message 'Sequence-end blockers are tagged as C candidates'
+Assert-Equal -Actual $sequenceEndRows[0].sequence_type -Expected 144 -Message 'Sequence-end type provenance'
+Assert-Equal -Actual $sequenceEndRows[0].digits -Expected 30 -Message 'Sequence-end decimal digit count'
+Assert-Equal -Actual $sequenceEndRows[1].sequence_type_count -Expected 3 -Message 'Sequence-end type rarity count'
+
+$invalidSequenceEndsRangeRejected = $false
+try {
+    ConvertFrom-FactorDbSequenceEnds -Response $sequenceEndsResponse -Type 144 -MinDigits 40 -MaxDigits 30
+}
+catch {
+    $invalidSequenceEndsRangeRejected = $true
+}
+Assert-Equal -Actual $invalidSequenceEndsRangeRejected -Expected $true -Message 'Invalid sequence-end digit range rejected'
+
 $response = [PSCustomObject]@{
     categories = @(
         [PSCustomObject]@{
