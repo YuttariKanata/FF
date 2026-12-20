@@ -79,6 +79,32 @@ ECM mode runs the configured GMP-ECM executable using \`-c Curves -one B1\`. YAF
 
 For a 90–110 digit target, 25 curves at B1=250,000 is only an initial ECM trial, not an exhaustive search. A failure to find a factor does not imply that the number is prime or that ECM cannot factor it.
 
+## Automatic factoring and FactorDB reporting
+
+For a batch workflow, use the automatic sweep. It downloads random C candidates, rechecks that each is still in FactorDB's C table, runs the ordinary YAFU factor(N) path with generic GNFS enabled, validates the factors with exact BigInteger division, and submits verified factors with report_factors.
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90 -MaxDigits 110 -CountPerDigit 3 -MaxCandidates 5 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
+~~~
+
+The default is five candidates per run. Candidates are sampled in random order from the downloaded CSV. Each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use -RetryPreviouslyAttempted to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
+
+For each YAFU run, the sweep also reads ECM discovery entries from the YAFU log, such as prp28 with curve, stage, B1, and sigma. After the factorization has been submitted, it resolves the stored prime factor ID and sends a report_ecm request. The YAFU-linked GMP-ECM default is recorded as parameter 1. B2 is omitted when YAFU only reports its GMP-ECM default rather than a concrete bound; FactorDB accepts an omitted B2. GNFS/MPQS factors without an ECM discovery entry are submitted with report_factors only.
+
+To associate reports and factor credits with your FactorDB account, save an API token once:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Set-FactorDbToken.ps1
+~~~
+
+The script prompts for your FactorDB credentials, calls the API login method over HTTPS, and saves only the API token encrypted with Windows DPAPI under %LOCALAPPDATA%\FF. The password and token are not written to the repository or printed. The token can only be decrypted by the same Windows user on that machine. You can also set FF_FACTORDB_API_TOKEN in the current process environment; that takes precedence over the DPAPI file.
+
+report_factors credit is requested by default. FactorDB ignores credit when no signed-in token is available. ECM find records are also associated with the authenticated account when the token is configured.
+
+Use -NoSubmit for a factoring-only dry run. Use -NoCredit to submit factors without requesting factor credits. A report is sent only after the factor list has passed exact divisibility checks locally. FactorDB independently verifies reported factors. A failed or timed-out factoring run is recorded in the sweep history and is not submitted as a factorization.
+
+The sweep is sequential, not a background service. Run it again to download another random candidate batch. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
+
 ## Inspect candidate details before factoring
 
 Use \`get_number\` with detail 2 and \`snfs=true\` to inspect the stored term, sequence/family metadata, project reservations, and available SNFS polynomials for each downloaded candidate.
