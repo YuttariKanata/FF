@@ -6,6 +6,8 @@ $parseTargets = @(
     (Join-Path $PSScriptRoot '..\Get-NumberCandidates.ps1')
     (Join-Path $PSScriptRoot '..\Get-CandidateDetails.ps1')
     (Join-Path $PSScriptRoot '..\Invoke-CandidateFactor.ps1')
+    (Join-Path $PSScriptRoot '..\Invoke-FactorDbSweep.ps1')
+    (Join-Path $PSScriptRoot '..\Set-FactorDbToken.ps1')
 )
 
 foreach ($parseTarget in $parseTargets) {
@@ -178,5 +180,23 @@ catch {
     $invalidNumberRejected = $true
 }
 Assert-Equal -Actual $invalidNumberRejected -Expected $true -Message 'Number lookup accepts decimal strings only'
+
+
+$exactFactorization = Test-FactorDbFactorList -Number '77' -Factors @('7', '11')
+Assert-Equal -Actual $exactFactorization.complete -Expected $true -Message 'Exact factor product verification'
+Assert-Equal -Actual $exactFactorization.remaining_cofactor -Expected '1' -Message 'Exact factorization remainder'
+
+$partialFactorization = Test-FactorDbFactorList -Number '77' -Factors @('7')
+Assert-Equal -Actual $partialFactorization.complete -Expected $false -Message 'Partial factorization status'
+Assert-Equal -Actual $partialFactorization.remaining_cofactor -Expected '11' -Message 'Partial factorization remainder'
+
+$wrongFactorRejected = $false
+try {
+    Test-FactorDbFactorList -Number '77' -Factors @('10')
+}
+catch {
+    $wrongFactorRejected = $true
+}
+Assert-Equal -Actual $wrongFactorRejected -Expected $true -Message 'Non-divisor rejected before submission'
 
 Write-Host 'All SequenceFrontier selection, download, and detail tests passed.' -ForegroundColor Green
