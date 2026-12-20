@@ -3,6 +3,7 @@ param(
     [string]$HistoryPath = '',
     [ValidateRange(1, 1000)]
     [int]$ContributionLimit = 100,
+    [string[]]$RecordPaths = @(),
     [string[]]$Numbers = @(),
     [switch]$NoContributions
 )
@@ -36,7 +37,10 @@ foreach ($line in Get-Content -LiteralPath $HistoryPath) {
 }
 
 $targetRecords = @($records.ToArray())
-if ($Numbers.Count -gt 0) {
+if ($RecordPaths.Count -gt 0) {
+    $targetRecords = @($targetRecords | Where-Object { $RecordPaths -contains [string]$_.record_path })
+}
+elseif ($Numbers.Count -gt 0) {
     $targetRecords = @($targetRecords | Where-Object { $Numbers -contains [string]$_.number })
 }
 
@@ -140,7 +144,7 @@ Write-Host "Recorded runs: $($records.Count)"
 Write-Host "Submitted factorizations: $($submitted.Count)"
 Write-Host "Complete factorizations: $($complete.Count)"
 Write-Host "Verified factors in submitted records: $totalFactors"
-if ($Numbers.Count -gt 0) {
+if ($RecordPaths.Count -gt 0 -or $Numbers.Count -gt 0) {
     Write-Host "Candidates in this sweep: $($targetRecords.Count)"
 }
 else {
@@ -170,8 +174,8 @@ else {
     $allFalse = @($contributionRows | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $false }).Count
     Write-Host ''
     Write-Host "Contribution rows fetched: $($contributionRows.Count)"
-    if ($Numbers.Count -gt 0) {
-        Write-Host "Matched candidates in this sweep: $(@($summary | Where-Object { $_.ContributionResult -notlike 'no matching row*' }).Count)"
+    if ($RecordPaths.Count -gt 0 -or $Numbers.Count -gt 0) {
+        Write-Host "Candidates with contribution rows: $(@($summary | Where-Object { $_.ContributionResult -like 'counted *' }).Count)"
     }
     Write-Host "Counted rows in fetched window: $allTrue"
     Write-Host "Not-counted rows in fetched window: $allFalse"
