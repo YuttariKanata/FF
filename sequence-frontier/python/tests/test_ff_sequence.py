@@ -69,8 +69,25 @@ class SequenceFrontierTests(unittest.TestCase):
         args = ff.build_parser().parse_args(["hunt", "--submit", "--credit"])
         self.assertEqual(args.max_cycles, 0)
         self.assertEqual(args.max_candidates_per_cycle, 100)
+        self.assertEqual(args.max_attempts_per_sequence_per_cycle, 10)
+        self.assertEqual(args.skip_sequence, [])
         self.assertEqual(args.min_factor_digits, 1)
         self.assertFalse(hasattr(args, "max_terms"))
+
+    def test_hunt_cli_accepts_repeated_sequence_skips(self):
+        args = ff.build_parser().parse_args([
+            "hunt", "--submit", "--credit",
+            "--skip-sequence", "1:20901328",
+            "--skip-sequence", "1:5926335182",
+        ])
+        skipped = {ff.parse_sequence_skip(value) for value in args.skip_sequence}
+        self.assertEqual(skipped, {(1, "20901328"), (1, "5926335182")})
+
+    def test_parse_sequence_skip(self):
+        self.assertEqual(ff.parse_sequence_skip("1:5926335182"), (1, "5926335182"))
+        self.assertEqual(ff.parse_sequence_skip("8:id:12345"), (8, "id:12345"))
+        with self.assertRaisesRegex(ValueError, "TYPE:START"):
+            ff.parse_sequence_skip("5926335182")
 
     def test_leaderboard_cli(self):
         args = ff.build_parser().parse_args(["leaderboard"])
