@@ -380,8 +380,7 @@ function Get-FactorDbId {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[0-9]+
-)]
+        [ValidatePattern('^[0-9]+$')]
         [string]$Number
     )
 
@@ -395,8 +394,7 @@ function Test-FactorDbFactorList {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[0-9]+
-)]
+        [ValidatePattern('^[0-9]+$')]
         [string]$Number,
 
         [Parameter(Mandatory)]
@@ -408,11 +406,9 @@ function Test-FactorDbFactorList {
         $Number,
         [Globalization.CultureInfo]::InvariantCulture
     )
-    $original = $remaining
 
     foreach ($factorText in $Factors) {
-        if ($factorText -notmatch '^[0-9]+
-) {
+        if ($factorText -notmatch '^[0-9]+$') {
             throw "Factor is not a decimal integer: '$factorText'."
         }
 
@@ -445,8 +441,7 @@ function Submit-FactorDbFactors {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[0-9]+
-)]
+        [ValidatePattern('^[0-9]+$')]
         [string]$Number,
 
         [Parameter(Mandatory)]
@@ -474,16 +469,14 @@ function Submit-FactorDbEcmFind {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[0-9]+
-)]
+        [ValidatePattern('^[0-9]+$')]
         [string]$Factor,
 
         [ValidateSet(0, 1, 2, 3)]
         [int]$Param = 1,
 
         [Parameter(Mandatory)]
-        [ValidatePattern('^[0-9]+
-)]
+        [ValidatePattern('^[0-9]+$')]
         [string]$Sigma,
 
         [Parameter(Mandatory)]
