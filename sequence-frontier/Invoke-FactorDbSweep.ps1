@@ -32,7 +32,10 @@ param(
     [switch]$NoSubmit,
     [switch]$NoCredit,
     [switch]$RetryPreviouslyAttempted,
-    [switch]$StopOnError
+    [switch]$StopOnError,
+    [ValidateRange(1, 1000)]
+    [int]$SummaryContributionLimit = 100,
+    [switch]$NoSummary
 )
 
 $ErrorActionPreference = 'Stop'
@@ -387,3 +390,19 @@ foreach ($item in $selected) {
 Write-Host ''
 Write-Host "Sweep finished. Attempted $completed candidate(s)."
 Write-Host "History: $historyPath"
+
+if (-not $NoSummary) {
+    Write-Host ''
+    Write-Host 'Current sweep credit results' -ForegroundColor Cyan
+    $summaryScript = Join-Path $PSScriptRoot 'Get-FactorDbSweepSummary.ps1'
+    $summaryNumbers = [string[]]@($selected | ForEach-Object { [string]$_.number })
+    $summaryArgs = @{
+        HistoryPath = $historyPath
+        Numbers = $summaryNumbers
+        ContributionLimit = $SummaryContributionLimit
+    }
+    if ($NoSubmit -or $NoCredit) {
+        $summaryArgs['NoContributions'] = $true
+    }
+    & $summaryScript @summaryArgs
+}
