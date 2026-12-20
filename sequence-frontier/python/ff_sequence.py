@@ -815,7 +815,7 @@ def cmd_walk(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.command != "login" and args.credit and not args.submit:
+    if getattr(args, "credit", False) and not getattr(args, "submit", False):
         raise SystemExit("--credit requires --submit.")
     try:
         return int(args.run(args))
