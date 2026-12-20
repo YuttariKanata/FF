@@ -41,6 +41,9 @@ function Assert-Equal {
     }
 }
 
+$contributionsCommand = Get-Command Get-FactorDbContributions -ErrorAction SilentlyContinue
+Assert-Equal -Actual ($null -ne $contributionsCommand) -Expected $true -Message 'Contributions wrapper is exported by the module'
+
 $response = [PSCustomObject]@{
     categories = @(
         [PSCustomObject]@{
