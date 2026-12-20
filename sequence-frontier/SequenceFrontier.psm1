@@ -226,6 +226,8 @@ function Get-FactorDbSequenceEnds {
 
     $params = @{
         type = $Type
+        start_min = '1'
+        start_max = '10^65'
         min_digits = $MinDigits
         max_digits = $MaxDigits
         count = $Count
