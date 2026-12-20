@@ -431,15 +431,17 @@ def validate_factor_list(number: str, factors: list[str]) -> str:
     remaining = int(number)
     if not factors:
         raise ValueError("YAFU returned no nontrivial factors.")
+    first_factor = True
     for text in factors:
         if not text.isdecimal():
             raise ValueError(f"YAFU returned a non-decimal factor: {text!r}")
         factor = int(text)
-        if factor <= 1 or factor >= remaining:
+        if factor <= 1 or factor > remaining or (first_factor and factor == remaining):
             raise ValueError(f"YAFU factor is not nontrivial: {text}")
         if remaining % factor:
             raise ValueError(f"YAFU factor does not divide the remaining cofactor: {text}")
         remaining //= factor
+        first_factor = False
     return str(remaining)
 
 
