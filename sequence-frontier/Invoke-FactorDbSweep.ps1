@@ -399,7 +399,7 @@ if (-not $NoSummary) {
     $summaryScript = Join-Path $PSScriptRoot 'Get-FactorDbSweepSummary.ps1'
     $summaryArgs = @{
         HistoryPath = $historyPath
-        RecordPaths = [string[]]$currentRunRecords.ToArray()
+        RecordPaths = ($currentRunRecords.ToArray() -join ';')
         ContributionLimit = $SummaryContributionLimit
     }
     if ($NoSubmit -or $NoCredit) {
