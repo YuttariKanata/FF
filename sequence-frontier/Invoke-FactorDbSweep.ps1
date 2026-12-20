@@ -140,6 +140,7 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
         $scanRateLimited = $false
         $scanError = $null
         $lastScannedType = 0
+        $scanTimer = [Diagnostics.Stopwatch]::StartNew()
 
         Write-Host 'Scanning FactorDB sequence types...' -ForegroundColor Cyan
         Write-Host "Type IDs=1..$MaxSequenceType; blocker digits=$MinDigits..$MaxDigits; per-type cap=$SequencePerTypeCount"
@@ -190,10 +191,16 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
                 $rawSequenceCandidates.Add($candidate)
             }
 
-            if (($type % 10) -eq 0 -or $type -eq $MaxSequenceType) {
-                Write-Host ("Scanned type IDs through {0}/{1}; types with blockers={2}; decimal rows={3}" -f $type, $MaxSequenceType, $typeSummaries.Count, $rawSequenceCandidates.Count)
+            $typeLabel = if ($numbers.Count -eq 0) { 'no blockers' } elseif ($limited) { "$reportedCount+ candidates (cap reached)" } else { "$reportedCount candidates" }
+            $shortestLabel = if ($typeRows.Count -gt 0) { "shortest $($typeRows[0].digits)d" } else { 'no decimal candidate' }
+            Write-Progress -Id 2 -Activity 'FactorDB rare-sequence discovery' -Status ("Type {0}/{1}: {2}; {3}; total rows {4}" -f $type, $MaxSequenceType, $typeLabel, $shortestLabel, $rawSequenceCandidates.Count) -PercentComplete ([math]::Floor(100 * $type / $MaxSequenceType))
+            if (($type % 5) -eq 0 -or $type -eq $MaxSequenceType) {
+                Write-Host ("  [{0,3}/{1}] types with blockers={2}; rows={3}; elapsed={4:n0}s; latest type {5}: {6}, {7}" -f $type, $MaxSequenceType, $typeSummaries.Count, $rawSequenceCandidates.Count, $scanTimer.Elapsed.TotalSeconds, $type, $typeLabel, $shortestLabel)
             }
         }
+
+        Write-Progress -Id 2 -Activity 'FactorDB rare-sequence discovery' -Completed
+        $scanTimer.Stop()
 
         if ($rawSequenceCandidates.Count -eq 0) {
             throw "No decimal C blockers in the $MinDigits-$MaxDigits digit range were found in type IDs 1..$MaxSequenceType."
@@ -238,6 +245,20 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
         }
 
         $rankedCandidates = @($candidateByNumber.Values | Sort-Object @{ Expression = { if ($_.sequence_type_limited) { 1 } else { 0 } } }, @{ Expression = { [int]$_.sequence_type_count } }, @{ Expression = { [int]$_.digits } }, @{ Expression = { [int]$_.sequence_type } })
+        $topPreview = @(
+            $rankedCandidates | Select-Object -First 15 | ForEach-Object {
+                [PSCustomObject]@{
+                    Type = $_.sequence_type
+                    OpenCount = if ($_.sequence_type_limited) { "$($_.sequence_type_count)+" } else { [string]$_.sequence_type_count }
+                    Digits = $_.digits
+                    NumberPreview = if ($_.number.Length -gt 32) { $_.number.Substring(0, 20) + '...' + $_.number.Substring($_.number.Length - 8) } else { $_.number }
+                    Sources = $_.sequence_types.Count
+                }
+            }
+        )
+        Write-Host ''
+        Write-Host 'Top rare-sequence candidates (before history filtering):' -ForegroundColor Cyan
+        $topPreview | Format-Table -AutoSize | Out-Host
         $sequenceCandidates = [System.Collections.Generic.List[object]]::new()
         foreach ($candidate in $rankedCandidates) {
             if ($CandidateIndex -eq 0 -and $seen.Contains([string]$candidate.number)) {
@@ -259,7 +280,7 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
         $sequenceStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $candidateFile = Join-Path $sequenceDir "rare-sequence-candidates-$sequenceStamp.csv"
         $metadataPath = Join-Path $sequenceDir "rare-sequence-candidates-$sequenceStamp.json"
-        $sequenceCandidates.ToArray() | Export-Csv -LiteralPath $candidateFile -NoTypeInformation -Encoding utf8
+        $sequenceCandidates.ToArray() | Export-Csv -LiteralPath $candidateFile -Encoding utf8
 
         $sequenceMetadata = [PSCustomObject][ordered]@{
             schema_version = 1
@@ -467,6 +488,22 @@ Write-Host "FactorDB automatic sweep"
 Write-Host "Candidate source: $Source"
 Write-Host "Source file: $InputCsv"
 Write-Host "Candidates selected: $($selected.Count)"
+if ($Source -in @('RareSequences', 'Sequences')) {
+    $selectionPreview = @(
+        $selected | ForEach-Object {
+            [PSCustomObject]@{
+                Row = $_.candidate_index
+                Digits = $_.digits
+                Type = $_.sequence_type
+                TypeOpenCount = if ([string]$_.sequence_type_limited -eq 'True') { "$($_.sequence_type_count)+" } else { $_.sequence_type_count }
+                SourceTypes = $_.sequence_types
+                NumberPreview = if ($_.number.Length -gt 32) { $_.number.Substring(0, 20) + '...' + $_.number.Substring($_.number.Length - 8) } else { $_.number }
+            }
+        }
+    )
+    Write-Host 'Selected candidate details:' -ForegroundColor Cyan
+    $selectionPreview | Format-Table -AutoSize | Out-Host
+}
 Write-Host "YAFU: $Threads threads; NFS cap=$NfsRuntimeSeconds s; total cap=$MaxRuntimeSeconds s"
 Write-Host "FactorDB submission: $(if ($NoSubmit) { 'disabled (dry run)' } else { 'enabled' })"
 Write-Host "Factor credit requested: $credit"
@@ -648,6 +685,13 @@ foreach ($item in $selected) {
 
         $record.factorization = $factorization
         $record.yafu_result = $yafuResultFile.FullName
+        Write-Host 'Locally verified factorization:' -ForegroundColor Cyan
+        for ($factorIndex = 0; $factorIndex -lt $factorization.factors.Count; $factorIndex++) {
+            $factorText = [string]$factorization.factors[$factorIndex]
+            Write-Host ("  factor {0}: {1} digits; {2}" -f ($factorIndex + 1), $factorText.Length, $factorText)
+        }
+        Write-Host ("  remaining cofactor: {0}" -f $factorization.remaining_cofactor)
+        Write-Host ("  complete: {0}" -f $factorization.complete)
 
         if ($NoSubmit) {
             $record.state = 'dry-run-factorization-verified'
@@ -661,7 +705,12 @@ foreach ($item in $selected) {
         if ($latestStatus -in @('C', 'CF', 'U')) {
             $factorReport = Submit-FactorDbFactors -Number $number -Factors ([string[]]$factorization.factors) -Credit:$credit
             $record.factor_report = $factorReport
-            Write-Host "FactorDB factor report status: $($factorReport.response.status)" -ForegroundColor Green
+            $creditedValue = Get-FactorDbProperty -InputObject $factorReport.response -Name 'credited'
+            Write-Host "FactorDB number status: $($factorReport.response.status)" -ForegroundColor Green
+            Write-Host "FactorDB credited field: $(if ($null -eq $creditedValue) { '<not returned>' } else { $creditedValue })"
+            if ($null -ne $creditedValue -and [string]$creditedValue -eq '0') {
+                Write-Host 'No contribution credit was awarded for this report (the factorization itself was still accepted).' -ForegroundColor Yellow
+            }
         }
         else {
             $record.factor_submission_skipped = "Current FactorDB status is $latestStatus; avoiding a duplicate factor report."
