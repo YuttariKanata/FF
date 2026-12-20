@@ -77,6 +77,22 @@ $autoDir = Join-Path $resultsRoot 'sequence-frontier\auto-sweep'
 New-Item -ItemType Directory -Force -Path $autoDir | Out-Null
 $historyPath = Join-Path $autoDir 'history.jsonl'
 
+$seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+if ((Test-Path -LiteralPath $historyPath) -and -not $RetryPreviouslyAttempted) {
+    foreach ($line in Get-Content -LiteralPath $historyPath) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        try {
+            $old = $line | ConvertFrom-Json
+            if (-not [string]::IsNullOrWhiteSpace([string]$old.number)) {
+                [void]$seen.Add([string]$old.number)
+            }
+        }
+        catch {
+            Write-Warning 'Ignoring one malformed line in auto-sweep history.'
+        }
+    }
+}
+
 if ([string]::IsNullOrWhiteSpace($InputCsv)) {
     if ($Source -eq 'RandomC') {
         $downloadScript = Join-Path $PSScriptRoot 'Get-NumberCandidates.ps1'
@@ -126,6 +142,9 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
             foreach ($candidate in $pageCandidates) {
                 if ($sequenceCandidates.Count -ge $SequencePoolSize) {
                     break
+                }
+                if ($CandidateIndex -eq 0 -and $seen.Contains([string]$candidate.number)) {
+                    continue
                 }
                 if ($sequenceSeen.Add([string]$candidate.number)) {
                     $sequenceCandidates.Add($candidate)
@@ -187,22 +206,6 @@ if ($rows.Count -eq 0) {
     throw "Candidate CSV is empty: $InputCsv"
 }
 
-$seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-if ((Test-Path -LiteralPath $historyPath) -and -not $RetryPreviouslyAttempted) {
-    foreach ($line in Get-Content -LiteralPath $historyPath) {
-        if ([string]::IsNullOrWhiteSpace($line)) { continue }
-        try {
-            $old = $line | ConvertFrom-Json
-            if (-not [string]::IsNullOrWhiteSpace([string]$old.number)) {
-                [void]$seen.Add([string]$old.number)
-            }
-        }
-        catch {
-            Write-Warning 'Ignoring one malformed line in auto-sweep history.'
-        }
-    }
-}
-
 $pool = [System.Collections.Generic.List[object]]::new()
 if ($CandidateIndex -gt 0) {
     if ($CandidateIndex -gt $rows.Count) {
@@ -245,9 +248,9 @@ foreach ($i in $indices) {
 
 if ($pool.Count -eq 0) {
     if ($CandidateIndex -gt 0) {
-        throw "CandidateIndex $CandidateIndex is not a valid C candidate within the requested digit range."
+        throw "CandidateIndex $CandidateIndex is not a valid $Source candidate within the requested digit range."
     }
-    Write-Host 'No unattempted C candidates remain in this CSV.'
+    Write-Host "No unattempted $Source candidates remain in this CSV."
     return
 }
 
