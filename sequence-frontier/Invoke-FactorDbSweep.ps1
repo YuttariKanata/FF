@@ -376,7 +376,7 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
         $sequenceStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $candidateFile = Join-Path $sequenceDir "sequence-candidates-$sequenceStamp.csv"
         $metadataPath = Join-Path $sequenceDir "sequence-candidates-$sequenceStamp.json"
-        $sequenceCandidates.ToArray() | Export-Csv -LiteralPath $candidateFile -NoTypeInformation -Encoding utf8
+        $sequenceCandidates.ToArray() | Export-Csv -LiteralPath $candidateFile -Encoding utf8
 
         $sequenceMetadata = [PSCustomObject][ordered]@{
             schema_version = 1
