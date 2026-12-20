@@ -222,15 +222,6 @@ foreach ($item in $selected) {
         Write-Host ''
         Write-Host "[$($completed + 1)/$($selected.Count)] $digits digits, CSV row $candidateIndex"
 
-        $current = Get-FactorNumberDetails -Number $number -Detail 0
-        $currentStatus = [string](Get-FactorDbProperty -InputObject $current -Name 'status')
-        if ($currentStatus -ne 'C') {
-            $record.state = 'skipped-current-status'
-            $record.current_status = $currentStatus
-            Write-Host "Skipped: FactorDB status is '$currentStatus', not C."
-            continue
-        }
-
         $numberTag = $number.Substring(0, [math]::Min(12, $number.Length))
         $targetTag = 'candidate-{0:D4}-{1}d-{2}' -f $candidateIndex, $digits, $numberTag
         $workDir = Join-Path (Join-Path $resultsRoot 'sequence-frontier\factorization') (Join-Path $targetTag 'GNFS')
@@ -239,6 +230,21 @@ foreach ($item in $selected) {
             $yafuResultFile = Get-ChildItem -LiteralPath $workDir -Filter 'yafu-result-*.json' -File |
                 Sort-Object LastWriteTime -Descending |
                 Select-Object -First 1
+        }
+
+        $current = Get-FactorNumberDetails -Number $number -Detail 0
+        $currentStatus = [string](Get-FactorDbProperty -InputObject $current -Name 'status')
+        if ($currentStatus -ne 'C' -and $null -eq $yafuResultFile) {
+            $record.state = 'skipped-current-status'
+            $record.current_status = $currentStatus
+            Write-Host "Skipped: FactorDB status is '$currentStatus' and no saved YAFU result exists."
+            continue
+        }
+        if ($currentStatus -notin @('C', 'CF', 'FF')) {
+            $record.state = 'skipped-current-status'
+            $record.current_status = $currentStatus
+            Write-Host "Skipped: FactorDB status is '$currentStatus'."
+            continue
         }
 
         if ($null -eq $yafuResultFile) {
@@ -274,9 +280,17 @@ foreach ($item in $selected) {
             continue
         }
 
-        $factorReport = Submit-FactorDbFactors -Number $number -Factors ([string[]]$factorization.factors) -Credit:$credit
-        $record.factor_report = $factorReport
-        Write-Host "FactorDB factor report status: $($factorReport.response.status)" -ForegroundColor Green
+        $latest = Get-FactorNumberDetails -Number $number -Detail 0
+        $latestStatus = [string](Get-FactorDbProperty -InputObject $latest -Name 'status')
+        if ($latestStatus -in @('C', 'CF')) {
+            $factorReport = Submit-FactorDbFactors -Number $number -Factors ([string[]]$factorization.factors) -Credit:$credit
+            $record.factor_report = $factorReport
+            Write-Host "FactorDB factor report status: $($factorReport.response.status)" -ForegroundColor Green
+        }
+        else {
+            $record.factor_submission_skipped = "Current FactorDB status is $latestStatus; avoiding a duplicate factor report."
+            Write-Host "FactorDB status is $latestStatus; skipping duplicate factor submission."
+        }
 
         $ecmFinds = @(Get-YafuEcmFinds -Path ([string]$yafuResult.yafu_log))
         $submittedEcm = [System.Collections.Generic.List[object]]::new()
