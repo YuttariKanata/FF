@@ -127,6 +127,49 @@ $withUntested = @(
 
 Assert-Equal -Actual $withUntested.Count -Expected 2 -Message 'Including U frontiers'
 
+$sequenceResponse = [PSCustomObject]@{
+    sequences = @(
+        [PSCustomObject]@{
+            start_id = '276'
+            start = '276'
+            length = 7
+            end = 'open'
+            factors = @(
+                [PSCustomObject]@{ base = '1234567890123456789012345678901'; exponent = 1; status = 'C'; fid = '101' },
+                [PSCustomObject]@{ base = '97'; exponent = 1; status = 'P'; fid = '102' }
+            )
+        },
+        [PSCustomObject]@{
+            start_id = '220'
+            start = '220'
+            length = 2
+            end = 'open'
+            factors = @(
+                [PSCustomObject]@{ base = '98765432109876543210987654321012'; exponent = 2; status = 'U'; fid = '201' },
+                [PSCustomObject]@{ base = '101'; exponent = 1; status = 'PRP'; fid = '202' }
+            )
+        }
+    )
+}
+$sequenceCandidates = @(
+    ConvertFrom-FactorDbSequenceListing -Response $sequenceResponse -Type 1 -Category 0 -Offset 0 -MinDigits 30 -MaxDigits 32
+)
+Assert-Equal -Actual $sequenceCandidates.Count -Expected 2 -Message 'Sequence blockers are extracted and digit-filtered'
+Assert-Equal -Actual $sequenceCandidates[0].table -Expected 'C' -Message 'Sequence C blocker status'
+Assert-Equal -Actual $sequenceCandidates[0].digits -Expected 31 -Message 'Sequence blocker digit count'
+Assert-Equal -Actual $sequenceCandidates[0].sequence_length -Expected 7 -Message 'Sequence length metadata'
+Assert-Equal -Actual $sequenceCandidates[1].table -Expected 'U' -Message 'Sequence U blocker status'
+Assert-Equal -Actual $sequenceCandidates[1].factor_exponent -Expected 2 -Message 'Sequence blocker exponent metadata'
+Assert-Equal -Actual $sequenceCandidates[1].sequence_position -Expected 2 -Message 'Sequence ordering is preserved'
+
+$invalidSequenceRangeRejected = $false
+try {
+    ConvertFrom-FactorDbSequenceListing -Response $sequenceResponse -MinDigits 40 -MaxDigits 30
+}
+catch {
+    $invalidSequenceRangeRejected = $true
+}
+Assert-Equal -Actual $invalidSequenceRangeRejected -Expected $true -Message 'Invalid sequence blocker digit range rejected'
 
 $downloadResponse = [PSCustomObject]@{
     count = 2
