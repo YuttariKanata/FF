@@ -7,6 +7,7 @@ $parseTargets = @(
     (Join-Path $PSScriptRoot '..\Get-CandidateDetails.ps1')
     (Join-Path $PSScriptRoot '..\Invoke-CandidateFactor.ps1')
     (Join-Path $PSScriptRoot '..\Invoke-FactorDbSweep.ps1')
+    (Join-Path $PSScriptRoot '..\Get-FactorDbSweepSummary.ps1')
     (Join-Path $PSScriptRoot '..\Set-FactorDbToken.ps1')
 )
 
