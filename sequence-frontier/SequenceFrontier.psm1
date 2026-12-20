@@ -54,7 +54,11 @@ function Get-FactorDbApiToken {
         return $null
     }
 
-    $encrypted = Get-Content -LiteralPath $tokenPath -Raw
+    $encrypted = (Get-Content -LiteralPath $tokenPath -Raw).Trim()
+    if ([string]::IsNullOrWhiteSpace($encrypted)) {
+        throw "FactorDB token file is empty: $tokenPath. Re-run Set-FactorDbToken.ps1."
+    }
+
     $secureToken = ConvertTo-SecureString -String $encrypted
     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureToken)
     try {
