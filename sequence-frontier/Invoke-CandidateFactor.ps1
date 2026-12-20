@@ -57,8 +57,8 @@ if ($CandidateIndex -gt $rows.Count) {
 }
 
 $candidate = $rows[$CandidateIndex - 1]
-if ([string]$candidate.table -ne 'C') {
-    throw "Candidate $CandidateIndex has table '$($candidate.table)'. This runner currently accepts C entries only."
+if ([string]$candidate.table -notin @('C', 'U')) {
+    throw "Candidate $CandidateIndex has unsupported table '$($candidate.table)'. This runner accepts C and U entries."
 }
 
 $number = [string]$candidate.number
