@@ -69,6 +69,7 @@ Omit --submit --credit for a local dry run. The factorization is checked by exac
 product multiplication and probable-prime tests (Baillie-PSW plus Miller-Rabin);
 the primality checks are probable-prime tests, not formal certificates. Terms up
 to 10^12 are trial-factored locally without starting YAFU.
+YAFU's factor-output format may compact repeated factors as `p^e`; the shared parser expands this notation and verifies the exact product. If a prior run stopped while parsing its output, rerunning the same start automatically reuses a matching saved `factors.txt` instead of repeating that YAFU run.
 
 The runner stores a state JSON and an append-only terms JSONL under
 results/aliquot-hunt/. It resumes from the checkpoint automatically when run
