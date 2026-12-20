@@ -1,0 +1,102 @@
+from __future__ import annotations
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+# unittest discover -s <tests> adds tests/, not its parent, to sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import ff_sequence as ff
+
+
+class SequenceFrontierTests(unittest.TestCase):
+    def test_wire_target(self):
+        self.assertEqual(ff.wire_target("692"), {"expr": "692"})
+        self.assertEqual(ff.wire_target("id:12345"), {"id": 12345})
+        self.assertEqual(ff.wire_target("#12345^2"), {"expr": "#12345^2"})
+
+    def test_out_of_range_abbreviated_factor_is_ignored(self):
+        response = {"sequences": [{
+            "start": "695", "length": 20, "end": {"kind": "open"},
+            "factors": [{"base": "9" * 200, "digits": 1200, "exponent": 1, "status": "C"}],
+        }]}
+        self.assertEqual(ff.parse_walk_listing(response, 54, 30, 200), [])
+
+    def test_in_range_digit_mismatch_is_rejected(self):
+        response = {"sequences": [{
+            "start": "695", "length": 20, "end": {"kind": "open"},
+            "factors": [{"base": "1234567890", "digits": 30, "exponent": 1, "status": "C"}],
+        }]}
+        with self.assertRaisesRegex(ValueError, "digit mismatch"):
+            ff.parse_walk_listing(response, 54, 30, 200)
+
+    def test_listing_preserves_start_and_factor_metadata(self):
+        response = {"sequences": [{
+            "start": "692", "length": 181, "tracked": True, "end": {"kind": "open"},
+            "factors": [
+                {"base": "1234567890123456789012345678901", "digits": 31,
+                 "status": "C", "exponent": 2, "fid": 77},
+                {"base": "17", "digits": 2, "status": "P"},
+            ],
+        }]}
+        rows = ff.parse_walk_listing(response, 144, 30, 200)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["sequence_start_arg"], "692")
+        self.assertEqual(rows[0]["min_c_digits"], 31)
+        self.assertEqual(rows[0]["blockers"][0]["exponent"], 2)
+        self.assertEqual(rows[0]["blockers"][0]["factor_id"], "77")
+        self.assertTrue(rows[0]["sequence_tracked"])
+
+    def test_id_based_sequence_start(self):
+        response = {"sequences": [{
+            "start_id": 12345, "start_exp": 2, "length": 12, "end": {"kind": "open"},
+            "factors": [{"base": "1234567890123456789012345678901", "digits": 31, "status": "C"}],
+        }]}
+        rows = ff.parse_walk_listing(response, 8, 30, 200)
+        self.assertEqual(rows[0]["sequence_start_arg"], "#12345^2")
+
+    def test_ranking_uses_minimum_c_then_type_rarity(self):
+        candidates = [
+            {"sequence_type": 1, "min_c_digits": 80, "sequence_length": 4},
+            {"sequence_type": 2, "min_c_digits": 30, "sequence_length": 4},
+            {"sequence_type": 2, "min_c_digits": 30, "sequence_length": 3},
+            {"sequence_type": 3, "min_c_digits": 40, "sequence_length": 4},
+        ]
+        ranked = ff.rank_candidates(candidates)
+        self.assertEqual([r["min_c_digits"] for r in ranked], [30, 30, 40, 80])
+        self.assertEqual(ranked[0]["sequence_type"], 2)
+        self.assertEqual(ranked[0]["type_sequence_count"], 2)
+
+    def test_factor_list_validation(self):
+        self.assertEqual(ff.validate_factor_list("105", ["3", "5"]), "7")
+        with self.assertRaisesRegex(ValueError, "does not divide"):
+            ff.validate_factor_list("105", ["4"])
+        with self.assertRaisesRegex(ValueError, "not nontrivial"):
+            ff.validate_factor_list("105", ["105"])
+
+    def test_parse_yafu_factor_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "factors.txt"
+            path.write_text("105/3/5\n", encoding="utf-8")
+            self.assertEqual(ff.parse_yafu_output(path, "105"), (["3", "5"], "7"))
+
+    def test_parse_yafu_selects_matching_integer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "factors.txt"
+            path.write_text("99/3/3\n105/3/5\n", encoding="utf-8")
+            self.assertEqual(ff.parse_yafu_output(path, "105"), (["3", "5"], "7"))
+            self.assertIsNone(ff.parse_yafu_output(path, "106"))
+
+    def test_frontier_uses_only_last_term(self):
+        view = {"get": {"length": 2, "terms": [
+            {"index": 0, "factors": [{"base": "91", "digits": 2, "status": "C"}]},
+            {"index": 1, "factors": [{
+                "base": "1234567890123456789012345678901", "digits": 31, "status": "C"
+            }]},
+        ]}}
+        blockers = ff.extract_frontier_blockers(view, 30, 200)
+        self.assertEqual([r["digits"] for r in blockers], [31])
+
+
+if __name__ == "__main__":
+    unittest.main()
