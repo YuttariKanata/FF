@@ -97,7 +97,7 @@ pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -InputCsv .\r
 
 Explicit CandidateIndex bypasses the sweep history exclusion for that one row. It does not bypass the current FactorDB status check or factor verification.
 
-For each YAFU run, the sweep also reads ECM discovery entries from the YAFU log, such as prp28 with curve, stage, B1, and sigma. After the factorization has been submitted, it resolves the stored prime factor ID and sends a report_ecm request. The YAFU-linked GMP-ECM default is recorded as parameter 1. B2 is omitted when YAFU only reports its GMP-ECM default rather than a concrete bound; FactorDB accepts an omitted B2. GNFS/MPQS factors without an ECM discovery entry are submitted with report_factors only.
+For each YAFU run, the sweep also reads ECM discovery entries from the YAFU log, such as prp28 with curve, stage, B1, and sigma. After the factorization has been submitted, it resolves the stored prime factor ID and sends a report_ecm request. The YAFU-linked GMP-ECM default is recorded as parameter 1. With no numeric B2 in the YAFU log, only stage-1 finds are submitted; stage-2 entries are skipped rather than guessing B2. For stage 1, B2 is omitted; FactorDB accepts an omitted B2. GNFS/MPQS factors without an ECM discovery entry are submitted with report_factors only.
 
 To associate reports and factor credits with your FactorDB account, save an API token once:
 
@@ -111,7 +111,7 @@ report_factors credit is requested by default. FactorDB ignores credit when no s
 
 Use -NoSubmit for a factoring-only dry run. Use -NoCredit to submit factors without requesting factor credits. A report is sent only after the factor list has passed exact divisibility checks locally. FactorDB independently verifies reported factors. A failed or timed-out factoring run is recorded in the sweep history and is not submitted as a factorization.
 
-The sweep is sequential, not a background service. Run it again to download another random candidate batch. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
+The sweep is sequential, not a background service. Run it again to download another random candidate batch. Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. Stop and wait if FactorDB returns HTTP 429; repeated refusals can block the address. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
 
 ## Inspect candidate details before factoring
 
