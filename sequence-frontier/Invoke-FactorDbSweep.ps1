@@ -397,7 +397,6 @@ if (-not $NoSummary) {
     Write-Host ''
     Write-Host 'Current sweep credit results' -ForegroundColor Cyan
     $summaryScript = Join-Path $PSScriptRoot 'Get-FactorDbSweepSummary.ps1'
-    $summaryNumbers = [string[]]@($selected | ForEach-Object { [string]$_.number })
     $summaryArgs = @{
         HistoryPath = $historyPath
         RecordPaths = [string[]]$currentRunRecords.ToArray()
