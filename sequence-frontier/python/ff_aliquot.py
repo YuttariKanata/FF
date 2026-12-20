@@ -14,7 +14,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ff_sequence import FactorDbClient, FactorDbError, RateLimitError, run_yafu, save_attempt
+from ff_sequence import (
+    FactorDbClient, FactorDbError, RateLimitError, parse_yafu_output,
+    run_yafu, save_attempt,
+)
 
 
 def preview(value: str, width: int = 36) -> str:
@@ -192,6 +195,45 @@ class FactorizationStalled(RuntimeError):
     pass
 
 
+def recover_previous_yafu_output(number: int, results_root: Path) -> dict[str, Any] | None:
+    """Reuse a matching output file from a prior interrupted/failed parser run."""
+    text = str(number)
+    directory = results_root / "factorization" / f"{len(text)}d-{text[:16]}"
+    if not directory.is_dir():
+        return None
+
+    for path in sorted(
+        directory.glob("*/factors.txt"),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    ):
+        try:
+            parsed = parse_yafu_output(path, text)
+        except (OSError, ValueError):
+            continue
+        if parsed is None:
+            continue
+
+        work = path.parent
+        print(f"  Reusing verified YAFU output from {work}", flush=True)
+        return {
+            "factors": parsed[0],
+            "remaining_cofactor": parsed[1],
+            # Preserve recovered work until the user can inspect it; the previous
+            # process's exit status was not recorded when parsing failed.
+            "completed_normally": False,
+            "exit_code": None,
+            "elapsed_seconds": 0.0,
+            "work_directory": str(work),
+            "stdout": str(work / "stdout.log"),
+            "stderr": str(work / "stderr.log"),
+            "factor_output": str(path),
+            "yafu_log": str(work / "yafu.log"),
+            "recovered_from_previous_output": True,
+        }
+    return None
+
+
 def factor_completely(
     n: int,
     *,
@@ -233,15 +275,20 @@ def factor_completely(
                 f"unfactored cofactor={preview(str(value))}"
             )
 
-        runs += 1
-        print(
-            f"  YAFU run {runs}: {len(str(value))}-digit cofactor {preview(str(value))}",
-            flush=True,
-        )
-        yafu = run_yafu(
-            str(value), repo_root, results_root, threads,
-            xover_digits, nfs_seconds, max_seconds,
-        )
+        recovered = recover_previous_yafu_output(value, results_root)
+        if recovered is not None:
+            runs += 1
+            yafu = recovered
+        else:
+            runs += 1
+            print(
+                f"  YAFU run {runs}: {len(str(value))}-digit cofactor {preview(str(value))}",
+                flush=True,
+            )
+            yafu = run_yafu(
+                str(value), repo_root, results_root, threads,
+                xover_digits, nfs_seconds, max_seconds,
+            )
         raw_factors = [int(item) for item in (yafu.get("factors") or [])]
         remainder_text = yafu.get("remaining_cofactor")
         remainder = int(remainder_text) if remainder_text not in (None, "") else value
