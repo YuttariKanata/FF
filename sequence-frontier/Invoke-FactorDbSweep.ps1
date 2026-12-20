@@ -1,6 +1,30 @@
 [CmdletBinding()]
 param(
+    [ValidateSet('Sequences', 'RandomC')]
+    [string]$Source = 'Sequences',
+
     [string]$InputCsv = '',
+
+    [ValidateRange(-1, 100000)]
+    [int]$SequenceCategory = 0,
+
+    [ValidateRange(1, 100000)]
+    [int]$SequenceType = 1,
+
+    [ValidateRange(1, 500)]
+    [int]$SequencePageSize = 500,
+
+    [ValidateRange(1, 50000)]
+    [int]$MaxSequences = 5000,
+
+    [ValidateRange(1, 50000)]
+    [int]$SequencePoolSize = 100,
+
+    [ValidateSet('length', 'start', 'driver', 'composite')]
+    [string]$SequenceSort = 'length',
+
+    [ValidateSet('asc', 'desc')]
+    [string]$SequenceDirection = 'asc',
 
     [ValidateRange(0, 50000)]
     [int]$CandidateIndex = 0,
@@ -54,26 +78,105 @@ New-Item -ItemType Directory -Force -Path $autoDir | Out-Null
 $historyPath = Join-Path $autoDir 'history.jsonl'
 
 if ([string]::IsNullOrWhiteSpace($InputCsv)) {
-    $downloadScript = Join-Path $PSScriptRoot 'Get-NumberCandidates.ps1'
-    & $downloadScript -Tables C -MinDigits $MinDigits -MaxDigits $MaxDigits -CountPerDigit $CountPerDigit
+    if ($Source -eq 'RandomC') {
+        $downloadScript = Join-Path $PSScriptRoot 'Get-NumberCandidates.ps1'
+        & $downloadScript -Tables C -MinDigits $MinDigits -MaxDigits $MaxDigits -CountPerDigit $CountPerDigit
 
-    $candidateFile = Get-ChildItem -LiteralPath (Join-Path $repoRoot 'results\sequence-frontier') -Filter 'number-candidates-*.csv' -File |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
-    if ($null -eq $candidateFile) {
-        throw 'Candidate download completed without producing a CSV file.'
-    }
-
-    $metadataPath = Join-Path $candidateFile.DirectoryName ($candidateFile.BaseName + '.json')
-    if (Test-Path -LiteralPath $metadataPath -PathType Leaf) {
-        $downloadMetadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
-        $rateLimitHit = @($downloadMetadata.requests | Where-Object { $_.error -eq 'HTTP 429 rate limit' }).Count -gt 0
-        if ($rateLimitHit) {
-            throw "FactorDB returned HTTP 429 during candidate download. No factoring or reporting was started. Successful downloads were saved to '$($candidateFile.FullName)'; wait before processing this CSV manually."
+        $candidateFile = Get-ChildItem -LiteralPath (Join-Path $repoRoot 'results\sequence-frontier') -Filter 'number-candidates-*.csv' -File |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+        if ($null -eq $candidateFile) {
+            throw 'Candidate download completed without producing a CSV file.'
         }
-    }
 
-    $InputCsv = $candidateFile.FullName
+        $metadataPath = Join-Path $candidateFile.DirectoryName ($candidateFile.BaseName + '.json')
+        if (Test-Path -LiteralPath $metadataPath -PathType Leaf) {
+            $downloadMetadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+            $rateLimitHit = @($downloadMetadata.requests | Where-Object { $_.error -eq 'HTTP 429 rate limit' }).Count -gt 0
+            if ($rateLimitHit) {
+                throw "FactorDB returned HTTP 429 during candidate download. No factoring or reporting was started. Successful downloads were saved to '$($candidateFile.FullName)'; wait before processing this CSV manually."
+            }
+        }
+
+        $InputCsv = $candidateFile.FullName
+    }
+    else {
+        if ($PSBoundParameters.ContainsKey('CountPerDigit')) {
+            Write-Warning 'CountPerDigit is used only by -Source RandomC; sequence mode uses SequencePoolSize.'
+        }
+
+        $sequenceCandidates = [System.Collections.Generic.List[object]]::new()
+        $sequenceSeen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        $sequenceOffset = 0
+        $sequencesScanned = 0
+
+        Write-Host 'Reading FactorDB open sequences...' -ForegroundColor Cyan
+        Write-Host "Type=$SequenceType; category=$SequenceCategory; end=open; sort=$SequenceSort $SequenceDirection"
+        Write-Host "Target blocker digits=$MinDigits..$MaxDigits; pool cap=$SequencePoolSize; scan cap=$MaxSequences"
+
+        while ($sequencesScanned -lt $MaxSequences -and $sequenceCandidates.Count -lt $SequencePoolSize) {
+            $pageLimit = [math]::Min($SequencePageSize, $MaxSequences - $sequencesScanned)
+            $sequenceResponse = Get-FactorDbSequences -Type $SequenceType -Category $SequenceCategory -Offset $sequenceOffset -Limit $pageLimit -EndKind 'open' -Sort $SequenceSort -Direction $SequenceDirection
+            $pageSequences = @(Get-FactorDbProperty -InputObject $sequenceResponse -Name 'sequences')
+            if ($pageSequences.Count -eq 0) {
+                break
+            }
+
+            $pageCandidates = @(ConvertFrom-FactorDbSequenceListing -Response $sequenceResponse -Type $SequenceType -Category $SequenceCategory -Offset $sequenceOffset -MinDigits $MinDigits -MaxDigits $MaxDigits -Statuses @('C', 'U'))
+            foreach ($candidate in $pageCandidates) {
+                if ($sequenceCandidates.Count -ge $SequencePoolSize) {
+                    break
+                }
+                if ($sequenceSeen.Add([string]$candidate.number)) {
+                    $sequenceCandidates.Add($candidate)
+                }
+            }
+
+            $sequencesScanned += $pageSequences.Count
+            $sequenceOffset += $pageSequences.Count
+            Write-Host ("Scanned {0} sequences; found {1} unique open composites." -f $sequencesScanned, $sequenceCandidates.Count)
+
+            if ($pageSequences.Count -lt $pageLimit) {
+                break
+            }
+        }
+
+        if ($sequenceCandidates.Count -eq 0) {
+            throw "No C/U blockers in the $MinDigits-$MaxDigits digit range were found among the first $sequencesScanned open sequences. Increase MaxSequences, change SequenceCategory, or adjust the digit range."
+        }
+
+        $sequenceDir = Join-Path $resultsRoot 'sequence-frontier'
+        New-Item -ItemType Directory -Force -Path $sequenceDir | Out-Null
+        $sequenceStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $candidateFile = Join-Path $sequenceDir "sequence-candidates-$sequenceStamp.csv"
+        $metadataPath = Join-Path $sequenceDir "sequence-candidates-$sequenceStamp.json"
+        $sequenceCandidates.ToArray() | Export-Csv -LiteralPath $candidateFile -NoTypeInformation -Encoding utf8
+
+        $sequenceMetadata = [PSCustomObject][ordered]@{
+            schema_version = 1
+            source = 'FactorDB list_sequences'
+            fetched_at = (Get-Date).ToUniversalTime().ToString('o')
+            filters = [PSCustomObject][ordered]@{
+                type = $SequenceType
+                category = $SequenceCategory
+                end_kind = 'open'
+                sort = $SequenceSort
+                direction = $SequenceDirection
+                min_blocker_digits = $MinDigits
+                max_blocker_digits = $MaxDigits
+                max_sequences_scanned = $MaxSequences
+                sequences_scanned = $sequencesScanned
+                sequence_pool_size = $SequencePoolSize
+            }
+            candidate_count = $sequenceCandidates.Count
+            candidates = @($sequenceCandidates.ToArray())
+        }
+        [IO.File]::WriteAllText($metadataPath, ($sequenceMetadata | ConvertTo-Json -Depth 30), [Text.UTF8Encoding]::new($false))
+
+        Write-Host "Sequence candidates saved: $candidateFile"
+        Write-Host "Sequence metadata saved: $metadataPath"
+        $InputCsv = $candidateFile
+    }
 }
 else {
     $InputCsv = (Resolve-Path -LiteralPath $InputCsv).Path
@@ -118,7 +221,8 @@ foreach ($i in $indices) {
     $table = [string]$row.table
     $digits = 0
     if (-not [int]::TryParse([string]$row.digits, [ref]$digits)) { continue }
-    if ($table -ne 'C' -or $digits -lt $MinDigits -or $digits -gt $MaxDigits) { continue }
+    $allowedTables = if ($Source -eq 'Sequences') { @('C', 'U') } else { @('C') }
+    if ($allowedTables -notcontains $table -or $digits -lt $MinDigits -or $digits -gt $MaxDigits) { continue }
     if ($number -notmatch '^[0-9]+$' -or $number.Length -ne $digits) { continue }
     if ($CandidateIndex -eq 0 -and $seen.Contains($number)) { continue }
 
@@ -127,6 +231,15 @@ foreach ($i in $indices) {
         table = $table
         digits = $digits
         number = $number
+        sequence_type = [string]$row.sequence_type
+        sequence_category = [string]$row.sequence_category
+        sequence_position = [string]$row.sequence_position
+        sequence_start = [string]$row.sequence_start
+        sequence_start_id = [string]$row.sequence_start_id
+        sequence_length = [string]$row.sequence_length
+        sequence_end = [string]$row.sequence_end
+        factor_exponent = [string]$row.factor_exponent
+        factor_id = [string]$row.factor_id
     })
 }
 
@@ -142,6 +255,11 @@ if ($CandidateIndex -gt 0) {
     $selected = @($pool[0])
     Write-Host "Explicit candidate selection: CSV row $CandidateIndex (history exclusion bypassed)."
 }
+elseif ($Source -eq 'Sequences') {
+    $take = [math]::Min($MaxCandidates, $pool.Count)
+    $selected = @($pool.ToArray() | Select-Object -First $take)
+    Write-Host "Sequence order preserved: first $take eligible blockers from the sorted sequence list."
+}
 else {
     $take = [math]::Min($MaxCandidates, $pool.Count)
     $selected = @($pool.ToArray() | Get-Random -Count $take)
@@ -149,7 +267,8 @@ else {
 $credit = -not $NoCredit
 
 Write-Host "FactorDB automatic sweep"
-Write-Host "Source: $InputCsv"
+Write-Host "Candidate source: $Source"
+Write-Host "Source file: $InputCsv"
 Write-Host "Candidates selected: $($selected.Count)"
 Write-Host "YAFU: $Threads threads; NFS cap=$NfsRuntimeSeconds s; total cap=$MaxRuntimeSeconds s"
 Write-Host "FactorDB submission: $(if ($NoSubmit) { 'disabled (dry run)' } else { 'enabled' })"
@@ -249,6 +368,22 @@ foreach ($item in $selected) {
         candidate_index = $candidateIndex
         digits = $digits
         number = $number
+        source = $Source
+        sequence_context = if ($Source -eq 'Sequences') {
+            [PSCustomObject][ordered]@{
+                type = $item.sequence_type
+                category = $item.sequence_category
+                position = $item.sequence_position
+                start = $item.sequence_start
+                start_id = $item.sequence_start_id
+                length = $item.sequence_length
+                end = $item.sequence_end
+                factor_exponent = $item.factor_exponent
+                factor_id = $item.factor_id
+                sort = $SequenceSort
+                direction = $SequenceDirection
+            }
+        } else { $null }
         state = 'running'
         factorization = $null
         factor_report = $null
@@ -274,13 +409,14 @@ foreach ($item in $selected) {
 
         $current = Get-FactorNumberDetails -Number $number -Detail 0
         $currentStatus = [string](Get-FactorDbProperty -InputObject $current -Name 'status')
-        if ($currentStatus -ne 'C' -and $null -eq $yafuResultFile) {
+        $acceptableStartStatuses = if ($item.table -eq 'U') { @('C', 'U') } else { @('C') }
+        if ($acceptableStartStatuses -notcontains $currentStatus -and $null -eq $yafuResultFile) {
             $record.state = 'skipped-current-status'
             $record.current_status = $currentStatus
-            Write-Host "Skipped: FactorDB status is '$currentStatus' and no saved YAFU result exists."
+            Write-Host "Skipped: FactorDB status is '$currentStatus'; expected $($acceptableStartStatuses -join ' or ')."
             continue
         }
-        if ($currentStatus -notin @('C', 'CF', 'FF')) {
+        if ($currentStatus -notin @('C', 'CF', 'U', 'FF')) {
             $record.state = 'skipped-current-status'
             $record.current_status = $currentStatus
             Write-Host "Skipped: FactorDB status is '$currentStatus'."
@@ -322,7 +458,7 @@ foreach ($item in $selected) {
 
         $latest = Get-FactorNumberDetails -Number $number -Detail 0
         $latestStatus = [string](Get-FactorDbProperty -InputObject $latest -Name 'status')
-        if ($latestStatus -in @('C', 'CF')) {
+        if ($latestStatus -in @('C', 'CF', 'U')) {
             $factorReport = Submit-FactorDbFactors -Number $number -Factors ([string[]]$factorization.factors) -Credit:$credit
             $record.factor_report = $factorReport
             Write-Host "FactorDB factor report status: $($factorReport.response.status)" -ForegroundColor Green
