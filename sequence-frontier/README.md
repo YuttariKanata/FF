@@ -114,17 +114,12 @@ At the end of each run, the sweep automatically prints the result for only the c
 The client follows FactorDB's JSON-RPC 2.0 API. The documented endpoints `https://factordb.com/rpc` and `https://factordb.com:4059/rpc` are the same service; this repository uses the standard HTTPS `/rpc` endpoint. In sequence mode, `list_sequences` browses open sequences and their frontier factors; `get_number` rechecks each selected blocker; `report_factors` submits verified factors; and `contributions` reads the signed-in account's credit ledger. In RandomC mode, `download` obtains random C-table candidates instead.
 
 ~~~powershell
-pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90 -MaxDigits 110 -CountPerDigit 3 -MaxCandidates 5 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
+pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -Source RandomC -MinDigits 90 -MaxDigits 110 -CountPerDigit 3 -MaxCandidates 5 -Threads 8 -NfsRuntimeSeconds 900 -MaxRuntimeSeconds 1800
 ~~~
 
-The default is five candidates per run. Candidates are sampled in random order from the downloaded CSV. Each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use -RetryPreviouslyAttempted to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
+In `RandomC` mode, candidates are sampled in random order from the downloaded CSV. `CountPerDigit` is the number of random C-table candidates requested for each exact digit length. For example, with `MinDigits=90`, `MaxDigits=110`, and `CountPerDigit=3`, the downloader asks for up to three C-table numbers at each of the 21 digit lengths: at most 63 candidates. `MaxCandidates` then limits the number sent to YAFU (five in the example). The sweep uses the FactorDB `download` method with `table=C`, exact `digits`, `count=CountPerDigit`, `random=true`, and `decimal=true`.
 
-The two candidate-count parameters control different stages:
-
-- `CountPerDigit` is the number of random candidates requested for each exact digit length. For example, with `MinDigits=90`, `MaxDigits=110`, and `CountPerDigit=3`, the downloader asks for up to three C-table numbers at each of the 21 digit lengths: at most 63 candidates.
-- `MaxCandidates` is the maximum number selected from that downloaded pool for actual factoring in this run. With `MaxCandidates=5`, at most five of those 63 candidates are sent to YAFU.
-
-The sweep uses the FactorDB `download` method with `table=C`, exact `digits`, `count=CountPerDigit`, `random=true`, and `decimal=true`. The random pool is downloaded first; `MaxCandidates` then limits local compute time.
+For either source, each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use `-RetryPreviouslyAttempted` to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
 
 At the end of each run, the sweep automatically prints the result for only the candidates selected in that run. `CreditedResponse` preserves the raw `report_factors` response field `credited`. `LeaderboardCounted`, `LeaderboardExcluded`, and `LeaderboardPending` are separate counts derived from `contributions.rows[].counted`. The API defines `contributions` as the account's credited factor contributions; its `counted` field only says whether each contribution counts for the factor leaderboards. Therefore, `counted=false` does **not** mean the factor was not credited to the account. Use `-NoSummary` to suppress the final lookup.
 
@@ -166,7 +161,7 @@ pwsh -NoProfile -File .\sequence-frontier\Get-FactorDbSweepSummary.ps1 -RecordPa
 
 The report reads the local JSONL history and fetches the latest contribution rows using the saved FactorDB token. Per-run credit matching uses the parent digit count and decimal prefix; missing rows are shown as unconfirmed rather than zero-credit. Use `-NoContributions` for an offline history-only summary.
 
-The sweep is sequential, not a background service. Run it again to download another random candidate batch. Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. If the download metadata records HTTP 429, the sweep does not start any factoring or reporting; it leaves the successful prefix in the CSV and stops. Wait before using that CSV in a later run. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
+The sweep is sequential, not a background service. Run it again to continue to the next unattempted sequence blockers (or to fetch another random C-table batch in RandomC mode). Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. If the download metadata records HTTP 429, the sweep does not start any factoring or reporting; it leaves the successful prefix in the CSV and stops. Wait before using that CSV in a later run. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
 
 ## Inspect candidate details before factoring
 
