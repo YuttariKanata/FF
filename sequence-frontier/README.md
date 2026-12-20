@@ -95,7 +95,16 @@ pwsh -NoProfile -File .\sequence-frontier\Invoke-FactorDbSweep.ps1 -MinDigits 90
 
 The default is five candidates per run. Candidates are sampled in random order from the downloaded CSV. Each number is attempted only once according to results/sequence-frontier/auto-sweep/history.jsonl; use -RetryPreviouslyAttempted to include prior numbers again. If a prior YAFU result exists, the sweep reuses that result instead of starting the factorization again.
 
+The two candidate-count parameters control different stages:
+
+- `CountPerDigit` is the number of random candidates requested for each exact digit length. For example, with `MinDigits=90`, `MaxDigits=110`, and `CountPerDigit=3`, the downloader asks for up to three C-table numbers at each of the 21 digit lengths: at most 63 candidates.
+- `MaxCandidates` is the maximum number selected from that downloaded pool for actual factoring in this run. With `MaxCandidates=5`, at most five of those 63 candidates are sent to YAFU.
+
+The sweep uses the FactorDB `download` method with `table=C`, exact `digits`, `count=CountPerDigit`, `random=true`, and `decimal=true`. The random pool is downloaded first; `MaxCandidates` then limits local compute time.
+
 At the end of each run, the sweep automatically prints the result for only the candidates selected in that run. The immediate report_factors response field credited and the contribution ledger counted status are shown separately. Use -NoSummary to suppress this final lookup.
+
+The client follows FactorDB's JSON-RPC 2.0 API. The documented endpoints `https://factordb.com/rpc` and `https://factordb.com:4059/rpc` are the same service; this repository uses the standard HTTPS `/rpc` endpoint. In this workflow, `download` obtains random C-table numbers, `get_number` rechecks their current status, `report_factors` submits verified factors, and `contributions` reads the signed-in account's credit ledger. The API reference's `list_sequences` method is for browsing known sequences (such as aliquot sequences), not for drawing random C-table candidates.
 
 To backfill a run that has already been factored and reported, point the sweep at the original candidate CSV and its 1-based row. The saved YAFU result and log are reused; if FactorDB already says FF, factor submission is skipped and any matching ECM discovery is still reported:
 
