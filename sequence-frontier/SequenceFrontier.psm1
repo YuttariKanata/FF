@@ -275,6 +275,78 @@ function Get-FactorDownload {
     return Invoke-FactorDbRpc -Method 'download' -Params $params
 }
 
+function Get-FactorNumberDetails {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[0-9]+
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Response,
+
+        [Parameter(Mandatory)]
+        [ValidateSet('C', 'CF', 'PRP', 'U', 'P')]
+        [string]$Table,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(1, 10000)]
+        [int]$RequestedDigits,
+
+        [switch]$ExactDigits
+    )
+
+    $numbers = @(Get-FactorDbProperty -InputObject $Response -Name 'numbers')
+    $rows = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($number in $numbers) {
+        $decimal = [string]$number
+        if ([string]::IsNullOrWhiteSpace($decimal) -or $decimal -notmatch '\A[0-9]+\z') {
+            throw "FactorDB download returned a non-decimal value: '$decimal'. Request decimal=true."
+        }
+        if ($ExactDigits -and $decimal.Length -ne $RequestedDigits) {
+            throw "FactorDB returned a $($decimal.Length)-digit value for an exact $RequestedDigits-digit request."
+        }
+
+        $rows.Add([PSCustomObject][ordered]@{
+            table  = $Table
+            digits = $decimal.Length
+            number = $decimal
+        })
+    }
+
+    return @($rows.ToArray())
+}
+
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers
+)]
+        [string]$Number,
+
+        [ValidateRange(0, 2)]
+        [int]$Detail = 2,
+
+        [switch]$IncludeDecimal,
+        [switch]$IncludeSnfs
+    )
+
+    if ($IncludeSnfs -and $Detail -lt 2) {
+        throw 'SNFS details require Detail=2.'
+    }
+
+    $params = @{
+        target = @{ expr = $Number }
+        detail = $Detail
+    }
+    if ($IncludeDecimal) {
+        $params['decimal'] = $true
+    }
+    if ($IncludeSnfs) {
+        $params['snfs'] = $true
+    }
+
+    return Invoke-FactorDbRpc -Method 'get_number' -Params $params
+}
+
 function ConvertFrom-FactorDownload {
     [CmdletBinding()]
     param(
