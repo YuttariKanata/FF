@@ -391,4 +391,4 @@ Write-Host "Factor output: $factorPath"
 Write-Host "Unfactored output: $unfactoredPath"
 Write-Host "YAFU log: $yafuLogPath"
 Write-Host "Result: $resultPath"
-Write-Host 'Nothing was submitted to FactorDB.'
+Write-Host 'FactorDB submission is handled by the parent sweep after local factor verification.'
