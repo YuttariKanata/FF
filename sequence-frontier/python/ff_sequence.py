@@ -873,9 +873,6 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     client = FactorDbClient()
     if not client.token:
         raise FactorDbError("No FactorDB token is loaded. Run the login command first.")
-    identity = client.call("whoami", {"session": client.token})
-    if not identity.get("found") or identity.get("uid") is None:
-        raise FactorDbError("FactorDB authentication could not be verified via whoami.")
     print_account_leaderboard(client, 1000)
 
     root = Path(__file__).resolve().parents[2]
