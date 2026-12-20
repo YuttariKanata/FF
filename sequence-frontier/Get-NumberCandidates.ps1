@@ -42,6 +42,7 @@ $requestIndex = 0
 $rows = [System.Collections.Generic.List[object]]::new()
 $requestLog = [System.Collections.Generic.List[object]]::new()
 $seen = @{}
+$stopAfterRateLimit = $false
 
 Write-Host "Downloading random FactorDB candidates..." -ForegroundColor Cyan
 Write-Host "Tables: $($tableList -join ', '); digits: $MinDigits..$MaxDigits; per table/digit: $CountPerDigit"
@@ -90,7 +91,19 @@ foreach ($table in $tableList) {
             try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
 
             if ($statusCode -eq 429 -or $failureText -match '(?i)HTTP\s*429|returned HTTP 429') {
-                throw 'FactorDB returned HTTP 429. Candidate download stopped; wait before trying again.'
+                $requestLog.Add([PSCustomObject][ordered]@{
+                    table            = $table
+                    requested_digits = $digits
+                    requested_count  = $CountPerDigit
+                    returned_count   = 0
+                    api_count        = $null
+                    partial          = $false
+                    success          = $false
+                    error            = 'HTTP 429 rate limit'
+                })
+                $stopAfterRateLimit = $true
+                Write-Warning 'FactorDB returned HTTP 429. Stopping requests immediately; saving candidates downloaded so far.'
+                break
             }
 
             $transient = ($statusCode -ge 500 -and $statusCode -le 599) -or
@@ -112,6 +125,10 @@ foreach ($table in $tableList) {
             })
             Write-Warning "Skipping $table / $digits-digit sample after $MaxRequestAttempts attempts: $($_.Exception.Message)"
         }
+    }
+
+    if ($stopAfterRateLimit) {
+        break
     }
 }
 
