@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -76,8 +77,109 @@ class SequenceFrontierTests(unittest.TestCase):
         self.assertEqual(args.min_factor_digits, 80)
         self.assertIsNone(args.reuse_discovery)
         self.assertFalse(args.no_refresh)
+        self.assertEqual(args.keep_discovery_snapshots, 1)
         self.assertFalse(hasattr(args, "max_terms"))
 
+
+    def test_save_attempt_removes_completed_yafu_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            results = Path(tmp) / "results"
+            work = results / "factorization" / "51d-test" / "run"
+            work.mkdir(parents=True)
+            (work / "large.dat").write_bytes(b"x" * 1024)
+            record = {
+                "digits": 51,
+                "yafu": {
+                    "completed_normally": True,
+                    "work_directory": str(work),
+                    "stdout": str(work / "stdout.log"),
+                    "stderr": str(work / "stderr.log"),
+                    "factor_output": str(work / "factors.txt"),
+                    "yafu_log": str(work / "yafu.log"),
+                },
+            }
+            ff.save_attempt(results, record)
+            self.assertFalse(work.exists())
+            self.assertTrue((results / "attempts").is_dir())
+            saved = next((results / "attempts").glob("attempt-*.json"))
+            stored = json.loads(saved.read_text(encoding="utf-8"))
+            self.assertFalse(stored["yafu"]["artifacts_retained"])
+            self.assertNotIn("work_directory", stored["yafu"])
+
+    def test_save_attempt_preserves_interrupted_yafu_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            results = Path(tmp) / "results"
+            work = results / "factorization" / "51d-test" / "run"
+            work.mkdir(parents=True)
+            artifact = work / "session.dat"
+            artifact.write_bytes(b"unfinished")
+            record = {
+                "digits": 51,
+                "yafu": {
+                    "completed_normally": False,
+                    "work_directory": str(work),
+                },
+            }
+            ff.save_attempt(results, record)
+            self.assertTrue(artifact.is_file())
+            saved = next((results / "attempts").glob("attempt-*.json"))
+            stored = json.loads(saved.read_text(encoding="utf-8"))
+            self.assertEqual(stored["yafu"]["work_directory"], str(work))
+
+    def test_cleanup_results_preserves_incomplete_and_orphaned_jobs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            results = Path(tmp) / "results"
+            attempts = results / "attempts"
+            factorization = results / "factorization"
+            discovery = results / "walk-discovery"
+            attempts.mkdir(parents=True)
+            discovery.mkdir(parents=True)
+
+            done = factorization / "51d-done" / "run"
+            incomplete = factorization / "80d-partial" / "run"
+            orphan = factorization / "90d-orphan" / "run"
+            for work in (done, incomplete, orphan):
+                work.mkdir(parents=True)
+                (work / "payload.bin").write_bytes(b"x" * 100)
+
+            (attempts / "attempt-done.json").write_text(json.dumps({
+                "yafu": {"completed_normally": True, "work_directory": str(done)}
+            }), encoding="utf-8")
+            (attempts / "attempt-partial.json").write_text(json.dumps({
+                "yafu": {"completed_normally": False, "work_directory": str(incomplete)}
+            }), encoding="utf-8")
+
+            old_json = discovery / "walk-candidates-old.json"
+            old_csv = discovery / "walk-candidates-old.csv"
+            new_json = discovery / "walk-candidates-new.json"
+            new_csv = discovery / "walk-candidates-new.csv"
+            for item in (old_json, old_csv, new_json, new_csv):
+                item.write_text("{}", encoding="utf-8")
+            os.utime(old_json, (100, 100))
+            os.utime(old_csv, (100, 100))
+            os.utime(new_json, (200, 200))
+            os.utime(new_csv, (200, 200))
+
+            preview = ff.cleanup_results(results, keep_discovery_snapshots=1, apply=False)
+            self.assertEqual(preview["work_directories"], 1)
+            self.assertEqual(preview["snapshots"], 2)
+            self.assertTrue(done.exists())
+            self.assertTrue(old_json.exists())
+
+            applied = ff.cleanup_results(results, keep_discovery_snapshots=1, apply=True)
+            self.assertFalse(done.exists())
+            self.assertTrue(incomplete.exists())
+            self.assertTrue(orphan.exists())
+            self.assertFalse(old_json.exists())
+            self.assertFalse(old_csv.exists())
+            self.assertTrue(new_json.exists())
+            self.assertTrue(new_csv.exists())
+            self.assertEqual(applied["preserved_incomplete"], 1)
+
+    def test_cleanup_cli_defaults_to_dry_run(self):
+        args = ff.build_parser().parse_args(["cleanup"])
+        self.assertFalse(args.apply)
+        self.assertEqual(args.keep_discovery_snapshots, 1)
 
     def test_hunt_cli_accepts_saved_discovery_options(self):
         args = ff.build_parser().parse_args([
