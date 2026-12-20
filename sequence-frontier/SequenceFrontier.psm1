@@ -162,6 +162,120 @@ function Get-FactorTables {
     return Invoke-FactorDbRpc -Method 'factor_tables' -Params @{}
 }
 
+function Get-FactorDbSequences {
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, 100000)]
+        [int]$Type = 1,
+
+        [ValidateRange(-1, 100000)]
+        [int]$Category = 0,
+
+        [ValidateRange(0, 2147483647)]
+        [int]$Offset = 0,
+
+        [ValidateRange(1, 500)]
+        [int]$Limit = 100,
+
+        [ValidateSet('open', 'merge', 'cycle', 'terminus', 'merge-open', 'merge-terminus', 'merge-cycle')]
+        [string]$EndKind = 'open',
+
+        [ValidateSet('length', 'start', 'driver', 'composite')]
+        [string]$Sort = 'length',
+
+        [ValidateSet('asc', 'desc')]
+        [string]$Direction = 'asc'
+    )
+
+    $params = @{
+        type = $Type
+        offset = $Offset
+        limit = $Limit
+        end_kind = $EndKind
+        sort = $Sort
+        dir = $Direction
+    }
+    if ($Category -ge 0) {
+        $params['category'] = $Category
+    }
+
+    return Invoke-FactorDbRpc -Method 'list_sequences' -Params $params
+}
+
+function ConvertFrom-FactorDbSequenceListing {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Response,
+
+        [ValidateRange(1, 100000)]
+        [int]$Type = 1,
+
+        [ValidateRange(-1, 100000)]
+        [int]$Category = 0,
+
+        [ValidateRange(0, 2147483647)]
+        [int]$Offset = 0,
+
+        [ValidateRange(1, 10000)]
+        [int]$MinDigits = 1,
+
+        [ValidateRange(0, 10000)]
+        [int]$MaxDigits = 0,
+
+        [ValidateSet('C', 'U')]
+        [string[]]$Statuses = @('C', 'U')
+    )
+
+    if ($MaxDigits -gt 0 -and $MaxDigits -lt $MinDigits) {
+        throw 'MaxDigits must be zero (unbounded) or greater than or equal to MinDigits.'
+    }
+
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $sequences = @(Get-FactorDbProperty -InputObject $Response -Name 'sequences')
+    $sequenceIndex = $Offset
+
+    foreach ($sequence in $sequences) {
+        $sequenceIndex++
+        $factors = @(Get-FactorDbProperty -InputObject $sequence -Name 'factors')
+        foreach ($factor in $factors) {
+            $status = [string](Get-FactorDbProperty -InputObject $factor -Name 'status')
+            if ($Statuses -notcontains $status) {
+                continue
+            }
+
+            $number = [string](Get-FactorDbProperty -InputObject $factor -Name 'base')
+            if ($number -notmatch '\\A[0-9]+\\z') {
+                continue
+            }
+
+            $digits = $number.Length
+            if ($digits -lt $MinDigits -or ($MaxDigits -gt 0 -and $digits -gt $MaxDigits)) {
+                continue
+            }
+
+            $exponentValue = Get-FactorDbProperty -InputObject $factor -Name 'exponent'
+            $factorId = Get-FactorDbProperty -InputObject $factor -Name 'fid'
+            $rows.Add([PSCustomObject][ordered]@{
+                table = $status
+                digits = $digits
+                number = $number
+                sequence_type = $Type
+                sequence_category = $Category
+                sequence_position = $sequenceIndex
+                sequence_start = [string](Get-FactorDbProperty -InputObject $sequence -Name 'start')
+                sequence_start_id = [string](Get-FactorDbProperty -InputObject $sequence -Name 'start_id')
+                sequence_length = Get-FactorDbProperty -InputObject $sequence -Name 'length'
+                sequence_end = [string](Get-FactorDbProperty -InputObject $sequence -Name 'end')
+                factor_exponent = if ($null -eq $exponentValue) { 1 } else { [int]$exponentValue }
+                factor_id = if ($null -eq $factorId) { '' } else { [string]$factorId }
+            })
+        }
+    }
+
+    return @($rows.ToArray())
+}
+
 function Get-FactorFamily {
     [CmdletBinding()]
     param(
@@ -553,4 +667,4 @@ function Submit-FactorDbEcmFind {
     }
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
