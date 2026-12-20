@@ -57,6 +57,28 @@ To include other FactorDB states, pass a comma-delimited table list such as C,CF
 
 The API response contains values, not FactorDB IDs. This downloader deliberately does not resolve or create IDs; inspect chosen candidates separately before starting computation.
 
+## Run ordinary ECM or general GNFS on a downloaded C candidate
+
+The candidate CSV can be passed directly to the generic factor runner. No sequence or special-form analysis is involved.
+
+Run GMP-ECM on one selected candidate:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Invoke-CandidateFactor.ps1 -CandidateIndex 31 -Mode ECM -B1 250000 -Curves 25
+~~~
+
+Run YAFU's generic GNFS path on the same candidate:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Invoke-CandidateFactor.ps1 -CandidateIndex 31 -Mode GNFS -Threads 8 -XoverDigits 89 -NfsRuntimeSeconds 1800 -MaxRuntimeSeconds 3600
+~~~
+
+The default CSV is the newest \`number-candidates-*.csv\`; \`CandidateIndex\` is 1-based in that file. Pass \`-InputCsv\` to select another download explicitly.
+
+ECM mode runs the configured GMP-ECM executable using \`-c Curves -one B1\`. YAFU GNFS mode runs \`factor(N)\`, uses \`-gnfs\` to suppress the SNFS path, and sets the GNFS/QS crossover using \`-XoverDigits\`. YAFU retains its ECM pretest unless \`-SkipEcm\` is supplied. Both modes have an overall runtime cap and save logs/results under \`results/sequence-frontier/factorization/\`. Nothing is submitted to FactorDB.
+
+For a 90–110 digit target, 25 curves at B1=250,000 is only an initial ECM trial, not an exhaustive search. A failure to find a factor does not imply that the number is prime or that ECM cannot factor it.
+
 ## Inspect candidate details before factoring
 
 Use \`get_number\` with detail 2 and \`snfs=true\` to inspect the stored term, sequence/family metadata, project reservations, and available SNFS polynomials for each downloaded candidate.
