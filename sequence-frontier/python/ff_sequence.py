@@ -1,0 +1,757 @@
+#!/usr/bin/env python3
+"""Discover and walk FactorDB sequence frontiers using Python and YAFU."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import ctypes
+import getpass
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+ENDPOINT = "https://factordb.com/rpc"
+USER_AGENT = "FF-SequenceFrontier-Python/0.1 (+https://github.com/YuttariKanata/FF)"
+REQUEST_INTERVAL = 0.65
+
+
+class FactorDbError(RuntimeError):
+    pass
+
+
+class RateLimitError(FactorDbError):
+    pass
+
+
+def stamp() -> str:
+    return datetime.now().strftime("%Y%m%d-%H%M%S")
+
+
+def preview(value: str) -> str:
+    return value if len(value) <= 28 else f"{value[:16]}...{value[-8:]}"
+
+
+def wire_target(value: str) -> dict[str, Any]:
+    value = value.strip()
+    if value.startswith("id:") and value[3:].isdigit():
+        return {"id": int(value[3:])}
+    return {"expr": value}
+
+
+def token_path() -> Path:
+    explicit = os.environ.get("FF_FACTORDB_TOKEN_FILE")
+    if explicit:
+        return Path(explicit).expanduser()
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "FF" / "factordb-token-python.dpapi"
+    return Path.home() / ".config" / "ff" / "factordb-token-python.dpapi"
+
+
+class _DataBlob(ctypes.Structure):
+    _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_ubyte))]
+
+
+def dpapi(data: bytes, protect: bool) -> bytes:
+    if os.name != "nt":
+        raise RuntimeError("Windows DPAPI is available only on Windows.")
+    crypt32 = ctypes.WinDLL("Crypt32.dll", use_last_error=True)
+    kernel32 = ctypes.WinDLL("Kernel32.dll", use_last_error=True)
+    crypt32.CryptProtectData.argtypes = [
+        ctypes.POINTER(_DataBlob), ctypes.c_wchar_p, ctypes.POINTER(_DataBlob),
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(_DataBlob)
+    ]
+    crypt32.CryptProtectData.restype = ctypes.c_int
+    crypt32.CryptUnprotectData.argtypes = [
+        ctypes.POINTER(_DataBlob), ctypes.POINTER(ctypes.c_wchar_p),
+        ctypes.POINTER(_DataBlob), ctypes.c_void_p, ctypes.c_void_p,
+        ctypes.c_uint32, ctypes.POINTER(_DataBlob)
+    ]
+    crypt32.CryptUnprotectData.restype = ctypes.c_int
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+
+    source_buffer = ctypes.create_string_buffer(data)
+    source = _DataBlob(len(data), ctypes.cast(source_buffer, ctypes.POINTER(ctypes.c_ubyte)))
+    result = _DataBlob()
+    flags = 1
+    if protect:
+        ok = crypt32.CryptProtectData(
+            ctypes.byref(source), "FF FactorDB API token", None, None, None,
+            flags, ctypes.byref(result)
+        )
+    else:
+        ok = crypt32.CryptUnprotectData(
+            ctypes.byref(source), None, None, None, None, flags, ctypes.byref(result)
+        )
+    if not ok:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return ctypes.string_at(result.pbData, result.cbData)
+    finally:
+        kernel32.LocalFree(result.pbData)
+
+
+def save_token(token: str) -> Path:
+    path = token_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encrypted = dpapi(token.encode("utf-8"), True)
+    path.write_text("FFDPAPI1:" + base64.b64encode(encrypted).decode("ascii"), encoding="ascii")
+    return path
+
+
+def load_token() -> str | None:
+    token = os.environ.get("FF_FACTORDB_API_TOKEN")
+    if token:
+        return token.strip()
+    path = token_path()
+    if not path.is_file():
+        return None
+    raw = path.read_text(encoding="ascii").strip()
+    if not raw.startswith("FFDPAPI1:"):
+        raise RuntimeError(
+            f"Unsupported token file: {path}. Run the Python login command once "
+            "or set FF_FACTORDB_API_TOKEN; the PowerShell token file is separate."
+        )
+    encrypted = base64.b64decode(raw.removeprefix("FFDPAPI1:"), validate=True)
+    return dpapi(encrypted, False).decode("utf-8")
+
+
+class FactorDbClient:
+    def __init__(self, token: str | None = None):
+        self.token = load_token() if token is None else token
+        self.last_call = 0.0
+        self.request_id = 0
+
+    def call(self, method: str, params: dict[str, Any] | None = None, retries: int = 3) -> Any:
+        headers = {"Content-Type": "application/json", "User-Agent": USER_AGENT}
+        if self.token:
+            headers["X-Fdb-User-Token"] = self.token
+        for attempt in range(retries):
+            delay = REQUEST_INTERVAL - (time.monotonic() - self.last_call)
+            if delay > 0:
+                time.sleep(delay)
+            self.last_call = time.monotonic()
+            self.request_id += 1
+            body = json.dumps({
+                "jsonrpc": "2.0", "id": self.request_id,
+                "method": method, "params": params or {},
+            }).encode("utf-8")
+            request = urllib.request.Request(ENDPOINT, data=body, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429:
+                    raise RateLimitError("FactorDB returned HTTP 429; stop and wait before retrying.") from exc
+                if 500 <= exc.code < 600 and attempt + 1 < retries:
+                    time.sleep(2 ** attempt)
+                    continue
+                detail = exc.read().decode("utf-8", errors="replace")
+                raise FactorDbError(f"FactorDB HTTP {exc.code}: {detail}") from exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                if attempt + 1 < retries:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise FactorDbError(f"FactorDB transport error: {exc}") from exc
+            if payload.get("error"):
+                error = payload["error"]
+                raise FactorDbError(f"FactorDB RPC error ({error.get('code')}): {error.get('message')}")
+            if "result" not in payload:
+                raise FactorDbError(f"FactorDB returned no result for {method}.")
+            return payload["result"]
+        raise FactorDbError(f"FactorDB request failed: {method}")
+
+    def list_sequences(self, sequence_type: int, limit: int, after: str | None = None) -> dict[str, Any]:
+        params: dict[str, Any] = {
+            "type": sequence_type, "limit": limit, "end_kind": "open",
+            "sort": "composite", "dir": "asc", "all": True,
+        }
+        if after:
+            params["after"] = after
+        return self.call("list_sequences", params)
+
+    def sequence_status(self, sequence_type: int, start: str) -> dict[str, Any]:
+        return self.call("sequence_status", {"type": sequence_type, "start": wire_target(start)})
+
+    def sequence_view(self, sequence_type: int, start: str) -> dict[str, Any]:
+        return self.call("sequence_view", {
+            "type": sequence_type, "start": wire_target(start), "part": "last", "extend": False,
+        })
+
+    def number_details(self, number: str) -> dict[str, Any]:
+        return self.call("get_number", {"target": {"expr": number}, "detail": 0, "decimal": True})
+
+    def report_factors(self, number: str, factors: list[str], credit: bool) -> dict[str, Any]:
+        return self.call("report_factors", {
+            "target": {"expr": number}, "factors": factors, "credit": credit,
+        })
+
+
+def parse_walk_listing(
+    response: dict[str, Any], sequence_type: int, min_digits: int, max_digits: int
+) -> list[dict[str, Any]]:
+    rows = []
+    for sequence in response.get("sequences") or []:
+        if (sequence.get("end") or {}).get("kind") != "open":
+            continue
+        blockers = []
+        for factor in sequence.get("factors") or []:
+            if factor.get("status") != "C":
+                continue
+            base = str(factor.get("base") or "")
+            digits = int(factor["digits"]) if factor.get("digits") is not None else (
+                len(base) if base.isdecimal() else 0
+            )
+            # FactorDB can abbreviate huge bases. Filter by reported size first.
+            if digits < min_digits or digits > max_digits:
+                continue
+            if not base.isdecimal() or len(base) != digits:
+                raise ValueError(
+                    f"Sequence listing factor digit mismatch for type {sequence_type} "
+                    f"(reported={digits}, base_length={len(base)})."
+                )
+            blockers.append({
+                "number": base, "digits": digits,
+                "exponent": int(factor.get("exponent", 1)),
+                "factor_id": str(factor.get("fid") or ""), "status": "C",
+            })
+        if not blockers:
+            continue
+
+        start = sequence.get("start")
+        start_id = sequence.get("start_id")
+        start_exp = int(sequence.get("start_exp") or 1)
+        if start not in (None, ""):
+            start_arg = str(start)
+        elif start_id not in (None, ""):
+            start_arg = f"#{start_id}^{start_exp}" if start_exp > 1 else f"id:{start_id}"
+        else:
+            continue
+        sizes = [item["digits"] for item in blockers]
+        rows.append({
+            "sequence_type": sequence_type,
+            "sequence_start": str(start if start not in (None, "") else start_id),
+            "sequence_start_arg": start_arg,
+            "sequence_start_id": str(start_id or ""),
+            "sequence_start_exponent": start_exp,
+            "sequence_length": sequence.get("length"),
+            "sequence_tracked": bool(sequence.get("tracked", False)),
+            "c_factor_count": len(blockers),
+            "min_c_digits": min(sizes),
+            "max_c_digits": max(sizes),
+            "blockers": blockers,
+        })
+    return rows
+
+
+def rank_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    counts: dict[int, int] = {}
+    limited: dict[int, bool] = {}
+    for row in candidates:
+        kind = int(row["sequence_type"])
+        counts[kind] = counts.get(kind, 0) + 1
+        limited[kind] = limited.get(kind, False) or bool(row.get("type_count_is_lower_bound"))
+    ranked = []
+    for row in candidates:
+        item = dict(row)
+        kind = int(item["sequence_type"])
+        item["type_sequence_count"] = counts[kind]
+        item["type_count_is_lower_bound"] = limited[kind]
+        ranked.append(item)
+    ranked.sort(key=lambda row: (
+        int(row["min_c_digits"]), bool(row["type_count_is_lower_bound"]),
+        int(row["type_sequence_count"]), int(row["sequence_type"]),
+        int(row.get("sequence_length") or 0),
+    ))
+    return ranked
+
+
+def discover_candidates(
+    client: FactorDbClient, max_sequence_type: int, min_digits: int,
+    max_digits: int, page_size: int, max_pages: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    candidates: list[dict[str, Any]] = []
+    type_stats = []
+    unsupported = []
+    limited_by_rate = False
+    error_text = None
+    last_type = 0
+    started = time.monotonic()
+
+    for kind in range(1, max_sequence_type + 1):
+        last_type = kind
+        after = None
+        kind_rows = []
+        has_more = False
+        pages = 0
+        while pages < max_pages:
+            try:
+                response = client.list_sequences(kind, page_size, after)
+            except RateLimitError as exc:
+                limited_by_rate, error_text = True, str(exc)
+                break
+            except FactorDbError as exc:
+                message = str(exc).lower()
+                if "unknown sequence type" in message or "unsupported sequence type" in message:
+                    unsupported.append(kind)
+                    break
+                raise
+            sequences = response.get("sequences") or []
+            if not sequences:
+                has_more = False
+                break
+            kind_rows.extend(parse_walk_listing(response, kind, min_digits, max_digits))
+            pages += 1
+            after = response.get("next")
+            has_more = bool(after)
+            if not has_more:
+                break
+
+        if kind_rows:
+            for row in kind_rows:
+                row["type_count_is_lower_bound"] = has_more
+            type_stats.append({
+                "type": kind, "sequences_with_C": len(kind_rows),
+                "pages_read": pages, "count_is_lower_bound": has_more,
+            })
+            candidates.extend(kind_rows)
+
+        if kind % 5 == 0 or kind == max_sequence_type:
+            elapsed = time.monotonic() - started
+            print(f"  [{kind:3}/{max_sequence_type}] candidates={len(candidates)}; "
+                  f"type {kind} C-sequences={len(kind_rows)}; elapsed={elapsed:.0f}s", flush=True)
+        if limited_by_rate:
+            break
+
+    ranked = rank_candidates(candidates)
+    metadata = {
+        "schema_version": 1,
+        "source": "FactorDB list_sequences all=true sort=composite",
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "filters": {
+            "type_min": 1, "type_max": max_sequence_type,
+            "min_C_digits": min_digits, "max_C_digits": max_digits,
+            "page_size": page_size, "max_pages_per_type": max_pages,
+        },
+        "scan": {
+            "scan_complete": not limited_by_rate, "rate_limited": limited_by_rate,
+            "scan_error": error_text, "types_scanned_through": last_type,
+            "unsupported_type_ids": unsupported, "types_with_walkable_sequences": len(type_stats),
+            "walkable_sequence_count": len(ranked),
+            "elapsed_seconds": round(time.monotonic() - started, 2),
+            "type_statistics": type_stats,
+        },
+        "candidates": ranked,
+    }
+    return ranked, metadata
+
+
+def save_discovery(
+    candidates: list[dict[str, Any]], metadata: dict[str, Any], output_dir: Path
+) -> tuple[Path, Path]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    tag = stamp()
+    json_path = output_dir / f"walk-candidates-{tag}.json"
+    csv_path = output_dir / f"walk-candidates-{tag}.csv"
+    json_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    columns = [
+        "candidate_index", "sequence_type", "sequence_start", "sequence_start_arg",
+        "sequence_length", "sequence_tracked", "type_sequence_count",
+        "type_count_is_lower_bound", "c_factor_count", "min_c_digits", "max_c_digits", "blocking_C",
+    ]
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = __import__("csv").DictWriter(stream, fieldnames=columns, extrasaction="ignore")
+        writer.writeheader()
+        for i, candidate in enumerate(candidates, 1):
+            summary = "; ".join(
+                f'{x["digits"]}d:{preview(x["number"])}'
+                for x in sorted(candidate["blockers"], key=lambda x: (x["digits"], x["number"]))
+            )
+            writer.writerow({**candidate, "candidate_index": i, "blocking_C": summary})
+    return csv_path, json_path
+
+
+def print_candidates(candidates: list[dict[str, Any]], limit: int) -> None:
+    print("\n #   Type              Start    Len Track Count C# MinC MaxC  Blocking C")
+    for i, row in enumerate(candidates[:limit], 1):
+        sizes = ",".join(str(x["digits"]) for x in sorted(row["blockers"], key=lambda x: x["digits"]))
+        print(f"{i:3} {row['sequence_type']:6} {row['sequence_start'][:18]:>18} "
+              f"{str(row.get('sequence_length') or ''):>6} {str(row['sequence_tracked']):>5} "
+              f"{row['type_sequence_count']:5} {row['c_factor_count']:2} "
+              f"{row['min_c_digits']:4} {row['max_c_digits']:4}  {sizes}")
+
+
+def latest_terms(view: dict[str, Any]) -> list[dict[str, Any]]:
+    data = view.get("get") or view
+    return [term for term in (data.get("terms") or []) if isinstance(term, dict)]
+
+
+def extract_frontier_blockers(view: dict[str, Any], min_digits: int, max_digits: int) -> list[dict[str, Any]]:
+    terms = latest_terms(view)
+    if not terms:
+        return []
+    blockers = []
+    for factor in terms[-1].get("factors") or []:
+        if factor.get("status") != "C":
+            continue
+        base = str(factor.get("base") or "")
+        digits = int(factor.get("digits") or (len(base) if base.isdecimal() else 0))
+        if digits < min_digits or digits > max_digits:
+            continue
+        if not base.isdecimal() or len(base) != digits:
+            raise ValueError("The current sequence view contains an abbreviated C factor in the requested digit range.")
+        blockers.append({
+            "number": base, "digits": digits, "exponent": int(factor.get("exponent", 1)),
+            "factor_id": str(factor.get("fid") or ""),
+        })
+    return sorted(blockers, key=lambda row: (row["digits"], row["number"]))
+
+
+def validate_factor_list(number: str, factors: list[str]) -> str:
+    remaining = int(number)
+    if not factors:
+        raise ValueError("YAFU returned no nontrivial factors.")
+    for text in factors:
+        if not text.isdecimal():
+            raise ValueError(f"YAFU returned a non-decimal factor: {text!r}")
+        factor = int(text)
+        if factor <= 1 or factor >= remaining:
+            raise ValueError(f"YAFU factor is not nontrivial: {text}")
+        if remaining % factor:
+            raise ValueError(f"YAFU factor does not divide the remaining cofactor: {text}")
+        remaining //= factor
+    return str(remaining)
+
+
+def parse_yafu_output(path: Path, number: str) -> tuple[list[str], str] | None:
+    if not path.is_file():
+        return None
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        parts = [part.strip() for part in line.strip().split("/")]
+        if len(parts) >= 2 and parts[0] == number:
+            if any(not part.isdecimal() for part in parts[1:]):
+                raise ValueError("Malformed YAFU factor-output row.")
+            return parts[1:], validate_factor_list(number, parts[1:])
+    return None
+
+
+def run_yafu(
+    number: str, repo_root: Path, results_root: Path, threads: int,
+    xover_digits: int, nfs_seconds: int, max_seconds: int,
+) -> dict[str, Any]:
+    yafu = Path(os.environ.get("FF_YAFU_EXE", repo_root / "tools" / "yafu" / "yafu-windows-avx2.exe"))
+    gnfs = Path(os.environ.get("FF_GNFS_DIR", repo_root / "tools" / "yafu" / "gnfs"))
+    ini = Path(os.environ.get("FF_YAFU_INI", repo_root / "yafu.ini"))
+    for path in (yafu, gnfs / "gnfs-lasieve4I11e.exe", ini):
+        if not path.exists():
+            raise FileNotFoundError(f"Required YAFU/GNFS file not found: {path}")
+
+    work = results_root / "factorization" / f"{len(number)}d-{number[:16]}" / stamp()
+    work.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ini, work / "yafu.ini")
+    stdout_path, stderr_path = work / "stdout.log", work / "stderr.log"
+    factor_path, log_path = work / "factors.txt", work / "yafu.log"
+    args = [
+        str(yafu), f"factor({number})", "-threads", str(threads),
+        "-ggnfs_dir", str(gnfs).rstrip("\\/") + "/", "-ggnfsT", str(nfs_seconds),
+        "-logfile", str(log_path), "-session", "session.log",
+        "-of", str(factor_path), "-ou", str(work / "unfactored.txt"),
+        "-no_expr", "-xover", str(xover_digits), "-gnfs", "-v",
+    ]
+    (work / "job.json").write_text(json.dumps({
+        "digits": len(number), "threads": threads, "xover_digits": xover_digits,
+        "nfs_runtime_seconds": nfs_seconds, "max_runtime_seconds": max_seconds,
+        "arguments": args[1:], "started_at": datetime.now(timezone.utc).isoformat(),
+    }, indent=2), encoding="utf-8")
+
+    started = time.monotonic()
+    completed_normally = False
+    exit_code = None
+    try:
+        result = subprocess.run(
+            args, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", errors="replace",
+            timeout=max_seconds, check=False,
+        )
+        stdout_path.write_text(result.stdout, encoding="utf-8")
+        stderr_path.write_text(result.stderr, encoding="utf-8")
+        completed_normally, exit_code = True, result.returncode
+    except subprocess.TimeoutExpired as exc:
+        stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        stdout_path.write_text(stdout, encoding="utf-8")
+        stderr_path.write_text(stderr, encoding="utf-8")
+
+    parsed = parse_yafu_output(factor_path, number)
+    return {
+        "factors": parsed[0] if parsed else None,
+        "remaining_cofactor": parsed[1] if parsed else None,
+        "completed_normally": completed_normally, "exit_code": exit_code,
+        "elapsed_seconds": round(time.monotonic() - started, 3),
+        "work_directory": str(work), "stdout": str(stdout_path),
+        "stderr": str(stderr_path), "factor_output": str(factor_path), "yafu_log": str(log_path),
+    }
+
+
+def get_length(status: dict[str, Any], view: dict[str, Any]) -> int:
+    data = view.get("get") or view
+    value = status.get("length", data.get("length"))
+    return int(value) if value is not None else len(latest_terms(view))
+
+
+def save_attempt(results_root: Path, data: dict[str, Any]) -> None:
+    directory = results_root / "attempts"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"attempt-{stamp()}-{data['digits']}d.json"
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Attempt record: {path}")
+
+
+def walk_sequence(
+    client: FactorDbClient, sequence_type: int, start: str, repo_root: Path,
+    results_root: Path, min_digits: int, max_digits: int, threads: int,
+    xover_digits: int, nfs_seconds: int, max_seconds: int, max_terms: int,
+    max_attempts: int, submit: bool, credit: bool, extend_untracked: bool,
+    poll_seconds: float, wait_seconds: int,
+) -> None:
+    status = client.sequence_status(sequence_type, start)
+    view = client.sequence_view(sequence_type, start)
+    current_length = get_length(status, view)
+    tracked = bool(status.get("tracked", (view.get("get") or {}).get("tracked", False)))
+    initial_length = current_length
+    attempts = 0
+    seen: set[str] = set()
+    print(f"Walking type={sequence_type}, start={start}, length={current_length}, tracked={tracked}")
+
+    while attempts < max_attempts:
+        status = client.sequence_status(sequence_type, start)
+        view = client.sequence_view(sequence_type, start)
+        blockers = extract_frontier_blockers(view, min_digits, max_digits)
+        if blockers:
+            blocker = blockers[0]
+            number = blocker["number"]
+            if number in seen:
+                print("The same C blocker remains after an attempt; stopping to avoid a retry loop.")
+                break
+            current = client.number_details(number)
+            if current.get("status") != "C":
+                seen.add(number)
+                continue
+
+            attempts += 1
+            seen.add(number)
+            print(f"\n[{attempts}] YAFU: {len(number)}-digit C factor {preview(number)}")
+            yafu = run_yafu(
+                number, repo_root, results_root, threads, xover_digits, nfs_seconds, max_seconds
+            )
+            record = {
+                "sequence_type": sequence_type, "sequence_start": start,
+                "digits": len(number), "number_preview": preview(number),
+                "yafu": yafu, "submitted": False,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+            factors = yafu["factors"]
+            if not factors:
+                record["state"] = "no-factor-output" if yafu["completed_normally"] else "runtime-limit"
+                save_attempt(results_root, record)
+                print("No verified factor output; stopping.")
+                break
+            record["factors"] = factors
+            record["remaining_cofactor"] = yafu["remaining_cofactor"]
+            print(f"Locally verified {len(factors)} factor(s); residual={len(yafu['remaining_cofactor'])} digits.")
+            if not submit:
+                record["state"] = "dry-run-factorization-verified"
+                save_attempt(results_root, record)
+                print("Dry run: no FactorDB write. Use --submit to report factors.")
+                break
+            latest = client.number_details(number)
+            if latest.get("status") in {"C", "CF", "U"}:
+                report = client.report_factors(number, factors, credit)
+                record["factor_report"] = report
+                record["submitted"] = True
+                record["state"] = "submitted"
+                print(f"FactorDB status: {report.get('status', '<not returned>')}")
+                print(f"Credited response: {report.get('credited', '<not returned>')}")
+            else:
+                record["state"] = "skipped-status-changed"
+                record["current_status"] = latest.get("status")
+            save_attempt(results_root, record)
+            time.sleep(1.0)
+            continue
+
+        old_length = current_length
+        status = client.sequence_status(sequence_type, start)
+        view = client.sequence_view(sequence_type, start)
+        new_length = get_length(status, view)
+        if new_length > old_length:
+            current_length = new_length
+            if current_length - initial_length >= max_terms:
+                break
+            continue
+
+        if tracked:
+            deadline = time.monotonic() + wait_seconds
+            print(f"No C blocker remains; waiting up to {wait_seconds}s for the tracked sequence.")
+            while time.monotonic() < deadline:
+                time.sleep(poll_seconds)
+                status = client.sequence_status(sequence_type, start)
+                view = client.sequence_view(sequence_type, start)
+                new_length = get_length(status, view)
+                if new_length > old_length:
+                    current_length = new_length
+                    break
+            if current_length == old_length:
+                print("No new term appeared during the wait window.")
+                break
+            if current_length - initial_length >= max_terms:
+                break
+            continue
+
+        if extend_untracked and status.get("can_extend", False):
+            client.call("extend_sequence", {
+                "type": sequence_type, "start": wire_target(start), "steps": 1,
+            })
+            view = client.sequence_view(sequence_type, start)
+            current_length = get_length(client.sequence_status(sequence_type, start), view)
+            if current_length <= old_length:
+                print("Explicit extension did not append a term; stopping.")
+                break
+            if current_length - initial_length >= max_terms:
+                break
+            continue
+
+        print("Sequence is untracked; leaving it unchanged.")
+        break
+
+    print(f"\nWalk finished: attempts={attempts}, sequence length={current_length}.")
+
+
+def cmd_login(_: argparse.Namespace) -> int:
+    user = input("FactorDB username: ").strip()
+    password = getpass.getpass("FactorDB password: ")
+    result = FactorDbClient(token=None).call("login", {"user": user, "pass": password})
+    if not result.get("ok") or not result.get("token"):
+        raise FactorDbError(f"FactorDB login failed: {result.get('error', result)}")
+    print(f"Token saved: {save_token(str(result['token']))}")
+    return 0
+
+
+def add_walk_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--min-factor-digits", type=int, default=30)
+    parser.add_argument("--max-factor-digits", type=int, default=200)
+    parser.add_argument("--threads", type=int, default=8)
+    parser.add_argument("--xover-digits", type=int, default=89)
+    parser.add_argument("--nfs-runtime-seconds", type=int, default=900)
+    parser.add_argument("--max-runtime-seconds", type=int, default=1800)
+    parser.add_argument("--max-terms", type=int, default=10)
+    parser.add_argument("--max-factor-attempts", type=int, default=100)
+    parser.add_argument("--poll-seconds", type=float, default=3.0)
+    parser.add_argument("--wait-for-next-seconds", type=int, default=180)
+    parser.add_argument("--submit", action="store_true", help="report verified factors to FactorDB")
+    parser.add_argument("--credit", action="store_true", help="request factor credit; requires --submit")
+    parser.add_argument("--extend-untracked", action="store_true")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="FactorDB sequence frontier discovery and walker")
+    sub = parser.add_subparsers(dest="command", required=True)
+    login = sub.add_parser("login", help="log in and save the API token with Windows DPAPI")
+    login.set_defaults(run=cmd_login)
+
+    discover = sub.add_parser("discover", help="discover and rank sequences by blocking C size")
+    discover.add_argument("--max-sequence-type", type=int, default=144)
+    discover.add_argument("--min-factor-digits", type=int, default=30)
+    discover.add_argument("--max-factor-digits", type=int, default=200)
+    discover.add_argument("--page-size", type=int, default=500)
+    discover.add_argument("--max-pages-per-type", type=int, default=2)
+    discover.add_argument("--max-shown-candidates", type=int, default=40)
+    discover.add_argument("--candidate-index", type=int)
+    discover.add_argument("--no-walk", action="store_true")
+    discover.add_argument("--output-dir")
+    add_walk_args(discover)
+    discover.set_defaults(run=cmd_discover)
+
+    walk = sub.add_parser("walk", help="walk a known sequence type/start pair")
+    walk.add_argument("--type", type=int, required=True)
+    walk.add_argument("--start", required=True)
+    add_walk_args(walk)
+    walk.set_defaults(run=cmd_walk)
+    return parser
+
+
+def run_walk_from_args(args: argparse.Namespace, kind: int, start: str) -> None:
+    root = Path(__file__).resolve().parents[2]
+    walk_sequence(
+        FactorDbClient(), kind, start, root, root / "results" / "sequence-frontier-python",
+        args.min_factor_digits, args.max_factor_digits, args.threads, args.xover_digits,
+        args.nfs_runtime_seconds, args.max_runtime_seconds, args.max_terms,
+        args.max_factor_attempts, args.submit, args.credit, args.extend_untracked,
+        args.poll_seconds, args.wait_for_next_seconds,
+    )
+
+
+def cmd_discover(args: argparse.Namespace) -> int:
+    client = FactorDbClient()
+    root = Path(__file__).resolve().parents[2]
+    output = Path(args.output_dir) if args.output_dir else (
+        root / "results" / "sequence-frontier-python" / "walk-discovery"
+    )
+    print(f"Types 1..{args.max_sequence_type}; C factor digits {args.min_factor_digits}..{args.max_factor_digits}")
+    candidates, metadata = discover_candidates(
+        client, args.max_sequence_type, args.min_factor_digits, args.max_factor_digits,
+        args.page_size, args.max_pages_per_type,
+    )
+    csv_path, json_path = save_discovery(candidates, metadata, output)
+    print(f"\nWalkable sequences: {len(candidates)}\nCSV: {csv_path}\nJSON: {json_path}")
+    if not candidates:
+        return 0
+    if metadata["scan"]["rate_limited"]:
+        print("Rate-limited partial scan saved; no walk will start.")
+        return 2
+    print_candidates(candidates, args.max_shown_candidates)
+    if args.no_walk:
+        return 0
+    selected = args.candidate_index
+    if selected is None:
+        entered = input("\nEnter candidate_index to walk (blank to stop): ").strip()
+        if not entered:
+            return 0
+        if not entered.isdecimal():
+            raise ValueError("candidate_index must be a positive integer.")
+        selected = int(entered)
+    if selected < 1 or selected > len(candidates):
+        raise ValueError(f"candidate_index must be in 1..{len(candidates)}.")
+    row = candidates[selected - 1]
+    print(f"Selected type {row['sequence_type']}, start {row['sequence_start_arg']}.")
+    run_walk_from_args(args, int(row["sequence_type"]), str(row["sequence_start_arg"]))
+    return 0
+
+
+def cmd_walk(args: argparse.Namespace) -> int:
+    run_walk_from_args(args, args.type, args.start)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.command != "login" and args.credit and not args.submit:
+        raise SystemExit("--credit requires --submit.")
+    try:
+        return int(args.run(args))
+    except (FactorDbError, OSError, ValueError, RuntimeError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
