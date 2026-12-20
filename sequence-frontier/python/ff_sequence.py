@@ -397,7 +397,8 @@ def rank_candidates_by_growth(candidates: list[dict[str, Any]]) -> list[dict[str
         length = row.get("sequence_length")
         if row.get("growth_per_term") is None and (
             start_digits is not None and terminal_digits is not None
-            and length is not None and int(length) > 1        ):
+            and length is not None and int(length) > 1
+        ):
             row["growth_delta_digits"] = int(terminal_digits) - int(start_digits)
             row["growth_per_term"] = row["growth_delta_digits"] / (int(length) - 1)
     ranked.sort(key=lambda row: (
@@ -799,7 +800,8 @@ def walk_sequence(
                     break
             if current_length == old_length:
                 print("No new term appeared during the wait window.")
-                break            if max_terms > 0 and current_length - initial_length >= max_terms:
+                break
+            if max_terms > 0 and current_length - initial_length >= max_terms:
                 break
             continue
 
