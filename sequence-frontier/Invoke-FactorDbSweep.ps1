@@ -231,14 +231,25 @@ foreach ($item in $selected) {
             continue
         }
 
-        & $runnerPath -InputCsv $InputCsv -CandidateIndex $candidateIndex -Mode GNFS -Threads $Threads -XoverDigits $XoverDigits -NfsRuntimeSeconds $NfsRuntimeSeconds -MaxRuntimeSeconds $MaxRuntimeSeconds
-
         $numberTag = $number.Substring(0, [math]::Min(12, $number.Length))
         $targetTag = 'candidate-{0:D4}-{1}d-{2}' -f $candidateIndex, $digits, $numberTag
         $workDir = Join-Path (Join-Path $resultsRoot 'sequence-frontier\factorization') (Join-Path $targetTag 'GNFS')
-        $yafuResultFile = Get-ChildItem -LiteralPath $workDir -Filter 'yafu-result-*.json' -File |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
+        $yafuResultFile = $null
+        if (Test-Path -LiteralPath $workDir -PathType Container) {
+            $yafuResultFile = Get-ChildItem -LiteralPath $workDir -Filter 'yafu-result-*.json' -File |
+                Sort-Object LastWriteTime -Descending |
+                Select-Object -First 1
+        }
+
+        if ($null -eq $yafuResultFile) {
+            & $runnerPath -InputCsv $InputCsv -CandidateIndex $candidateIndex -Mode GNFS -Threads $Threads -XoverDigits $XoverDigits -NfsRuntimeSeconds $NfsRuntimeSeconds -MaxRuntimeSeconds $MaxRuntimeSeconds
+            $yafuResultFile = Get-ChildItem -LiteralPath $workDir -Filter 'yafu-result-*.json' -File |
+                Sort-Object LastWriteTime -Descending |
+                Select-Object -First 1
+        }
+        else {
+            Write-Host "Reusing existing YAFU result: $($yafuResultFile.FullName)"
+        }
 
         if ($null -eq $yafuResultFile) {
             throw "YAFU did not produce a result JSON in $workDir."
