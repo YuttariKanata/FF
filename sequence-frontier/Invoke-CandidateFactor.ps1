@@ -218,7 +218,7 @@ if ($Mode -eq 'ECM') {
     }
     Write-Host "Elapsed: $($result.elapsed_seconds) s"
     Write-Host "Result: $resultPath"
-    Write-Host 'Nothing was submitted to FactorDB.'
+    Write-Host 'FactorDB submission is handled by the parent sweep after local factor verification.'
     return
 }
 
@@ -307,16 +307,34 @@ Write-Host 'SNFS recognition: disabled with -gnfs.'
 Write-Host "Working directory: $workDir"
 
 $process = Start-Process -FilePath $yafuExe -ArgumentList $argumentLine -WorkingDirectory $workDir -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -PassThru
-$completedNormally = $process.WaitForExit($MaxRuntimeSeconds * 1000)
-if (-not $completedNormally) {
-    try {
-        $process.Kill($true)
-        $process.WaitForExit()
+$completedNormally = $false
+$lastProgressMessage = ''
+while (-not $process.WaitForExit(1000)) {
+    $elapsedSeconds = [int]$timer.Elapsed.TotalSeconds
+    $percent = [math]::Min(99, [math]::Floor(100 * $elapsedSeconds / $MaxRuntimeSeconds))
+    $latestOutput = ''
+    if (Test-Path -LiteralPath $stdoutPath -PathType Leaf) {
+        try {
+            $latestOutput = [string](Get-Content -LiteralPath $stdoutPath -Tail 1 -ErrorAction Stop)
+        }
+        catch {}
     }
-    catch {
-        Write-Warning "Could not terminate the complete YAFU process tree: $_"
+    $status = "Elapsed \${elapsedSeconds}s / limit \${MaxRuntimeSeconds}s"
+    if (-not [string]::IsNullOrWhiteSpace($latestOutput)) {
+        $status += " | $latestOutput"
+    }
+    Write-Progress -Id 1 -Activity 'YAFU general GNFS factorization' -Status $status -PercentComplete $percent
+
+    if ($elapsedSeconds -gt 0 -and ($elapsedSeconds % 10) -eq 0 -and $lastProgressMessage -ne $elapsedSeconds) {
+        Write-Host ("  YAFU running: {0}s elapsed ({1}% of the time limit)." -f $elapsedSeconds, $percent)
+        if (-not [string]::IsNullOrWhiteSpace($latestOutput)) {
+            Write-Host "  Latest YAFU output: $latestOutput"
+        }
+        $lastProgressMessage = [string]$elapsedSeconds
     }
 }
+$completedNormally = $true
+Write-Progress -Id 1 -Activity 'YAFU general GNFS factorization' -Completed
 $exitCode = $null
 try { $exitCode = $process.ExitCode } catch {}
 $timer.Stop()
