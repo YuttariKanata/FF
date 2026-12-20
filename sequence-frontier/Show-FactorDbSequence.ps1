@@ -26,15 +26,23 @@ $summary = [PSCustomObject][ordered]@{
     fetched_at = (Get-Date).ToUniversalTime().ToString('o')
 }
 
-$statusName = [string](Get-FactorDbProperty -InputObject $status -Name 'status')
+$statusEnd = Get-FactorDbProperty -InputObject $status -Name 'end'
+$statusName = [string](Get-FactorDbProperty -InputObject $statusEnd -Name 'kind')
+$statusLength = Get-FactorDbProperty -InputObject $status -Name 'length'
+$frontierC = @(ConvertFrom-FactorDbSequenceViewFrontier -View $view -Type $Type -Start $Start)
 $tracked = Get-FactorDbProperty -InputObject $status -Name 'tracked'
 $canExtend = Get-FactorDbProperty -InputObject $status -Name 'can_extend'
 
 Write-Host ''
 Write-Host 'Sequence status' -ForegroundColor Cyan
 Write-Host "  status: $(if ($statusName) { $statusName } else { '<not supplied>' })"
+Write-Host "  recorded length: $(if ($null -eq $statusLength) { '<not supplied>' } else { $statusLength })"
 Write-Host "  tracked: $(if ($null -eq $tracked) { '<not supplied>' } else { $tracked })"
 Write-Host "  can_extend: $(if ($null -eq $canExtend) { '<not supplied>' } else { $canExtend })"
+Write-Host "  current C blockers: $($frontierC.Count)"
+if ($frontierC.Count -gt 0) {
+    $frontierC | Select-Object sequence_position, digits, factor_exponent, factor_id, number | Format-Table -AutoSize | Out-Host
+}
 Write-Host ''
 Write-Host 'Raw sequence status + last-term view:' -ForegroundColor Cyan
 $summary | ConvertTo-Json -Depth 40
