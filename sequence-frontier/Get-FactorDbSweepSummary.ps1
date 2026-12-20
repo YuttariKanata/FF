@@ -55,6 +55,8 @@ $contributionRows = @()
 $contributionError = $null
 if (-not $NoContributions) {
     try {
+        # The module is re-imported for standalone use, so preserve the API's request pacing here too.
+        Start-Sleep -Milliseconds 650
         $response = Get-FactorDbContributions -Skip 0 -Limit $ContributionLimit
         $contributionRows = @(Get-FactorDbProperty -InputObject $response -Name 'rows')
     }
