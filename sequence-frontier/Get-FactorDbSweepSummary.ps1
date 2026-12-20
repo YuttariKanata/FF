@@ -3,6 +3,7 @@ param(
     [string]$HistoryPath = '',
     [ValidateRange(1, 1000)]
     [int]$ContributionLimit = 100,
+    [string[]]$Numbers = @(),
     [switch]$NoContributions
 )
 
@@ -34,7 +35,12 @@ foreach ($line in Get-Content -LiteralPath $HistoryPath) {
     }
 }
 
-$submitted = @($records | Where-Object { $_.state -eq 'submitted' })
+$targetRecords = @($records.ToArray())
+if ($Numbers.Count -gt 0) {
+    $targetRecords = @($targetRecords | Where-Object { $Numbers -contains [string]$_.number })
+}
+
+$submitted = @($targetRecords | Where-Object { $_.state -eq 'submitted' })
 $complete = @($submitted | Where-Object { $_.factorization.complete -eq $true })
 $totalFactors = 0
 foreach ($r in $submitted) {
@@ -45,7 +51,7 @@ $contributionRows = @()
 $contributionError = $null
 if (-not $NoContributions) {
     try {
-        $response = Invoke-FactorDbRpc -Method 'contributions' -Params @{ skip = 0; limit = $ContributionLimit }
+        $response = Get-FactorDbContributions -Skip 0 -Limit $ContributionLimit
         $contributionRows = @(Get-FactorDbProperty -InputObject $response -Name 'rows')
     }
     catch {
@@ -55,7 +61,7 @@ if (-not $NoContributions) {
 }
 
 $summary = [System.Collections.Generic.List[object]]::new()
-foreach ($r in $submitted) {
+foreach ($r in $targetRecords) {
     $parentPreview = [string]$r.number
     $prefixLength = [math]::Min(24, $parentPreview.Length)
     $prefix = $parentPreview.Substring(0, $prefixLength)
@@ -69,7 +75,22 @@ foreach ($r in $submitted) {
     })
     $counted = @($matched | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $true }).Count
     $notCounted = @($matched | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $false }).Count
-    $unknown = $matched.Count - $counted - $notCounted
+    $pending = @($matched | Where-Object { $null -eq (Get-FactorDbProperty -InputObject $_ -Name 'counted') }).Count
+    $contributionResult = if ($NoContributions) {
+        'lookup skipped'
+    }
+    elseif ($null -ne $contributionError) {
+        'lookup failed'
+    }
+    elseif ($r.state -ne 'submitted') {
+        'not submitted'
+    }
+    elseif ($matched.Count -eq 0) {
+        'no matching row (unconfirmed)'
+    }
+    else {
+        "counted $counted / not counted $notCounted / pending $pending"
+    }
 
     $factorDbStatus = ''
     if ($null -ne $r.factor_report -and $null -ne $r.factor_report.response) {
@@ -79,18 +100,36 @@ foreach ($r in $submitted) {
         $factorDbStatus = 'already registered'
     }
 
+    $factors = @()
+    $completeValue = '—'
+    if ($null -ne $r.factorization) {
+        $factors = @($r.factorization.factors)
+        $completeValue = [bool]$r.factorization.complete
+    }
+
+    $creditedValue = $null
+    if ($null -ne $r.factor_report -and $null -ne $r.factor_report.response) {
+        $creditedValue = Get-FactorDbProperty -InputObject $r.factor_report.response -Name 'credited'
+    }
+    $creditedText = if ($null -eq $creditedValue) {
+        '—'
+    }
+    else {
+        ConvertTo-Json -InputObject $creditedValue -Depth 10 -Compress
+    }
+
     $summary.Add([PSCustomObject][ordered]@{
         Date = ([string]$r.finished_at)
         Digits = [int]$r.digits
         NumberPrefix = $prefix
-        FactorCount = @($r.factorization.factors).Count
-        Complete = [bool]$r.factorization.complete
+        State = [string]$r.state
+        FactorCount = $factors.Count
+        Complete = $completeValue
         FactorDB = $factorDbStatus
-        CreditTrue = $counted
-        CreditFalse = $notCounted
-        CreditUnknown = $unknown
+        CreditAwarded = $creditedText
+        ContributionResult = $contributionResult
         ECMReports = @($r.ecm_reports | Where-Object { $_.submitted -eq $true }).Count
-        Seconds = [math]::Round([double]$r.elapsed_seconds, 1)
+        Seconds = if ($null -eq $r.elapsed_seconds) { $null } else { [math]::Round([double]$r.elapsed_seconds, 1) }
     })
 }
 
@@ -100,7 +139,13 @@ Write-Host "History: $HistoryPath"
 Write-Host "Recorded runs: $($records.Count)"
 Write-Host "Submitted factorizations: $($submitted.Count)"
 Write-Host "Complete factorizations: $($complete.Count)"
-Write-Host "Verified factors reported: $totalFactors"
+Write-Host "Verified factors in submitted records: $totalFactors"
+if ($Numbers.Count -gt 0) {
+    Write-Host "Candidates in this sweep: $($targetRecords.Count)"
+}
+else {
+    Write-Host "Runs shown: $($targetRecords.Count)"
+}
 $acceptedEcm = 0
 foreach ($r in $submitted) {
     $acceptedEcm += @($r.ecm_reports | Where-Object { $_.submitted -eq $true }).Count
@@ -109,7 +154,7 @@ Write-Host "Accepted ECM reports: $acceptedEcm"
 
 if ($summary.Count -gt 0) {
     Write-Host ''
-    $summary | Format-Table Date, Digits, NumberPrefix, FactorCount, Complete, FactorDB, CreditTrue, CreditFalse, CreditUnknown, ECMReports, Seconds -AutoSize
+    $summary | Format-Table Date, Digits, NumberPrefix, State, FactorCount, Complete, FactorDB, CreditAwarded, ContributionResult, ECMReports, Seconds -AutoSize
 }
 
 if ($NoContributions) {
@@ -124,8 +169,12 @@ else {
     $allTrue = @($contributionRows | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $true }).Count
     $allFalse = @($contributionRows | Where-Object { (Get-FactorDbProperty -InputObject $_ -Name 'counted') -eq $false }).Count
     Write-Host ''
-    Write-Host "Recent contribution rows fetched: $($contributionRows.Count)"
+    Write-Host "Contribution rows fetched: $($contributionRows.Count)"
+    if ($Numbers.Count -gt 0) {
+        Write-Host "Matched candidates in this sweep: $(@($summary | Where-Object { $_.ContributionResult -notlike 'no matching row*' }).Count)"
+    }
     Write-Host "Counted rows in fetched window: $allTrue"
-    Write-Host "Does-not-count rows in fetched window: $allFalse"
-    Write-Host 'Per-run credit matching uses parent digit count and the first 24 decimal digits; unmatched rows are not assumed to be zero-credit.'
+    Write-Host "Not-counted rows in fetched window: $allFalse"
+    Write-Host 'CreditAwarded is the immediate report_factors response; ContributionResult is the contribution ledger status (counted / not counted / pending).'
+    Write-Host 'No matching contribution row is unconfirmed, not proof of zero credit.'
 }
