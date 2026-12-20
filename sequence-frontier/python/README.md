@@ -57,8 +57,8 @@ saved token is accepted.
 ~~~powershell
 uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
     --max-sequence-type 144 `
-    --min-factor-digits 1 `
-    --max-factor-digits 200 `
+    --min-factor-digits 80 `
+    --max-factor-digits 110 `
     --page-size 500 `
     --max-pages-per-type 2 `
     --max-candidates-per-cycle 100 `
@@ -72,11 +72,11 @@ uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
 
 The hunter does the following continuously until Ctrl+C:
 
-- Defaults to `--min-factor-digits 1`, so small blockers are not discarded when the primary goal is extending sequences.
+- Defaults to `--min-factor-digits 80`, focusing on large blockers with meaningful factor-leaderboard potential.
 - Rescans FactorDB and ranks open sequence frontiers by terminal size and average growth: small current terms and slow historical digit growth come first.
 - Considers tracked sequences by default, since FactorDB advances tracked sequences automatically.
 - Within one frontier term, processes the smallest C blocker first. This favors clearing the sequence efficiently; any 59-digit-or-larger target still requests credit and may contribute to the factor leaderboard.
-- Yields to the next ranked sequence after one verified factorization is reported, or immediately when a YAFU attempt finishes without verified factor output (including when `--max-runtime-seconds` is reached). Thus a difficult 95-digit semiprime cannot hold the hunt indefinitely; the per-number runtime cap is the maximum wait before moving on.
+- Continues walking the same sequence after every verified factor report. It checks any residual C cofactor and waits for the next tracked term. It yields to the next ranked sequence only when YAFU reaches its runtime limit without verified factor output. If a timed-out run reported partial factors, it submits them and cools down the remaining cofactor before moving on.
 - Use repeatable `--skip-sequence TYPE:START` arguments to exclude exact sequences across every cycle. This is useful when a frontier is taking too long and you want to move on.
 - If one C target produces no factor output, records that attempt and yields the sequence immediately instead of spending time on its other blockers. The attempted number enters the six-hour in-memory cooldown, so another sequence is tried next.
 - Refreshes the sequence length after every API read, so the final length shown is current rather than the initial cached value.
