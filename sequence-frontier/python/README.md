@@ -72,11 +72,16 @@ uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
 
 The hunter does the following continuously until Ctrl+C:
 
-- Rescans FactorDB and ranks open sequence frontiers by terminal size and average growth.
+- Defaults to `--min-factor-digits 1`, so small blockers are not discarded when the primary goal is extending sequences.
+- Rescans FactorDB and ranks open sequence frontiers by terminal size and average growth: small current terms and slow historical digit growth come first.
 - Considers tracked sequences by default, since FactorDB advances tracked sequences automatically.
-- Walks a selected sequence without a term-count or factor-attempt-count limit. When its frontier cannot be factored, is outside the configured digit window, or does not advance during the wait window, it yields to the next candidate.
-- Avoids retrying the same C blocker for six hours by default, so one difficult number does not monopolize the run.
+- Within one frontier term, processes the smallest C blocker first. This favors clearing the sequence efficiently; any 59-digit-or-larger target still requests credit and may contribute to the factor leaderboard.
+- If one C target produces no factor output, records that attempt and tries other C blockers in the same frontier before yielding. A failed target is not retried in the same walk.
+- Refreshes the sequence length after every API read, so the final length shown is current rather than the initial cached value.
+- Avoids retrying attempted C blockers for six hours by default, so one difficult number does not monopolize the run.
 - Refreshes the candidate list after the cycle and repeats. A partial rate-limited scan is never used to start new walks; the hunter waits before trying discovery again.
+
+FactorDB grants factor credit only when a submitted split has a probable-prime smaller side of at least 30 digits, a larger side of at least 30 digits, and both sides are new to the database. Thus 59-digit C targets are the smallest possible candidates for factor-leaderboard credit; smaller C targets can still be worth factoring to move a sequence forward, but cannot earn this particular credit.
 
 `--max-candidates-per-cycle 0` processes every candidate in the current snapshot.
 `--refresh-seconds` is the pause after processing a cycle, and
@@ -84,6 +89,22 @@ The hunter does the following continuously until Ctrl+C:
 The cooldown is in-memory for the current process; stopping and restarting `hunt` begins
 a fresh cooldown history. Press Ctrl+C to stop; completed attempt records remain under
 `results/sequence-frontier-python/attempts/`.
+
+## Factor leaderboard counts and points
+
+Show the account's factor-leaderboard counts, points, rank, and the pending / counted /
+excluded states in the contribution ledger:
+
+~~~powershell
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py leaderboard
+~~~
+
+The point formula applies to each factor that FactorDB has classified as counted:
+`2^((digits-30)/5)` through 60 digits, then `64 * 2^((digits-60)/20)` through
+199 digits, and 8,192 points from 200 digits onward. `counts` is the number of counted
+factors; `points` is their weighted sum. A successful `report_factors` response with
+`credited` does not immediately guarantee leaderboard inclusion: `contributions.rows[].counted`
+is `true` when included, `false` when excluded, and `null` while classification is pending.
 
 Untracked sequences are filtered out by default. To include them and explicitly authorize
 one-term extensions after their current frontier is fully factored, add `--extend-untracked`.
