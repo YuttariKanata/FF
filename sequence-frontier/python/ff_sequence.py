@@ -777,6 +777,9 @@ def walk_sequence(
                 print(f"Submission skipped: FactorDB status changed to {latest.get('status')!r}.")
             save_attempt(results_root, record)
             time.sleep(1.0)
+            if yield_on_stalled_factorization and not yafu["completed_normally"]:
+                print("YAFU reached its runtime limit; yielding this sequence after reporting available factors.")
+                break
             continue
 
         old_length = current_length
