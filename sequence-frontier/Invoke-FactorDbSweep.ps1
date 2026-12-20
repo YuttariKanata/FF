@@ -2,6 +2,9 @@
 param(
     [string]$InputCsv = '',
 
+    [ValidateRange(0, 50000)]
+    [int]$CandidateIndex = 0,
+
     [ValidateRange(1, 10000)]
     [int]$MinDigits = 90,
 
@@ -85,7 +88,18 @@ if ((Test-Path -LiteralPath $historyPath) -and -not $RetryPreviouslyAttempted) {
 }
 
 $pool = [System.Collections.Generic.List[object]]::new()
-for ($i = 0; $i -lt $rows.Count; $i++) {
+if ($CandidateIndex -gt 0) {
+    if ($CandidateIndex -gt $rows.Count) {
+        throw "CandidateIndex $CandidateIndex exceeds the $($rows.Count) rows in $InputCsv."
+    }
+
+    $indices = @($CandidateIndex - 1)
+}
+else {
+    $indices = @(0..($rows.Count - 1))
+}
+
+foreach ($i in $indices) {
     $row = $rows[$i]
     $number = [string]$row.number
     $table = [string]$row.table
@@ -93,7 +107,7 @@ for ($i = 0; $i -lt $rows.Count; $i++) {
     if (-not [int]::TryParse([string]$row.digits, [ref]$digits)) { continue }
     if ($table -ne 'C' -or $digits -lt $MinDigits -or $digits -gt $MaxDigits) { continue }
     if ($number -notmatch '^[0-9]+$' -or $number.Length -ne $digits) { continue }
-    if ($seen.Contains($number)) { continue }
+    if ($CandidateIndex -eq 0 -and $seen.Contains($number)) { continue }
 
     $pool.Add([PSCustomObject]@{
         candidate_index = $i + 1
@@ -104,12 +118,21 @@ for ($i = 0; $i -lt $rows.Count; $i++) {
 }
 
 if ($pool.Count -eq 0) {
+    if ($CandidateIndex -gt 0) {
+        throw "CandidateIndex $CandidateIndex is not a valid C candidate within the requested digit range."
+    }
     Write-Host 'No unattempted C candidates remain in this CSV.'
     return
 }
 
-$take = [math]::Min($MaxCandidates, $pool.Count)
-$selected = @($pool.ToArray() | Get-Random -Count $take)
+if ($CandidateIndex -gt 0) {
+    $selected = @($pool[0])
+    Write-Host "Explicit candidate selection: CSV row $CandidateIndex (history exclusion bypassed)."
+}
+else {
+    $take = [math]::Min($MaxCandidates, $pool.Count)
+    $selected = @($pool.ToArray() | Get-Random -Count $take)
+}
 $credit = -not $NoCredit
 
 Write-Host "FactorDB automatic sweep"
