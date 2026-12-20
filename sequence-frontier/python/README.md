@@ -18,41 +18,76 @@ command works without an extra top-level-directory option.
 ## Discover and rank sequences
 
 ~~~powershell
-uv run --no-project python .\sequence-frontier\python\ff_sequence.py discover --max-sequence-type 144 --min-factor-digits 30 --max-factor-digits 200 --max-pages-per-type 2 --no-walk
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py discover --max-sequence-type 144 --min-factor-digits 30 --max-factor-digits 200 --max-pages-per-type 2 --priority easy-growth --no-walk
 ~~~
 
-The scanner pages through FactorDB's open sequences with C blockers. It ranks each
-sequence by the smallest eligible blocking C size; the number of candidates in the
-same type is the tie-breaker. CSV and JSON snapshots are saved under
-results/sequence-frontier-python/walk-discovery/.
+The default ranking is now based on how easy a sequence looks to extend:
 
-Remove --no-walk to select a candidate interactively. Use --candidate-index N to
-select one directly. If HTTP 429 interrupts discovery, the partial snapshot is saved
-but no walk starts.
+1. Smaller digit count of the current terminal term \(N\).
+2. Smaller average digit growth per step, estimated by
+   \((\operatorname{digits}(N)-\operatorname{digits}(a_0))/(\text{length}-1)\).
+3. Smaller blocking C factor, then type rarity as tie-breakers.
 
-### Re-rank an existing discovery without calling FactorDB again
+FactorDB's `list_sequences` response includes the current terminal term's factorization.
+The tool multiplies those factors to obtain the terminal digit count without making one
+extra API call per candidate. If a factor is abbreviated by FactorDB, its leading digits
+and reported total length are used for a logarithmic estimate. The growth rate is an
+end-to-end average over the recorded sequence, not a prediction of the next term.
 
-The default ranking sorts by the size of the blocking C factor. To prioritize
-sequences whose original start value has fewer decimal digits, use the JSON snapshot
-already saved by a discovery run:
+The CSV includes `terminal_digits`, `growth_delta_digits` and `growth_per_term`.
+The old `start-digits` and `blocker-size` rankings remain available with
+`--priority start-digits` and `--priority blocker-size`.
+
+Re-ranking a saved snapshot is local and does not call FactorDB:
 
 ~~~powershell
-uv run --no-project python .\sequence-frontier\python\ff_sequence.py rank --input-json .\results\sequence-frontier-python\walk-discovery\walk-candidates-20261220-201121.json
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py rank --input-json .\results\sequence-frontier-python\walk-discovery\walk-candidates-<timestamp>.json --priority easy-growth
 ~~~
 
-This reads the saved candidate data locally; it does not make FactorDB requests or
-start factorization. The output is a new CSV/JSON pair in the same directory, sorted
-by start-value digit count, then by the numeric start value, then by blocking C size.
-Rows with a non-decimal start expression are placed last because their start-value
-digit count cannot be inferred from the displayed expression.
+Snapshots created before the easy-growth fields were added must be refreshed with
+`discover --priority easy-growth` before using this ranking.
 
-To choose a candidate from this re-ranked list and start walking it without another
-FactorDB discovery scan, add --walk. It prompts for candidate_index. Use
---candidate-index N together with --walk to select a row directly. FactorDB writes
-remain disabled unless --submit is also specified.
+## Continuous walk: hunt
 
-For future discovery runs, add --priority start-digits to sort the live scan by
-original start-value digit count from the outset.
+For a long-running job that continually moves to promising sequences, use `hunt`.
+It requires a valid saved FactorDB login and both `--submit` and `--credit`.
+Before starting, it calls the account-only `contributions` method to verify that the
+saved token is accepted.
+
+~~~powershell
+uv run --no-project python .\sequence-frontier\python\ff_sequence.py hunt `
+    --max-sequence-type 144 `
+    --min-factor-digits 30 `
+    --max-factor-digits 200 `
+    --page-size 500 `
+    --max-pages-per-type 2 `
+    --max-candidates-per-cycle 100 `
+    --refresh-seconds 600 `
+    --failed-cooldown-seconds 21600 `
+    --threads 8 `
+    --nfs-runtime-seconds 900 `
+    --max-runtime-seconds 1800 `
+    --submit --credit
+~~~
+
+The hunter does the following continuously until Ctrl+C:
+
+- Rescans FactorDB and ranks open sequence frontiers by terminal size and average growth.
+- Considers tracked sequences by default, since FactorDB advances tracked sequences automatically.
+- Walks a selected sequence without a term-count or factor-attempt-count limit. When its frontier cannot be factored, is outside the configured digit window, or does not advance during the wait window, it yields to the next candidate.
+- Avoids retrying the same C blocker for six hours by default, so one difficult number does not monopolize the run.
+- Refreshes the candidate list after the cycle and repeats. A partial rate-limited scan is never used to start new walks; the hunter waits before trying discovery again.
+
+`--max-candidates-per-cycle 0` processes every candidate in the current snapshot.
+`--refresh-seconds` is the pause after processing a cycle, and
+`--failed-cooldown-seconds` controls when an unsuccessful C blocker may be tried again.
+The cooldown is in-memory for the current process; stopping and restarting `hunt` begins
+a fresh cooldown history. Press Ctrl+C to stop; completed attempt records remain under
+`results/sequence-frontier-python/attempts/`.
+
+Untracked sequences are filtered out by default. To include them and explicitly authorize
+one-term extensions after their current frontier is fully factored, add `--extend-untracked`.
+Without that flag, the hunter never extends an untracked sequence.
 
 ## Walk a known sequence
 
