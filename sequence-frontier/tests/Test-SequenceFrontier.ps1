@@ -162,6 +162,15 @@ catch {
 }
 Assert-Equal -Actual $invalidModeRejected -Expected $true -Message 'Conflicting download modes rejected before network access'
 
+$invalidRetryCountRejected = $false
+try {
+    Get-FactorDownload -Table C -Digits 100 -MaxAttempts 6
+}
+catch {
+    $invalidRetryCountRejected = $true
+}
+Assert-Equal -Actual $invalidRetryCountRejected -Expected $true -Message 'Download retry count is bounded before network access'
+
 
 $snfsDetailRejected = $false
 try {
