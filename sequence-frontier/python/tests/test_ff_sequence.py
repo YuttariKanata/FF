@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 # unittest discover -s <tests> adds tests/, not its parent, to sys.path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
