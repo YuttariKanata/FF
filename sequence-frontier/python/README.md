@@ -76,7 +76,7 @@ The hunter does the following continuously until Ctrl+C:
 - Rescans FactorDB and ranks open sequence frontiers by terminal size and average growth: small current terms and slow historical digit growth come first.
 - Considers tracked sequences by default, since FactorDB advances tracked sequences automatically.
 - Within one frontier term, processes the smallest C blocker first. This favors clearing the sequence efficiently; any 59-digit-or-larger target still requests credit and may contribute to the factor leaderboard.
-- Tries at most 10 YAFU targets per sequence per cycle by default, then moves to the next ranked sequence. Set `--max-attempts-per-sequence-per-cycle 0` for unlimited attempts.
+- Keeps trying the current sequence while YAFU produces no verified factor output. After the first verified factorization is reported (or its FactorDB status has already changed), it yields immediately to the next ranked sequence. There is no per-sequence attempt-count limit.
 - Use repeatable `--skip-sequence TYPE:START` arguments to exclude exact sequences across every cycle. This is useful when a frontier is taking too long and you want to move on.
 - If one C target produces no factor output, records that attempt and tries other C blockers in the same frontier before yielding. A failed target is not retried in the same walk.
 - Refreshes the sequence length after every API read, so the final length shown is current rather than the initial cached value.
