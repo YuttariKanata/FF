@@ -94,4 +94,47 @@ $withUntested = @(
 
 Assert-Equal -Actual $withUntested.Count -Expected 2 -Message 'Including U frontiers'
 
-Write-Host 'All SequenceFrontier selection tests passed.' -ForegroundColor Green
+
+$downloadResponse = [PSCustomObject]@{
+    count = 2
+    numbers = @(
+        '123456789012345678901234567890',
+        '987654321098765432109876543210'
+    )
+}
+$downloadRows = @(ConvertFrom-FactorDownload -Response $downloadResponse -Table C -RequestedDigits 30 -ExactDigits)
+Assert-Equal -Actual $downloadRows.Count -Expected 2 -Message 'Download row count'
+Assert-Equal -Actual $downloadRows[0].table -Expected 'C' -Message 'Download table status'
+Assert-Equal -Actual $downloadRows[0].digits -Expected 30 -Message 'Download digit count'
+Assert-Equal -Actual $downloadRows[0].number -Expected '123456789012345678901234567890' -Message 'Decimal string remains exact'
+
+$invalidDecimalResponse = [PSCustomObject]@{ numbers = @('12345+1') }
+$invalidDecimalRejected = $false
+try {
+    ConvertFrom-FactorDownload -Response $invalidDecimalResponse -Table U -RequestedDigits 6
+}
+catch {
+    $invalidDecimalRejected = $true
+}
+Assert-Equal -Actual $invalidDecimalRejected -Expected $true -Message 'Non-decimal response rejected'
+
+$wrongDigitsResponse = [PSCustomObject]@{ numbers = @('1234') }
+$wrongDigitsRejected = $false
+try {
+    ConvertFrom-FactorDownload -Response $wrongDigitsResponse -Table C -RequestedDigits 5 -ExactDigits
+}
+catch {
+    $wrongDigitsRejected = $true
+}
+Assert-Equal -Actual $wrongDigitsRejected -Expected $true -Message 'Wrong exact digit count rejected'
+
+$invalidModeRejected = $false
+try {
+    Get-FactorDownload -Table C -Digits 100 -Random -RandomLast
+}
+catch {
+    $invalidModeRejected = $true
+}
+Assert-Equal -Actual $invalidModeRejected -Expected $true -Message 'Conflicting download modes rejected before network access'
+
+Write-Host 'All SequenceFrontier selection and download tests passed.' -ForegroundColor Green
