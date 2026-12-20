@@ -258,7 +258,7 @@ function Get-FactorDbSequenceView {
     )
 
     $params = @{
-        start = $Start
+        start = (ConvertTo-FactorDbWireTarget -Start $Start)
         type = $Type
         part = $Part
         extend = [bool]$Extend
@@ -288,7 +288,7 @@ function Get-FactorDbSequenceTerms {
     )
 
     return Invoke-FactorDbRpc -Method 'get_sequence' -Params @{
-        start = $Start
+        start = (ConvertTo-FactorDbWireTarget -Start $Start)
         from = $From
         type = $Type
     }
@@ -310,7 +310,7 @@ function Invoke-FactorDbSequenceExtension {
 
     if ($PSCmdlet.ShouldProcess("type $Type sequence starting at $Start", "Extend by $Steps term(s)")) {
         return Invoke-FactorDbRpc -Method 'extend_sequence' -Params @{
-            start = $Start
+            start = (ConvertTo-FactorDbWireTarget -Start $Start)
             steps = $Steps
             type = $Type
         }
@@ -333,7 +333,7 @@ function Set-FactorDbSequenceTracking {
 
     if ($PSCmdlet.ShouldProcess("type $Type sequence starting at $Start", "Set tracking to $Track")) {
         return Invoke-FactorDbRpc -Method 'sequence_track' -Params @{
-            start = $Start
+            start = (ConvertTo-FactorDbWireTarget -Start $Start)
             type = $Type
             track = $Track
         }
