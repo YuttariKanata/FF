@@ -116,6 +116,45 @@ class SequenceFrontierTests(unittest.TestCase):
         run_yafu.assert_called_once()
         self.assertEqual(client.status_calls, 3)
 
+    def test_hunt_cools_partial_residual_after_runtime_limit(self):
+        class FakeClient:
+            def __init__(self):
+                self.status_calls = 0
+
+            def sequence_status(self, sequence_type, start):
+                self.status_calls += 1
+                return {"length": 1, "tracked": True}
+
+            def sequence_view(self, sequence_type, start):
+                return {"get": {"length": 1, "tracked": True, "terms": [{
+                    "factors": [{"base": "105", "digits": 3, "status": "C", "exponent": 1}]
+                }]}}
+
+            def number_details(self, number):
+                return {"status": "C"}
+
+            def report_factors(self, number, factors, credit):
+                return {"status": "CF", "credited": 0}
+
+        client = FakeClient()
+        yafu_result = {
+            "factors": ["3"], "remaining_cofactor": "35",
+            "completed_normally": False, "elapsed_seconds": 30.0,
+            "work_directory": "test", "stdout": "test", "stderr": "test",
+            "factor_output": "test", "yafu_log": "test",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(ff, "run_yafu", return_value=yafu_result):
+                with patch.object(ff.time, "sleep"):
+                    attempted = ff.walk_sequence(
+                        client, 1, "10", Path(tmp), Path(tmp) / "results",
+                        1, 200, 1, 89, 10, 30, 0, 0, True, True, False,
+                        0.0, 0, yield_on_stalled_factorization=True,
+                    )
+
+        self.assertEqual(attempted, {"105", "35"})
+        self.assertEqual(client.status_calls, 2)
+
     def test_hunt_cli_accepts_repeated_sequence_skips(self):
         args = ff.build_parser().parse_args([
             "hunt", "--submit", "--credit",
