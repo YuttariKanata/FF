@@ -134,6 +134,12 @@ Print an aggregate report for all recorded runs, including submitted/complete fa
 pwsh -NoProfile -File .\sequence-frontier\Get-FactorDbSweepSummary.ps1
 ~~~
 
+To filter the summary to several exact run records when launching via `pwsh -File`, pass the paths as one semicolon-separated argument. Do not pass a PowerShell array directly after `-RecordPaths`, because the outer shell expands it into separate command-line arguments:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-FactorDbSweepSummary.ps1 -RecordPaths ($paths -join ';')
+~~~
+
 The report reads the local JSONL history and fetches the latest contribution rows using the saved FactorDB token. Per-run credit matching uses the parent digit count and decimal prefix; missing rows are shown as unconfirmed rather than zero-credit. Use `-NoContributions` for an offline history-only summary.
 
 The sweep is sequential, not a background service. Run it again to download another random candidate batch. Requests are paced at about 1.5 per second, within FactorDB's guidance to keep automated traffic to a few requests per second and no more than three concurrent requests. If the download metadata records HTTP 429, the sweep does not start any factoring or reporting; it leaves the successful prefix in the CSV and stops. Wait before using that CSV in a later run. Logs, per-candidate JSON records, and history are kept below results/sequence-frontier/auto-sweep/.
