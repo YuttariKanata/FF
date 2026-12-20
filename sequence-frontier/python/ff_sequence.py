@@ -254,6 +254,13 @@ def parse_walk_listing(
     return rows
 
 
+def start_value_digits(value: Any) -> int | None:
+    text = str(value or "").strip()
+    if not text.isascii() or not text.isdigit():
+        return None
+    return len(text.lstrip("0") or "0")
+
+
 def rank_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
     counts: dict[int, int] = {}
     limited: dict[int, bool] = {}
@@ -267,10 +274,25 @@ def rank_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
         kind = int(item["sequence_type"])
         item["type_sequence_count"] = counts[kind]
         item["type_count_is_lower_bound"] = limited[kind]
+        item["start_digits"] = start_value_digits(item.get("sequence_start"))
         ranked.append(item)
     ranked.sort(key=lambda row: (
         int(row["min_c_digits"]), bool(row["type_count_is_lower_bound"]),
         int(row["type_sequence_count"]), int(row["sequence_type"]),
+        int(row.get("sequence_length") or 0),
+    ))
+    return ranked
+
+
+def rank_candidates_by_start_digits(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ranked = rank_candidates(candidates)
+    ranked.sort(key=lambda row: (
+        row["start_digits"] if row["start_digits"] is not None else 10**9,
+        int(row["sequence_start"]) if row["start_digits"] is not None else 0,
+        int(row["min_c_digits"]),
+        bool(row["type_count_is_lower_bound"]),
+        int(row["type_sequence_count"]),
+        int(row["sequence_type"]),
         int(row.get("sequence_length") or 0),
     ))
     return ranked
@@ -365,7 +387,7 @@ def save_discovery(
     csv_path = output_dir / f"walk-candidates-{tag}.csv"
     json_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     columns = [
-        "candidate_index", "sequence_type", "sequence_start", "sequence_start_arg",
+        "candidate_index", "sequence_type", "sequence_start", "start_digits", "sequence_start_arg",
         "sequence_length", "sequence_tracked", "type_sequence_count",
         "type_count_is_lower_bound", "c_factor_count", "min_c_digits", "max_c_digits", "blocking_C",
     ]
@@ -382,13 +404,15 @@ def save_discovery(
 
 
 def print_candidates(candidates: list[dict[str, Any]], limit: int) -> None:
-    print("\n #   Type              Start    Len Track Count C# MinC MaxC  Blocking C")
+    print("\n #   Type StartDigits              Start    Len Track Count C# MinC MaxC  Blocking C")
     for i, row in enumerate(candidates[:limit], 1):
         sizes = ",".join(str(x["digits"]) for x in sorted(row["blockers"], key=lambda x: x["digits"]))
-        print(f"{i:3} {row['sequence_type']:6} {row['sequence_start'][:18]:>18} "
-              f"{str(row.get('sequence_length') or ''):>6} {str(row['sequence_tracked']):>5} "
-              f"{row['type_sequence_count']:5} {row['c_factor_count']:2} "
-              f"{row['min_c_digits']:4} {row['max_c_digits']:4}  {sizes}")
+        start_digits = row.get("start_digits")
+        start_digits_text = str(start_digits) if start_digits is not None else "?"
+        print(f"{i:3} {row['sequence_type']:5} {start_digits_text:>11} "
+              f"{row['sequence_start'][:18]:>18} {str(row.get('sequence_length') or ''):>6} "
+              f"{str(row['sequence_tracked']):>5} {row['type_sequence_count']:5} "
+              f"{row['c_factor_count']:2} {row['min_c_digits']:4} {row['max_c_digits']:4}  {sizes}")
 
 
 def latest_terms(view: dict[str, Any]) -> list[dict[str, Any]]:
@@ -691,6 +715,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     discover = sub.add_parser("discover", help="discover and rank sequences by blocking C size")
     discover.add_argument("--max-sequence-type", type=int, default=144)
+    discover.add_argument("--priority", choices=("blocker-size", "start-digits"), default="blocker-size")
     discover.add_argument("--page-size", type=int, default=500)
     discover.add_argument("--max-pages-per-type", type=int, default=2)
     discover.add_argument("--max-shown-candidates", type=int, default=40)
@@ -699,6 +724,12 @@ def build_parser() -> argparse.ArgumentParser:
     discover.add_argument("--output-dir")
     add_walk_args(discover)
     discover.set_defaults(run=cmd_discover)
+
+    rank = sub.add_parser("rank", help="re-rank a saved discovery JSON by original start-value size")
+    rank.add_argument("--input-json", required=True)
+    rank.add_argument("--output-dir")
+    rank.add_argument("--max-shown-candidates", type=int, default=60)
+    rank.set_defaults(run=cmd_rank)
 
     walk = sub.add_parser("walk", help="walk a known sequence type/start pair")
     walk.add_argument("--type", type=int, required=True)
@@ -730,6 +761,9 @@ def cmd_discover(args: argparse.Namespace) -> int:
         client, args.max_sequence_type, args.min_factor_digits, args.max_factor_digits,
         args.page_size, args.max_pages_per_type,
     )
+    if args.priority == "start-digits":
+        candidates = rank_candidates_by_start_digits(candidates)
+    metadata["ranking"] = args.priority
     csv_path, json_path = save_discovery(candidates, metadata, output)
     print(f"\nWalkable sequences: {len(candidates)}\nCSV: {csv_path}\nJSON: {json_path}")
     if not candidates:
@@ -753,6 +787,24 @@ def cmd_discover(args: argparse.Namespace) -> int:
     row = candidates[selected - 1]
     print(f"Selected type {row['sequence_type']}, start {row['sequence_start_arg']}.")
     run_walk_from_args(args, int(row["sequence_type"]), str(row["sequence_start_arg"]))
+    return 0
+
+
+def cmd_rank(args: argparse.Namespace) -> int:
+    input_path = Path(args.input_json).expanduser().resolve()
+    metadata = json.loads(input_path.read_text(encoding="utf-8-sig"))
+    candidates = metadata.get("candidates")
+    if not isinstance(candidates, list):
+        raise ValueError(f"No candidates array in discovery snapshot: {input_path}")
+    ranked = rank_candidates_by_start_digits(candidates)
+    ranked_metadata = dict(metadata)
+    ranked_metadata["ranking"] = "start-digits, then smallest C blocker"
+    ranked_metadata["ranked_from"] = str(input_path)
+    output_dir = Path(args.output_dir).expanduser() if args.output_dir else input_path.parent
+    csv_path, json_path = save_discovery(ranked, ranked_metadata, output_dir)
+    print(f"Ranked {len(ranked)} saved candidates by original start-value digit count.")
+    print_candidates(ranked, args.max_shown_candidates)
+    print(f"\nCSV:  {csv_path}\nJSON: {json_path}")
     return 0
 
 
