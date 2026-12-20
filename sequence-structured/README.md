@@ -1,14 +1,16 @@
-# Kynea-structured factorization
+# Kynea-structured factorization with CADO-NFS
 
-This folder contains a first structure-aware factoring workflow for the Kynea family
+This is the active structure-aware factorization workflow for the Kynea family
 
 \[
 K_n=(2^n+1)^2-2.
 \]
 
-The initial target is \(K_{244}\), whose FactorDB family snapshot reports five known prime factors and one 114-digit composite cofactor.
+The initial target is \(K_{244}\). FactorDB's family snapshot contains five known prime factors and one 114-digit composite cofactor \(C\).
 
-## Why this is a special-form target
+The previous YAFU experiment is retained for its logs and history, but new NFS experiments should use the CADO-NFS workflow below.
+
+## 1. The exact SNFS polynomial pair
 
 For even \(n\), put \(m=2^{n/2}\). Then
 
@@ -19,19 +21,26 @@ K_n=m^4+2m^2-1.
 For \(n=244\),
 
 \[
-m=2^{122},\qquad f(X)=X^4+2X^2-1,
-\qquad f(m)=K_{244}.
+m=2^{122},\qquad f(x)=x^4+2x^2-1,\qquad g(x)=-x+2^{122}.
 \]
 
-Thus, if \(C\mid K_{244}\) is the remaining FactorDB cofactor,
+The resultant is
 
 \[
-f(2^{122})\equiv0\pmod C.
+\operatorname{Res}(f,g)=f(2^{122})=K_{244}.
 \]
 
-This is exactly the kind of small-coefficient, common-root representation used by the Special Number Field Sieve (SNFS). The quartic polynomial has discriminant \(-1024\) and signature \((r_1,r_2)=(2,1)\).
+Because \(C\mid K_{244}\),
 
-There is also a cheap necessary condition on every odd prime divisor \(p\) of \(K_n\):
+\[
+\operatorname{Res}(f,g)\equiv0\pmod C.
+\]
+
+This gives CADO-NFS an explicit SNFS polynomial pair instead of asking a generic polynomial selector to rediscover the special form.
+
+The algebraic polynomial \(f\) is monic, primitive, and irreducible over \(\mathbb Q\). Its discriminant is \(-1024\), with signature \((r_1,r_2)=(2,1)\). The rational polynomial \(g\) is linear.
+
+Every odd prime divisor \(p\) of \(K_n\) also satisfies
 
 \[
 (2^n+1)^2\equiv2\pmod p
@@ -41,73 +50,120 @@ There is also a cheap necessary condition on every odd prime divisor \(p\) of \(
 p\equiv\pm1\pmod8.
 \]
 
-The code verifies this condition for FactorDB's known prime factors and checks the full exact product before starting any factorization.
+The preparation program verifies the exact product of FactorDB's listed factors, the digit counts, the modulo-8 condition, and the common-root divisibility before it writes the polynomial file.
 
-## Run the exact structural checks
+## 2. Why WSL2 is required
 
-From the FF repository root:
+The current CADO-NFS project explicitly says that native Windows support has been abandoned and recommends WSL2. The current 3.x source requires GCC 10 or newer, C++20, CMake 3.18 or newer, and Python 3.8 or newer. Ubuntu 22.04 or 24.04 under WSL2 is a suitable starting point.
+
+If WSL2 and an Ubuntu distribution are not installed, open an elevated PowerShell and run:
+
+~~~powershell
+wsl --install -d Ubuntu-24.04
+~~~
+
+Restart Windows if requested, start Ubuntu once, and create its Linux user. Check the installed distributions from PowerShell with:
+
+~~~powershell
+wsl --list --verbose
+~~~
+
+The Ubuntu distribution used by wsl.exe should show version 2 and should be the default distribution.
+
+## 3. Install and build CADO-NFS
+
+Run from the FF repository root in PowerShell:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-structured\cado-nfs\Install-CadoNfsWsl.ps1 -BuildJobs 8
+~~~
+
+The installer uses sudo apt-get to install build dependencies, clones the official repository into ~/src/cado-nfs inside the WSL Linux filesystem, and builds it with make -j8.
+
+The CADO source, binaries, and large NFS work files stay in the WSL Linux filesystem. Only the small FactorDB JSON snapshot and the FF scripts are read through /mnt/c; this avoids putting the large relation database on the Windows-mounted filesystem.
+
+The default source location expected by the runner is:
+
+~~~text
+/home/<WSL-user>/src/cado-nfs
+~~~
+
+If CADO-NFS is already installed elsewhere, set CADO_NFS_HOME in the WSL environment before running the launcher.
+
+## 4. Offline preparation tests
+
+The polynomial preparation code uses only Python's standard library. Run its tests from PowerShell:
+
+~~~powershell
+py -3 -m unittest discover -s .\sequence-structured\cado-nfs\tests -p 'test_*.py'
+~~~
+
+The existing PowerShell structural tests remain useful too:
 
 ~~~powershell
 pwsh -NoProfile -File .\sequence-structured\tests\Test-KyneaStructure.ps1
 ~~~
 
-The test is offline. It checks the quartic identity, exact product reconstruction, the cofactor's 114-digit size, and the modulo-8 condition.
+## 5. Run the SNFS experiment
 
-To inspect the target and command line without starting YAFU:
+The PowerShell launcher:
 
-~~~powershell
-pwsh -NoProfile -File .\sequence-structured\Invoke-KyneaSNFS.ps1 -PrepareOnly
-~~~
+1. reads the latest local K244 family JSON (or the path passed with -FamilyJson);
+2. re-verifies the exact factor product and polynomial congruence;
+3. checks the current FactorDB cofactor status, decimal value, and reservation metadata using a read-only request;
+4. converts the paths to WSL paths;
+5. generates a CADO-NFS .poly file and runs CADO-NFS in WSL2.
 
-Each run is isolated under a workspace label (default: `default`). For a separate trial, use `-RunLabel degree-auto` or another label containing only ASCII letters, digits, `_`, and `-`. The runner uses the latest local file matching:
-
-results/sequence-frontier/family-2_n_1_2-2-244-*.json
-
-You can pass -FamilyJson with a path to select a specific snapshot.
-
-## Run the structure-aware SNFS attempt
+Run:
 
 ~~~powershell
-pwsh -NoProfile -File .\sequence-structured\Invoke-KyneaSNFS.ps1 -Mode SNFS -Threads 8 -NfsRuntimeSeconds 3600 -MaxRuntimeSeconds 3900
+pwsh -NoProfile -File .\sequence-structured\cado-nfs\Invoke-KyneaCado.ps1 -Mode SNFS -Threads 8 -RunLabel snfs-imported
 ~~~
 
-The command sent to YAFU uses the expanded power sum:
+The generated CADO-NFS polynomial file has the form below (the n: value is the current 114-digit cofactor):
 
 ~~~text
-snfs(2^488+2^245-1, <114-digit cofactor>)
+n: <114-digit cofactor>
+skew: 1.0
+c0: -1
+c2: 2
+c4: 1
+Y0: 5316911983139663491615228241121378304
+Y1: -1
 ~~~
 
-This makes the common root explicit: with m=2^122, the input is m^4+2*m^2-1. Here b=2 and p=122, within YAFU's documented common-root search range.
+CADO-NFS's polynomial format supports the legacy c_i/Y_i form. The c_i coefficients define side 1 and Y0,Y1 define side 0. The imported polynomial is supplied through tasks.polyselect.import; polynomial search is disabled with tasks.polyselect.admin=0, tasks.polyselect.admax=0, and tasks.polyselect.adrange=0. This is the documented CADO-NFS procedure for using a supplied SNFS polynomial.
 
-The runner forces degree 4 by default and asks YAFU to test-sieve its best SNFS polynomial candidates above 100 digits. The current YAFU documentation describes SNFS input as snfs(expression, cofactor), and documents polynomial detection for sums in a common root m=b^p. Here m=2^122, and the coefficients of m^4+2m^2-1 are all small. YAFU's -degree 4 option is used to focus the first experiment on this natural quartic.
+The initial skew: 1.0 is a starting value, not a claim that skew optimization has been completed. The first experiment will tell us whether this polynomial pair and initial skew are usable. We will tune the skew and sieve parameters from CADO-NFS's output rather than copying the F9 or generic c115 parameters blindly.
 
-If the bundled YAFU build does not recognize -degree, rerun with -AutoDegree; this lets YAFU choose the degree. Do not delete an existing workspace to retry: use a fresh workspace or inspect its state first.
+The runner uses CADO-NFS's automatically selected size parameters for the 114-digit target, while importing the explicit quartic polynomial. The special-q side is set to 0, the rational side in this polynomial-file convention.
 
-## Run the generic NFS baseline
+## 6. Generic GNFS baseline
 
-The comparison target must be exactly the same 114-digit cofactor. The GNFS mode runs NFS polynomial selection on that cofactor without the parent Kynea expression:
+To compare against CADO-NFS's ordinary GNFS polynomial selection on exactly the same 114-digit cofactor, run:
 
 ~~~powershell
-pwsh -NoProfile -File .\sequence-structured\Invoke-KyneaSNFS.ps1 -Mode GNFS -Threads 8 -NfsRuntimeSeconds 3600 -MaxRuntimeSeconds 3900
+pwsh -NoProfile -File .\sequence-structured\cado-nfs\Invoke-KyneaCado.ps1 -Mode GNFS -Threads 8 -RunLabel gnfs-baseline
 ~~~
 
-The GNFS run passes `-gnfs` to suppress automatic SNFS selection, so this is a GNFS-vs-SNFS comparison on exactly the same 114-digit cofactor. Both modes use separate workspaces, each with its own run label (default `default`):
+GNFS mode does not import the Kynea polynomial. CADO-NFS uses its ordinary size-based parameter selection and GNFS polynomial selection.
 
-- results/sequence-structured/Kynea-244/SNFS/default
-- results/sequence-structured/Kynea-244/GNFS/default
+The comparison should include polynomial-selection time, relation yield, filtering, matrix dimensions, linear algebra, square root, and total wall time. A shorter polynomial-selection phase by itself is not sufficient evidence of an overall speedup.
 
-Compare wall time, polynomial-selection output, relation yield, filtering, matrix dimensions, and whether a nontrivial factor is found. A shorter polynomial-selection phase alone is not enough; the full relation collection and post-processing costs matter.
+## 7. Resume an interrupted CADO-NFS run
 
-## Safety and resume behavior
+CADO-NFS stores snapshots and intermediate state in its work directory. To continue the same run, use the same mode, thread count, and run label with -Resume:
 
-- Before a run, the script makes one read-only get_number request for the cofactor ID in the saved JSON.
-- It verifies that the cofactor is still status C, that the decimal value is unchanged, and that no reservation-managed project is reported.
-- It does not call any FactorDB write method and never submits factors.
-- The YAFU workspace, standard-output/error logs, YAFU log, and result manifest are written under results/sequence-structured/ (ignored by Git). Factors printed by YAFU are retained in the logs.
-- A pre-existing YAFU state is never overwritten unless -Resume is supplied.
-- -SkipFactorDbCheck is available only when the user has already checked the current FactorDB status and project reservations manually.
-- The outer timeout kills the YAFU process tree if the inner NFS timeout fails to return. A forced kill may prevent a clean checkpoint; inspect the workspace before trying -Resume.
+~~~powershell
+pwsh -NoProfile -File .\sequence-structured\cado-nfs\Invoke-KyneaCado.ps1 -Mode SNFS -Threads 8 -RunLabel snfs-imported -Resume
+~~~
 
-## Scope of this first implementation
+Do not reuse a run label for a fresh experiment. Choose a new label instead, for example snfs-skew2. SNFS and GNFS have separate work directories.
 
-SNFS is an established algorithm; this folder does not claim to invent a new NFS variant. The structure-specific part is the Kynea recognition, exact cofactor verification, quartic relation, and controlled SNFS/GNFS experiment. The benchmark will tell us whether the sequence structure gives a practical advantage on this target. If it does, the next step is to implement and profile a Kynea-specific polynomial/sieving layer rather than assume that the residue condition alone makes ECM faster.
+The work directories are under ~/.local/state/ff-cado/ inside WSL2. The generated .poly file and target manifest are under ~/.local/share/ff-cado/. The Windows repository's results/ directory is not used for the large CADO-NFS relation database.
+
+## 8. Scope of this experiment
+
+CADO-NFS is an established implementation of NFS; this workflow does not claim a new NFS algorithm. The structure-specific contribution is the exact Kynea recognition, verified resultant relation, manually supplied SNFS polynomial pair, and a controlled comparison against GNFS on the same cofactor.
+
+If the first SNFS run is viable, the next research task is to optimize the skew and factor-base/sieving parameters for this particular quartic-linear pair. We should only call the method advantageous after comparing the full CADO-NFS pipeline against its GNFS baseline.
