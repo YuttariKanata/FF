@@ -396,6 +396,16 @@ def latest_terms(view: dict[str, Any]) -> list[dict[str, Any]]:
     return [term for term in (data.get("terms") or []) if isinstance(term, dict)]
 
 
+def frontier_has_c(view: dict[str, Any]) -> bool:
+    terms = latest_terms(view)
+    if not terms:
+        return False
+    return any(
+        factor.get("status") == "C"
+        for factor in (terms[-1].get("factors") or [])
+    )
+
+
 def extract_frontier_blockers(view: dict[str, Any], min_digits: int, max_digits: int) -> list[dict[str, Any]]:
     terms = latest_terms(view)
     if not terms:
@@ -537,6 +547,15 @@ def walk_sequence(
         status = client.sequence_status(sequence_type, start)
         view = client.sequence_view(sequence_type, start)
         blockers = extract_frontier_blockers(view, min_digits, max_digits)
+        if not blockers and frontier_has_c(view):
+            factors = (latest_terms(view)[-1].get("factors") or [])
+            sizes = [str(factor.get("digits", "?")) for factor in factors if factor.get("status") == "C"]
+            print(
+                "The frontier still has C factor(s), but none are inside the configured "
+                f"{min_digits}..{max_digits}-digit window (reported sizes: {', '.join(sizes)}). "
+                "Stopping without extending the sequence."
+            )
+            break
         if blockers:
             blocker = blockers[0]
             number = blocker["number"]
