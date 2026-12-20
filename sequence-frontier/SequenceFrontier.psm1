@@ -767,4 +767,4 @@ function Submit-FactorDbEcmFind {
     }
 }
 
-Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
+Export-ModuleMember -Function Get-FactorDbProperty, Get-FactorTables, Get-FactorFamily, Get-FactorDownload, Get-FactorDbSequences, Get-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceEnds, ConvertFrom-FactorDbSequenceListing, Get-FactorNumberDetails, ConvertFrom-FactorDownload, Select-FactorTableFrontiers, Get-FactorDbId, Get-FactorDbContributions, Test-FactorDbFactorList, Submit-FactorDbFactors, Submit-FactorDbEcmFind
