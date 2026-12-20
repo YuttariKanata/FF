@@ -60,6 +60,16 @@ if ([string]::IsNullOrWhiteSpace($InputCsv)) {
     if ($null -eq $candidateFile) {
         throw 'Candidate download completed without producing a CSV file.'
     }
+
+    $metadataPath = Join-Path $candidateFile.DirectoryName ($candidateFile.BaseName + '.json')
+    if (Test-Path -LiteralPath $metadataPath -PathType Leaf) {
+        $downloadMetadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+        $rateLimitHit = @($downloadMetadata.requests | Where-Object { $_.error -eq 'HTTP 429 rate limit' }).Count -gt 0
+        if ($rateLimitHit) {
+            throw "FactorDB returned HTTP 429 during candidate download. No factoring or reporting was started. Successful downloads were saved to '$($candidateFile.FullName)'; wait before processing this CSV manually."
+        }
+    }
+
     $InputCsv = $candidateFile.FullName
 }
 else {
