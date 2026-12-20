@@ -47,10 +47,16 @@ Use FactorDB's bounded download API method to sample stored entries directly, ra
 pwsh -NoProfile -File .\sequence-frontier\Get-NumberCandidates.ps1
 ~~~
 
-The default takes 3 random examples for each exact digit count and table: 42 small API requests, paced by the same 650 ms limiter as the other scripts. The sample count can be increased or reduced:
+The default takes 3 random examples for each exact digit count and table: 42 small API requests, paced by the same 650 ms limiter as the other scripts. The sample count can be increased or reduced. Read-only download requests use up to five bounded attempts for transient transport failures; use `-MaxRequestAttempts` to lower that limit. If an individual digit sample still fails due to a transient connection/server error, the downloader records the failure and continues with the remaining digit sizes. It saves all successfully retrieved candidates in a partial CSV/JSON. HTTP 429 is different: requests stop immediately and the successful prefix is saved before exiting the download loop.
 
 ~~~powershell
 pwsh -NoProfile -File .\sequence-frontier\Get-NumberCandidates.ps1 -MinDigits 100 -MaxDigits 100 -CountPerDigit 50
+~~~
+
+For a conservative one-pass retry policy, for example:
+
+~~~powershell
+pwsh -NoProfile -File .\sequence-frontier\Get-NumberCandidates.ps1 -MinDigits 90 -MaxDigits 110 -CountPerDigit 3 -MaxRequestAttempts 3
 ~~~
 
 To include other FactorDB states, pass a comma-delimited table list such as C,CF,U. The API's random option means the requested digit count is exact. Each request asks for decimal values, and the JSON output stores them as strings so integers are not rounded. The CSV is convenient for filtering, but do not open and resave its integer column as spreadsheet numbers (spreadsheets may round integers beyond 15 significant digits).
